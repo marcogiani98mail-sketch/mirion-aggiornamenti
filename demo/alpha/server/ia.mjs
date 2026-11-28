@@ -213,6 +213,34 @@ export const CARTE = {
     }
   },
 
+  // Analisi → «I consigli dell'IA»: i numeri li calcola il browser (niente dati dei clienti uno per uno); l'IA dice cosa migliorare.
+  analisi: {
+    nome: 'Analisi e consigli',
+    max: 1600,
+    sistema: COMUNE + ' Ti do i numeri di una piccola attività (conti, preventivi, clienti, calendario, task, listino). Scrivi una sintesi ' +
+      'di due frasi e da 3 a 6 consigli pratici per migliorare, i più utili per primi. Ogni consiglio: l\'area, un titolo breve, perché ' +
+      '(con i numeri dati, scritti all\'italiana) e una cosa concreta da fare questa settimana. Usa solo i numeri dati; niente consigli fiscali o legali.',
+    schema: {
+      type: 'object', additionalProperties: false, required: ['sintesi', 'consigli'],
+      properties: {
+        sintesi: { type: 'string' },
+        consigli: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['area', 'titolo', 'perche', 'azione'], properties: { area: { type: 'string', enum: ['preventivi', 'clienti', 'conti', 'calendario', 'task', 'listino', 'settore'] }, titolo: { type: 'string' }, perche: { type: 'string' }, azione: { type: 'string' } } } }
+      }
+    },
+    // input: { settore, numeri: { nome: valore }, speseFisse: [testo], migliori: [testo] }
+    prepara (input) {
+      const n = input?.numeri && typeof input.numeri === 'object' ? Object.entries(input.numeri).slice(0, 40) : []
+      if (!n.length) return null
+      const lista = x => (Array.isArray(x) ? x : []).slice(0, 10).map(v => String(v).slice(0, 120))
+      return `Settore: ${String(input.settore ?? '').slice(0, 60) || 'non detto'}\nNumeri:\n` + n.map(([k, v]) => `- ${String(k).slice(0, 40)}: ${v == null ? 'non si sa' : String(v).slice(0, 40)}`).join('\n') +
+        `\nSpese fisse: ${lista(input.speseFisse).join('; ') || 'nessuna'}\nClienti migliori: ${lista(input.migliori).join('; ') || 'nessuno'}`
+    },
+    controlla (r) {
+      const aree = ['preventivi', 'clienti', 'conti', 'calendario', 'task', 'listino', 'settore']
+      return { sintesi: String(r.sintesi ?? '').slice(0, 400), consigli: (r.consigli ?? []).slice(0, 6).map(c => ({ area: aree.includes(c.area) ? c.area : 'settore', titolo: String(c.titolo ?? '').slice(0, 90), perche: String(c.perche ?? '').slice(0, 300), azione: String(c.azione ?? '').slice(0, 200) })).filter(c => c.titolo) }
+    }
+  },
+
   // Conti → «Riassumi il mese»: i numeri li calcola il browser; l'IA li mette in 5 righe chiare e dice chi sollecitare.
   'riassumi-mese': {
     nome: 'Riassumi il mese',

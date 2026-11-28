@@ -1,6 +1,6 @@
 // Il server di Mirion Alpha tutto in memoria, per le prove e per «node alpha/prova/locale.mjs»: stessa logica (nucleo.mjs), con una
 // Map al posto della tabella alpha_kv, una Map al posto del bucket dei file e, se non c'è ANTHROPIC_API_KEY, un'IA finta.
-import { creaAlpha } from './nucleo.mjs'
+import { creaAlpha } from './nucleo.mjs?v=mx0pybw8'
 
 export function kvInMemoria () {
   const m = new Map()
@@ -58,6 +58,7 @@ function incasellaFinta (tutto) {
   }
   const proposte = []
   for (const riga of testo.split(/\n|(?<=[.;])\s+(?=[A-ZÀ-Ü])/).map(x => x.trim()).filter(x => x.length > 3)) {
+    if (/^(da|a|oggetto|from|to|subject|data|inviato)\s*:/i.test(riga)) continue // le intestazioni della mail
     const l = riga.toLowerCase()
     const chi = squadra.find(n => l.includes(n.split(' ')[0].toLowerCase())) ?? ''
     const cli = clienti.find(n => l.includes(n.toLowerCase().split(' ').at(-1))) ?? ''
@@ -80,7 +81,7 @@ function incasellaFinta (tutto) {
       continue
     }
     if (mail || /nuovo cliente|nuova cliente/.test(l)) {
-      const nome = riga.match(/(?:cliente|si chiama|è)\s+([A-ZÀ-Ü][\wà-ü]+(?:\s+[A-ZÀ-Ü][\wà-ü]+)?)/)?.[1] ?? riga.split(/[,:]/)[0].replace(/nuov[oa] client[ei]/i, '').trim()
+      const nome = riga.match(/(?:cliente|si chiama|sono|è)\s+([A-ZÀ-Ü][\wà-ü]+(?:\s+[A-ZÀ-Ü][\wà-ü]+)?)/)?.[1] ?? riga.split(/[,:]/)[0].replace(/nuov[oa] client[ei]/i, '').trim()
       proposte.push({ casella: 'cliente', campi: [['nome', nome], ['mail', mail ?? ''], ['telefono', tel ?? '']].filter(x => x[1]).map(([nome, valore]) => ({ nome, valore })), perche: 'Una persona nuova con i suoi contatti.' })
       continue
     }
@@ -134,6 +135,22 @@ function fintaCarta (richiesta) {
     return r({ messaggi: righe.map(x => { const [, cliente, importo, desc] = x.match(/^- (.+?): ([\d.]+) euro per «(.+?)»/) ?? []; return { cliente, testo: `Buongiorno, le scrivo per ricordarle il pagamento di ${String(importo).replace('.', ',')} € per «${desc}». Se l'ha già fatto, non consideri questo messaggio. Per il bonifico: [IBAN]. Grazie e buona giornata.` } }).filter(m => m.cliente) })
   }
   if (chiavi === 'proposte') return r({ proposte: incasellaFinta(testo) })
+  if (chiavi === 'sintesi,consigli') {
+    const v = k => { const m = testo.match(new RegExp(`- ${k}: (.*)`)); return m && m[1] !== 'non si sa' ? m[1] : null }
+    const num = k => Number(v(k)) || 0
+    const e = x => new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0, useGrouping: 'always' }).format(x) + ' €'
+    const c = []
+    if (num('daIncassare') > 0) c.push({ area: 'conti', titolo: 'Fatti pagare prima', perche: `Hai ${e(num('daIncassare'))} da incassare in ${num('fattureAperte')} fatture, la più vecchia da ${num('giorniFatturaPiuVecchia')} giorni.`, azione: 'Manda oggi i solleciti dalla card in Conti e chiedi un acconto del 30% sui lavori nuovi.' })
+    if (num('fermiDaUnaSettimana') > 0) c.push({ area: 'preventivi', titolo: 'Richiama i preventivi fermi', perche: `${num('fermiDaUnaSettimana')} preventivi aspettano risposta da più di una settimana.`, azione: 'Telefona o scrivi a chi non ha risposto: una riga cortese basta.' })
+    if (v('tassoAccettazione') && num('tassoAccettazione') < 60) c.push({ area: 'preventivi', titolo: 'Accettano poco', perche: `Il ${num('tassoAccettazione')}% dei preventivi viene accettato.`, azione: 'Nei prossimi preventivi metti due proposte (base e completa) e una scadenza di 15 giorni.' })
+    else if (v('tassoAccettazione')) c.push({ area: 'listino', titolo: 'Puoi alzare un po\' i prezzi', perche: `Ti accettano il ${num('tassoAccettazione')}% dei preventivi: forse sei sotto mercato.`, azione: 'Prova +5% sulla manodopera nei prossimi tre preventivi e guarda se cambia.' })
+    if (v('listinoUsato') === 'false' && num('vociListinoDaiDati') > 0) c.push({ area: 'listino', titolo: 'Usa il listino fatto dai tuoi dati', perche: `Mirion ha ricavato ${num('vociListinoDaiDati')} prezzi dai tuoi preventivi, ma non lo stai usando.`, azione: 'Apri Analisi e premi «Usa questo listino»: i preventivi dell\'IA useranno i tuoi prezzi.' })
+    if (num('quotaPrimoCliente') >= 40) c.push({ area: 'clienti', titolo: 'Troppo da un cliente solo', perche: `Il primo cliente vale il ${num('quotaPrimoCliente')}% delle entrate.`, azione: 'Ricontatta tre clienti dell\'anno scorso per un lavoro nuovo.' })
+    if (num('taskScadute') > 0) c.push({ area: 'task', titolo: 'Le task scadute pesano', perche: `${num('taskScadute')} task sono scadute.`, azione: 'Domattina 15 minuti: chiudi o sposta ogni task scaduta.' })
+    if (v('occupazione30giorni') && num('occupazione30giorni') < 60) c.push({ area: 'settore', titolo: 'Riempi le notti libere', perche: `Nei prossimi 30 giorni le camere sono piene al ${num('occupazione30giorni')}%.`, azione: 'Scrivi agli ospiti tornati con uno sconto del 10% sulle date libere.' })
+    if (!c.length) c.push({ area: 'settore', titolo: 'Servono più dati', perche: 'Ci sono ancora pochi numeri per dire qualcosa di utile.', azione: 'Carica l\'estratto conto e i preventivi dell\'anno da Installazione o da Conti.' })
+    return r({ sintesi: `Incassati ${e(num('incassato90'))} negli ultimi 90 giorni, ${num('accettati')} preventivi accettati su ${num('preventivi')}. ${num('daIncassare') ? 'La cosa più urgente è incassare.' : 'I conti sono in ordine.'}`, consigli: c.slice(0, 6) })
+  }
   if (chiavi === 'righe') return r({ righe: ['Questo mese sono entrati i pagamenti principali dei clienti.', 'Le uscite sono state contenute, la più grossa è il materiale.', 'Restano da incassare alcune fatture: conviene sollecitarle.', 'Il margine del mese è positivo.', 'Da fare: mandare i solleciti questa settimana.'] })
   return null
 }

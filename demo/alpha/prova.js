@@ -2,9 +2,9 @@
 // Il server di Mirion Alpha (server/nucleo.mjs, lo stesso che andrà su Supabase) gira qui dentro il browser: niente Supabase, niente
 // chiave di Anthropic, l'IA è finta (risposte di esempio). I dati inventati di Studio Rossi (server/esempio.mjs) si salvano solo in
 // questo browser, sotto «alpha-prova:»; «Ricomincia» li rimette come all'inizio. Si accende quando config.json dice { "prova": true }.
-import { creaAlpha } from './server/nucleo.mjs'
-import { iaFinta } from './server/memoria.mjs'
-import { esempio } from './server/esempio.mjs'
+import { creaAlpha } from './server/nucleo.mjs?v=mx0pybw8'
+import { iaFinta } from './server/memoria.mjs?v=mx0pybw8'
+import { esempio } from './server/esempio.mjs?v=mx0pybw8'
 
 const P = 'alpha-prova:'
 const leggi = k => { try { return JSON.parse(localStorage.getItem(P + k)) } catch { return null } }
@@ -80,11 +80,11 @@ export async function chiama (metodo, percorsoConQuery, token, corpo) {
 }
 export const ruoli = () => leggi('chi')
 // entra come un'altra persona della squadra, per vedere cosa vede
-export function entraCome (ruolo) {
+export function entraCome (ruolo, dove = 'oggi') {
   const chi = leggi('chi'); if (!chi?.[ruolo]) return
   scrivi('dove', 'rossi')
   try { localStorage.setItem('alpha:token', JSON.stringify(chi[ruolo])); localStorage.removeItem('alpha:copia'); localStorage.removeItem('alpha:colori') } catch {}
-  location.hash = 'oggi'; location.reload()
+  location.hash = dove; location.reload()
 }
 // le attività della prova: Studio Rossi (con la squadra), B&B Il Glicine (altro settore), la vostra da zero (Marco, 28-11: «testiamo su di noi»; parte dall'installazione guidata)
 export const attivita = () => leggi('dove') ?? 'rossi'
