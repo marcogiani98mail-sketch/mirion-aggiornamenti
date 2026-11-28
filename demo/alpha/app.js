@@ -3,7 +3,7 @@
 // aspetta. I dati (task, calendario, clienti, conti, note) e i file stanno nel suo spazio sul server di Mirion Alpha, non nel
 // Cervello e non vicino ai dati di Marco o di Sava. L'IA (Claude Haiku) c'è solo come card dove serve: «Scrivi il preventivo», «Rispondi a questo
 // messaggio» (Clienti), «Sollecita chi non ha pagato» e «Riassumi il mese» (Conti), «Riordina con l'IA» (File); per il resto il cliente usa Claude per conto suo (Marco, 28-11: «fargliela usare solo dove serve»).
-import { ic as icona } from './icone.js?v=mx0pybw8'
+import { ic as icona } from './icone.js?v=mx0qjs2x'
 
 // ── attrezzi ─────────────────────────────────────────────────────────────────
 function el (tag, attr = {}, ...figli) {
@@ -93,7 +93,7 @@ async function configura () {
   const r = await fetch('config.json', { cache: 'no-store' }).catch(() => null)
   const d = r?.ok ? await r.json() : null
   // { "prova": true }: il server gira qui nel browser (prova.js), con i dati inventati e l'IA finta, senza Supabase né API
-  if (d?.prova) { schermataStato('Preparo la prova', 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js?v=mx0pybw8'); await PROVA.prepara(); API = 'prova'; return API }
+  if (d?.prova) { schermataStato('Preparo la prova', 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js?v=mx0qjs2x'); await PROVA.prepara(); PROVA.usaIAVera?.(d.api); API = 'prova'; return API }
   API = d?.api || null
   return API
 }
@@ -211,10 +211,11 @@ function disegna () {
   const sotto = ruolo() === 'titolare' ? 'Mirion Alpha' : `${IO.nome} · ${NOMI_RUOLO[ruolo()].toLowerCase()}`
   radice().replaceChildren(PROVA ? bannerProva() : '', el('div', { class: 'app' },
     el('nav', { class: 'card barra', 'aria-label': 'Le pagine' },
-      el('div', { class: 'chi' }, LOGO(), el('div', {}, el('b', { testo: chi }), el('small', { testo: sotto }))),
+      // il profilo in cima alla barra apre le impostazioni (Marco, 28-11: «mettile se uno clicca il profilo»)
+      el('a', { class: 'chi', href: '#impostazioni', 'aria-current': p === 'impostazioni' ? 'page' : null, 'aria-label': 'Il tuo profilo e le impostazioni', title: 'Il tuo profilo e le impostazioni' }, LOGO(), el('div', {}, el('b', { testo: chi }), el('small', { testo: sotto })), ic('gear-six')),
       pagineMie().map(x => el('a', { href: '#' + x.id, 'aria-current': x.id === p ? 'page' : null }, ic(x.icona), el('span', { testo: x.id === 'oggi' && ruolo() === 'collaboratore' ? 'La mia giornata' : x.nome }))),
       tendina(el('button', { class: 'voce-barra', type: 'button', 'aria-label': 'Personalizza i colori' }, ic('palette'), el('span', { testo: 'Colori' })), () => [pannelloColori()], { fisso: true }),
-      el('a', { href: '#impostazioni', 'aria-current': p === 'impostazioni' ? 'page' : null }, ic('gear-six'), el('span', { testo: 'Impostazioni' }))),
+      ),
     nuova), ...[schedaAperta()].filter(Boolean))
 }
 // la striscia della prova: entra come titolare, responsabile o collaboratore per vedere cosa vede ognuno, e ricomincia da capo
@@ -222,7 +223,7 @@ function bannerProva () {
   const r = ruolo()
   const chip = (k, t) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(r === k), onclick: () => { if (r !== k) PROVA.entraCome(k) } }, t)
   return el('div', { class: 'striscia-prova', role: 'region', 'aria-label': 'Prova' },
-    el('span', { class: 'etichetta att', testo: 'Prova' }), el('span', { class: 'piccolo', testo: 'Dati inventati, IA simulata.' }),
+    el('span', { class: 'etichetta att', testo: 'Prova' }), el('span', { class: 'piccolo', testo: PROVA.statoIA?.() === 'vera' ? 'Dati inventati, IA vera (Claude Haiku).' : 'Dati inventati, IA simulata.' }),
     PROVA.attivita ? el('div', { class: 'chips' }, [['rossi', 'Studio Rossi', 'martello'], ['glicine', 'B&B Il Glicine', 'letto'], ['voi', 'La vostra, da zero', 'plus']].map(([k, t, i]) => el('button', { class: 'chip chip-attivita', type: 'button', 'aria-pressed': String(PROVA.attivita() === k), onclick: () => { if (PROVA.attivita() !== k) PROVA.entraIn(k) } }, ic(i), ' ', t))) : null,
     el('button', { class: 'chip chip-installa', type: 'button', 'aria-pressed': String(pagina() === 'installazione'), onclick: () => { if (r !== 'titolare') PROVA.entraCome('titolare', 'installazione'); else location.hash = 'installazione' } }, ic('sparkle'), ' Installazione'),
     !PROVA.attivita || PROVA.attivita() === 'rossi' ? el('div', { class: 'chips' }, chip('titolare', 'Titolare'), chip('responsabile', 'Responsabile'), chip('collaboratore', 'Collaboratore')) : null,
@@ -1605,7 +1606,7 @@ function pBenvenuto () {
 // con cosa fare ed evitare, una libreria di file come quelli di un cliente vero, «Rifai da zero» (anche ogni volta) e il resoconto di
 // cosa Mirion ha riconosciuto e cosa no. Il listino si fa da solo dai preventivi e dalle entrate; l'Analisi dà i consigli dell'IA.
 let SIM = null
-const simulazione = async () => (SIM ??= await import('./simulazione.js?v=mx0pybw8'))
+const simulazione = async () => (SIM ??= await import('./simulazione.js?v=mx0qjs2x'))
 const INS = { lettura: null }
 const paccoScelto = () => leggi('pacco') ?? (DATI.cervello?.settore === 'bnb' ? 'bnb' : 'artigiani')
 let ZITTO = false
@@ -1941,7 +1942,7 @@ function pAnalisi () {
 
 // Impostazioni: nome, colori, uscire
 function pImpostazioni () {
-  return [testa('Impostazioni', IO?.mail ?? ''),
+  return [testa('Il tuo profilo', [IO?.nome, IO?.mail].filter(Boolean).join(' · ')),
     sez('Colori', pannelloColori({ largo: true })),
     sez('L\'IA in Mirion', el('p', { class: 'piccolo', testo: `Questo mese hai usato ${IO?.usate ?? 0} delle ${IO?.limite ?? 0} richieste all'IA (Claude Haiku). L'IA c'è solo dove serve: il preventivo, le risposte ai messaggi, i solleciti, il riassunto del mese e il riordino dei file. Riceve solo quello che serve a quella card, e ogni bozza la approvi tu.` })),
     sez('Installa Mirion', el('p', { class: 'piccolo', testo: 'In Chrome o in Edge, premi l\'icona di installazione nella barra dell\'indirizzo (o il menu → «Installa Mirion Alpha»): Mirion si apre come un\'app, senza installatore.' })),

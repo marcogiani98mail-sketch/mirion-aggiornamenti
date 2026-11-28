@@ -8,12 +8,14 @@
 // Il Cervello, i dati di Marco e di Sava qui non ci sono e non ci arrivano.
 // La chiave di Anthropic sta solo qui (variabile della funzione): il browser del cliente manda il nome di una card IA e i suoi dati,
 // mai il prompt, che è fisso in ia.mjs; così la chiave non diventa un Claude gratis per chiunque.
-import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx0pybw8'
+import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx0qjs2x'
 
 const GIORNO = 86400_000
 const SESSIONE = 60 * GIORNO // il cliente resta dentro 60 giorni, poi rimette mail e codice
 const SESSIONE_ADMIN = 30 * GIORNO
 const LIMITE = 300 // usi delle card IA al mese per cliente, finché Marco non lo cambia
+// la prova pubblica (demo/alpha) usa l'IA vera con un tetto suo (Marco, 28-11: «mettici già l'API»): al giorno e al mese, per tutti
+const PROVA_GIORNO = 200, PROVA_MESE = 2000
 const MAX_DATI = 2_000_000 // byte del documento con task, calendario, clienti, conti e note
 const MAX_FILE = 10 * 1024 * 1024
 const SPAZIO = 200 * 1024 * 1024 // per cliente, nell'alpha
@@ -259,6 +261,15 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date() }) {
       }
     }
 
+    // la prova: dati inventati nel browser, le card IA qui con la chiave vera e i consumi sotto «prova»
+    if (p === '/prova/ia' && m === 'POST') {
+      const kg = 'prova-giorno:' + ora().toISOString().slice(0, 10)
+      const n = (await kv.leggi(kg))?.n ?? 0
+      if (n >= PROVA_GIORNO) no(429, 'La prova ha usato tutte le richieste all\'IA di oggi: riparte domani.')
+      const r = await usaCarta({ id: 'prova', ruolo: 'titolare', stato: 'attivo', limite: PROVA_MESE }, corpo?.carta, corpo?.input)
+      await kv.scrivi(kg, { n: n + 1 })
+      return r
+    }
     if (p === '/ia' && m === 'POST') return usaCarta(await chiDalToken(q.token), corpo.carta, corpo.input)
 
     if (p.startsWith('/file')) {

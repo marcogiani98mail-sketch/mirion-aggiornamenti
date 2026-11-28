@@ -2,9 +2,9 @@
 // Il server di Mirion Alpha (server/nucleo.mjs, lo stesso che andrà su Supabase) gira qui dentro il browser: niente Supabase, niente
 // chiave di Anthropic, l'IA è finta (risposte di esempio). I dati inventati di Studio Rossi (server/esempio.mjs) si salvano solo in
 // questo browser, sotto «alpha-prova:»; «Ricomincia» li rimette come all'inizio. Si accende quando config.json dice { "prova": true }.
-import { creaAlpha } from './server/nucleo.mjs?v=mx0pybw8'
-import { iaFinta } from './server/memoria.mjs?v=mx0pybw8'
-import { esempio } from './server/esempio.mjs?v=mx0pybw8'
+import { creaAlpha } from './server/nucleo.mjs?v=mx0qjs2x'
+import { iaFinta } from './server/memoria.mjs?v=mx0qjs2x'
+import { esempio } from './server/esempio.mjs?v=mx0qjs2x'
 
 const P = 'alpha-prova:'
 const leggi = k => { try { return JSON.parse(localStorage.getItem(P + k)) } catch { return null } }
@@ -72,9 +72,24 @@ export async function prepara () {
     try { localStorage.setItem('alpha:token', JSON.stringify(e.tokenCliente)); localStorage.removeItem('alpha:copia') } catch {}
   }
 }
+// l'IA vera (Marco, 28-11: «mettici già l'API»): le card vanno al server di Mirion Alpha, che ha la chiave di Anthropic e un tetto
+// per la prova; i dati restano inventati e nel browser. Se il server non risponde o il tetto è finito, risponde l'IA simulata.
+let IA_VERA = null, iaStato = 'simulata'
+export const usaIAVera = url => { IA_VERA = url || null; if (IA_VERA) iaStato = 'vera' }
+export const statoIA = () => iaStato
+async function cartaVera (corpo) {
+  try {
+    const r = await fetch(IA_VERA + '/prova/ia', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) })
+    const j = await r.json().catch(() => ({}))
+    if (r.ok) { iaStato = 'vera'; return { stato: 200, corpo: j } }
+    if (r.status === 429 || r.status >= 500) { iaStato = 'simulata'; return null } // tetto finito o server giù: IA simulata
+    return { stato: r.status, corpo: j }
+  } catch { iaStato = 'simulata'; return null }
+}
 // come fetch verso il server vero: stessa risposta { stato, corpo }
 export async function chiama (metodo, percorsoConQuery, token, corpo) {
   const [percorso, query = ''] = percorsoConQuery.split('?')
+  if (IA_VERA && metodo === 'POST' && percorso === '/ia') { const r = await cartaVera(corpo); if (r) return r }
   if (corpo instanceof Blob) corpo = new Uint8Array(await corpo.arrayBuffer())
   return chiamaGrezzo(metodo, percorso, { token, corpo, query })
 }
