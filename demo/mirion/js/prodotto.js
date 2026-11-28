@@ -99,10 +99,13 @@ export async function vociProdotti () {
   if (vFit) { vFit.querySelector('span:last-child').textContent = 'Mirion Fit'; vFit.dataset.insieme = 'trainer'; vFit.title = 'Mirion Fit: la tua scrivania e il gruppo (Mirion Trainer: i clienti e la palestra)' }
   const box = el('div', { class: 'voci-prodotti', role: 'group', 'aria-label': 'Le estensioni' }, el('span', { class: 'voci-titolo', testo: 'Estensioni' }),
     vFit ?? trainer,
+    // Mirion Alpha, la vostra (Marco, 28-11 sera: «mettilo sotto Mirion Fit»): si apre nella stanza Alpha, a tutta pagina (alpha.js)
+    el('a', { href: '#alpha?vista=noi', 'data-alpha-noi': '', title: 'Mirion Alpha: la vostra, da usare davvero (Marco e Sava)' }, ic('users-three'), el('span', { testo: 'Mirion Alpha' })),
     ...lista.filter(p => p.id !== 'piatto').map(voce))
   $('.in-fondo', nav)?.before(box)
   const [nome, resto] = location.hash.slice(1).split('?') // aperta direttamente su un software: la sua voce si accende subito
   if (nome === 'clienti') (vFit ?? trainer).setAttribute('aria-current', 'page')
+  if (nome === 'alpha' && /vista=noi/.test(resto ?? '')) $('[data-alpha-noi]', box)?.setAttribute('aria-current', 'page')
   if (nome === 'prodotto') $(`[data-prodotto="${CSS.escape(new URLSearchParams(resto ?? '').get('id') ?? '')}"]`, box)?.setAttribute('aria-current', 'page')
 }
 

@@ -52,3 +52,4 @@
   .alpha-intestazione { display: none; }
   .alpha-tasti { justify-content: flex-start; }
 }
+.alpha-noi-schermo { height: calc(100vh - 150px); min-height: 560px; }

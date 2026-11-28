@@ -2,13 +2,19 @@
 // Il server di Mirion Alpha (server/nucleo.mjs, lo stesso che andrà su Supabase) gira qui dentro il browser: niente Supabase, niente
 // chiave di Anthropic, l'IA è finta (risposte di esempio). I dati inventati di Studio Rossi (server/esempio.mjs) si salvano solo in
 // questo browser, sotto «alpha-prova:»; «Ricomincia» li rimette come all'inizio. Si accende quando config.json dice { "prova": true }.
-import { creaAlpha } from './server/nucleo.mjs?v=mx0tcv7n'
-import { iaFinta } from './server/memoria.mjs?v=mx0tcv7n'
-import { esempio } from './server/esempio.mjs?v=mx0tcv7n'
+import { creaAlpha } from './server/nucleo.mjs?v=mx0v65lj'
+import { iaFinta } from './server/memoria.mjs?v=mx0v65lj'
+import { esempio } from './server/esempio.mjs?v=mx0v65lj'
 
-const P = 'alpha-prova:'
+// «Mirion Alpha · la vostra» (Marco, 28-11 sera: «la parte su di me la fai a parte»): la stessa app in demo/alpha-noi/, solo «La vostra»,
+// con le sue chiavi nel browser, così le anteprime (demo/alpha/) e i vostri dati veri non si toccano mai
+export const NOI = /\/alpha-noi\//.test(location.pathname)
+const A = NOI ? 'alpha-noi:' : 'alpha:'
+const P = NOI ? 'alpha-noi-prova:' : 'alpha-prova:'
 const leggi = k => { try { return JSON.parse(localStorage.getItem(P + k)) } catch { return null } }
-const scrivi = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)) } catch {} }
+let pieno = false // il browser non ha più spazio: l'ultima scrittura non è rimasta
+const scrivi = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)) } catch { pieno = true } }
+export const spazioPieno = () => { const x = pieno; pieno = false; return x }
 
 // il «database»: una Map salvata nel browser a ogni scrittura (poche decine di chiavi)
 function kvSalvato () {
@@ -61,16 +67,17 @@ export async function prepara () {
   alpha = creaAlpha({ kv: kvSalvato(), file: fileSalvati(), ia: iaLenta })
   const c = leggi('chi')
   if (c && (!c.glicine || !c.voi)) { // prova aperta con una versione vecchia (senza B&B e «la vostra»): si rifà da capo, se no quelle attività restano bloccate
-    try { for (const k of Object.keys(localStorage)) if (k.startsWith(P) || k.startsWith('alpha:')) localStorage.removeItem(k) } catch {}
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith(P) || k.startsWith(A)) localStorage.removeItem(k) } catch {}
     alpha = creaAlpha({ kv: kvSalvato(), file: fileSalvati(), ia: iaLenta })
   }
   if (!leggi('chi')) { // la prima volta: Studio Rossi con la sua squadra, entrati come titolare
     svelta = true
     const e = await esempio(async (m, p, o) => (await chiamaGrezzo(m, p, o)).corpo)
     svelta = false
-    scrivi('chi', { titolare: e.tokenCliente, responsabile: e.tokenResponsabile, collaboratore: e.tokenCollaboratore, glicine: e.tokenGlicine, voi: e.tokenVoi, parola: e.parola }); scrivi('dove', 'rossi')
-    try { localStorage.setItem('alpha:token', JSON.stringify(e.tokenCliente)); localStorage.removeItem('alpha:copia') } catch {}
+    scrivi('chi', { titolare: e.tokenCliente, responsabile: e.tokenResponsabile, collaboratore: e.tokenCollaboratore, glicine: e.tokenGlicine, voi: e.tokenVoi, parola: e.parola }); scrivi('dove', NOI ? 'voi' : 'rossi')
+    try { localStorage.setItem(A + 'token', JSON.stringify(NOI ? e.tokenVoi : e.tokenCliente)); localStorage.removeItem(A + 'copia') } catch {}
   }
+  if (NOI && leggi('dove') !== 'voi') { scrivi('dove', 'voi'); try { localStorage.setItem(A + 'token', JSON.stringify(leggi('chi').voi)) } catch {} }
 }
 // l'IA vera (Marco, 28-11: «mettici già l'API»): le card vanno al server di Mirion Alpha, che ha la chiave di Anthropic e un tetto
 // per la prova; i dati restano inventati e nel browser. Se il server non risponde o il tetto è finito, risponde l'IA simulata.
@@ -98,19 +105,19 @@ export const ruoli = () => leggi('chi')
 export function entraCome (ruolo, dove = 'oggi') {
   const chi = leggi('chi'); if (!chi?.[ruolo]) return
   scrivi('dove', 'rossi')
-  try { localStorage.setItem('alpha:token', JSON.stringify(chi[ruolo])); localStorage.removeItem('alpha:copia'); localStorage.removeItem('alpha:colori') } catch {}
+  try { localStorage.setItem(A + 'token', JSON.stringify(chi[ruolo])); localStorage.removeItem(A + 'copia'); localStorage.removeItem(A + 'colori') } catch {}
   location.hash = dove; location.reload()
 }
 // le attività della prova: Studio Rossi (con la squadra), B&B Il Glicine (altro settore), la vostra da zero (Marco, 28-11: «testiamo su di noi»; parte dall'installazione guidata)
-export const attivita = () => leggi('dove') ?? 'rossi'
+export const attivita = () => NOI ? 'voi' : leggi('dove') ?? 'rossi'
 export function entraIn (dove) {
   const chi = leggi('chi'); const t = { rossi: chi?.titolare, glicine: chi?.glicine, voi: chi?.voi }[dove]
   if (!t) { ricomincia(); return } // mancano i dati di quell'attività: si rifà la prova da capo
   scrivi('dove', dove)
-  try { localStorage.setItem('alpha:token', JSON.stringify(t)); localStorage.removeItem('alpha:copia'); localStorage.removeItem('alpha:colori') } catch {}
+  try { localStorage.setItem(A + 'token', JSON.stringify(t)); localStorage.removeItem(A + 'copia'); localStorage.removeItem(A + 'colori') } catch {}
   location.hash = 'oggi'; location.reload()
 }
 export function ricomincia () {
-  try { for (const k of Object.keys(localStorage)) if (k.startsWith(P) || k.startsWith('alpha:')) localStorage.removeItem(k) } catch {}
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith(P) || k.startsWith(A)) localStorage.removeItem(k) } catch {}
   location.hash = 'oggi'; location.reload()
 }

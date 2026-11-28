@@ -12,6 +12,9 @@ const CONFIG = 'https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/a
 const SITO = 'https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/alpha/'
 // la prova senza server né API (Marco, 28-11: «prima vedere il funzionamento senza l'API»): sta nella demo del tablet, demo/alpha/
 const PROVA = 'https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/demo/alpha/'
+// «Mirion Alpha · la vostra» (Marco, 28-11 sera: «la parte su di me la fai a parte … mettilo sotto Mirion Fit»): solo «La vostra»,
+// con i dati veri di Marco e Sava nel browser, separata dalle anteprime; si apre dalla voce sotto Mirion Fit (prodotto.js)
+const NOI = 'https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/demo/alpha-noi/'
 const leggi = k => { try { return localStorage.getItem('mirion-alpha:' + k) } catch { return null } }
 const tieni = (k, v) => { try { v == null ? localStorage.removeItem('mirion-alpha:' + k) : localStorage.setItem('mirion-alpha:' + k, v) } catch {} }
 const euro = usd => usd > 0 && usd * 0.92 < 0.01 ? 'meno di 1 cent' : new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: usd * 0.92 < 1 ? 3 : 2 }).format(usd * 0.92)
@@ -43,7 +46,8 @@ async function chiedi (metodo, percorso, corpo) {
   return d
 }
 
-export async function mostra (stanza) {
+export async function mostra (stanza, q) {
+  if (q?.get?.('vista') === 'noi') return mostraNoi(stanza)
   const corpo = el('div', { class: 'alpha-corpo' }, el('p', { class: 'vuoto', testo: 'Un attimo…' }))
   stanza.replaceChildren(el('section', { class: 'fascia alpha-casella', 'aria-label': 'Mirion Alpha' },
     el('header', { class: 'alpha-cima' }, el('div', {}, el('h2', { testo: 'Mirion Alpha' }), el('span', { class: 'sopra piccolo', testo: 'i clienti del programma alpha: accessi e uso dell\'IA' })),
@@ -214,4 +218,16 @@ function invito (corpo) {
 async function copiaInvito (c) {
   const testo = `Ciao ${c.nome.split(' ')[0]}, ecco il tuo accesso a Mirion Alpha.\nApri: ${SITO}?mail=${encodeURIComponent(c.mail)}\nMail: ${c.mail}\nCodice d'invito: ${c.codice}\nDopo il primo ingresso ti approvo io, e puoi installare Mirion come app dal browser (Chrome o Edge).`
   try { await navigator.clipboard.writeText(testo); notifica(`Invito di ${c.nome} copiato: incollalo in una mail o su WhatsApp. Codice ${c.codice}`, { durata: 7000 }) } catch { notifica(`Codice di ${c.nome}: ${c.codice}`, { durata: 9000 }) }
+}
+
+// la vostra Mirion Alpha, a tutta pagina: qui si usa davvero (installazione dal PC, file veri); «In una finestra» per installarla come app
+function mostraNoi (stanza) {
+  const vista = el('div', { class: 'alpha-prova' }, el('p', { class: 'vuoto', testo: 'Un attimo…' }))
+  fetch(NOI + 'config.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error() })
+    .then(() => vista.replaceChildren(el('iframe', { class: 'alpha-prova-schermo alpha-noi-schermo', src: NOI, title: 'Mirion Alpha, la vostra', referrerpolicy: 'no-referrer', allow: 'clipboard-write' })))
+    .catch(() => vista.replaceChildren(el('p', { class: 'vuoto', testo: navigator.onLine === false ? 'Senza internet Mirion Alpha non si apre.' : 'Mirion Alpha non è ancora online: si pubblica con la demo, Actions → «Demo sul tablet».' })))
+  stanza.replaceChildren(el('section', { class: 'fascia alpha-casella', 'aria-label': 'Mirion Alpha, la vostra' },
+    el('header', { class: 'alpha-cima' }, el('div', {}, el('h2', { testo: 'Mirion Alpha' }), el('span', { class: 'sopra piccolo', testo: 'la vostra: Marco e Sava la usano davvero, prima dei clienti. I dati restano qui, in questo Mirion: quelli aperti «in una finestra» sono a parte (si spostano con «Salva una copia»).' })),
+      el('div', { class: 'alpha-fila' }, el('a', { class: 'quieto piccolo', href: NOI, target: '_blank', rel: 'noopener', title: 'Si apre nel browser: da lì si installa come app' }, ic('arrow-up-right'), 'In una finestra'))),
+    vista))
 }
