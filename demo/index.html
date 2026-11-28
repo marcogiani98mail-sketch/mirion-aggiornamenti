@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1c1226">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mirion Demo">
+<link rel="apple-touch-icon" href="icona-demo.png">
+<link rel="icon" href="icona-demo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600&display=swap">
+<title>Mirion Demo</title>
+<!-- La pagina d'ingresso della demo per le presentazioni (telefono/crea-demo.mjs, 28-11-2026): una card sola con le tre app. -->
+<style>
+:root { --fondo: #1c1226; --prugna: #2a1838; --testo: #f5eefb; --tenue: #c9b8d9; --sf-1: #9468f0; --sf-2: #c97fdc; --sf-3: #f59cbc; --vetro: rgb(255 255 255 / .07); --bordo: rgb(255 255 255 / .12); }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  min-height: 100dvh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  background: radial-gradient(120% 90% at 50% 0%, var(--prugna), var(--fondo) 70%); color: var(--testo);
+  font: 400 16px/1.5 "Nunito Sans", system-ui, sans-serif; overflow-x: hidden; -webkit-font-smoothing: antialiased;
+}
+/* le luci morbide del tema, che si muovono piano */
+.luci { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.luci i { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(70px); opacity: .32; }
+.luci i:nth-child(1) { background: var(--sf-1); left: -18vmax; top: -22vmax; animation: va 22s ease-in-out infinite alternate; }
+.luci i:nth-child(2) { background: var(--sf-3); right: -24vmax; bottom: -26vmax; animation: va 26s ease-in-out infinite alternate-reverse; }
+.luci i:nth-child(3) { background: var(--sf-2); left: 30vw; top: 40vh; width: 40vmax; height: 40vmax; opacity: .18; animation: va 30s ease-in-out infinite alternate; }
+@keyframes va { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(6vmax, 4vmax, 0) scale(1.12); } }
+@keyframes entra { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .luci i, .card, .app { animation: none !important; } }
+
+.card {
+  position: relative; z-index: 1; width: min(980px, 100%); padding: clamp(24px, 4vw, 44px);
+  background: linear-gradient(180deg, rgb(255 255 255 / .09), rgb(255 255 255 / .03)); border: 1px solid var(--bordo); border-radius: 32px;
+  backdrop-filter: blur(24px) saturate(1.2); -webkit-backdrop-filter: blur(24px) saturate(1.2); box-shadow: 0 30px 80px rgb(0 0 0 / .35);
+  animation: entra .9s cubic-bezier(.2, .8, .2, 1) both;
+}
+.capo { display: flex; align-items: center; gap: 14px; }
+.capo img { width: 48px; height: 48px; }
+h1 { margin: 0; font: 800 clamp(26px, 3.4vw, 36px)/1.1 Nunito, system-ui, sans-serif; letter-spacing: -.01em; }
+.sotto { margin: 10px 0 0; color: var(--tenue); max-width: 60ch; }
+.app-griglia { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+.app {
+  display: flex; flex-direction: column; gap: 12px; padding: 22px; min-height: 210px; border-radius: 24px; color: inherit; text-decoration: none;
+  background: var(--vetro); border: 1px solid rgb(255 255 255 / .08); transition: transform .35s cubic-bezier(.2, .8, .2, 1), background .35s;
+  animation: entra .9s cubic-bezier(.2, .8, .2, 1) both; -webkit-tap-highlight-color: transparent;
+}
+.app:nth-child(2) { animation-delay: .08s; } .app:nth-child(3) { animation-delay: .16s; }
+.app:hover, .app:focus-visible { background: rgb(255 255 255 / .12); transform: translateY(-3px); outline: none; }
+.app:active { transform: scale(.98); }
+.app img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 10px 24px rgb(0 0 0 / .3); }
+.app b { font: 800 21px/1.2 Nunito, system-ui, sans-serif; }
+.app span { color: var(--tenue); font-size: 15px; }
+.app .vai { margin-top: auto; display: inline-flex; align-items: center; gap: 6px; font: 700 15px Nunito, system-ui, sans-serif; color: var(--testo); }
+.app .vai svg { width: 18px; height: 18px; transition: transform .35s; }
+.app:hover .vai svg { transform: translateX(4px); }
+.piede { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 24px; padding-top: 18px; border-top: 1px solid rgb(255 255 255 / .08); color: var(--tenue); font-size: 14px; }
+.piede p { margin: 0; display: flex; align-items: center; gap: 8px; }
+.piede svg { width: 18px; height: 18px; flex: none; opacity: .8; }
+/* tablet in verticale e telefono: le app una sotto l'altra, in riga */
+@media (max-width: 820px) {
+  .app-griglia { grid-template-columns: 1fr; }
+  .app { display: grid; grid-template-columns: 64px 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 16px; row-gap: 2px; min-height: 0; padding: 18px; }
+  .app img { grid-row: 1 / 3; }
+  .app .vai { grid-row: 1 / 3; grid-column: 3; margin: 0; }
+  .app .vai em { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="luci" aria-hidden="true"><i></i><i></i><i></i></div>
+<main class="card">
+  <div class="capo"><img src="mirion.svg" alt=""><h1>Mirion</h1></div>
+  <p class="sotto">Le app per la palestra: il cliente segna pasti e allenamenti, il trainer lo segue, Mirion tiene insieme il lavoro. Qui con persone e numeri inventati: si può toccare tutto.</p>
+  <nav class="app-griglia" aria-label="Le app">
+    <a class="app" href="fit/#/diario"><img src="fit.svg" alt=""><b>Mirion Fit</b><span>L'app del cliente: diario, allenamento della scheda, peso e progressi.</span><span class="vai"><em>Apri</em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+    <a class="app" href="mirion/trainer.html"><img src="trainer.svg" alt=""><b>Mirion Trainer</b><span>L'app del trainer: i clienti, i loro numeri, le schede e i messaggi.</span><span class="vai"><em>Apri</em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+    <a class="app" href="mirion/#scrivania"><img src="mirion.svg" alt="" style="background:#2a1838;padding:8px"><b>Mirion</b><span>Il gestionale: task, calendario, clienti e la squadra, dal computer.</span><span class="vai"><em>Apri</em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+  </nav>
+  <div class="piede">
+    <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Nessun dato vero: niente va al server dei clienti.</p>
+    <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Le date si spostano da sole: la demo è sempre aggiornata a oggi.</p>
+  </div>
+</main>
+</body>
+</html>

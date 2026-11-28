@@ -1,0 +1,25 @@
+{
+  "name": "Mirion Demo",
+  "short_name": "Mirion Demo",
+  "description": "Mirion Fit, Mirion Trainer e Mirion con dati inventati, per le presentazioni.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1c1226",
+  "theme_color": "#1c1226",
+  "icons": [
+    {
+      "src": "icona-demo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icona-demo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

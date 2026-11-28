@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="it">
+<head>
+<script>/* la demo: i dati salvati restano a parte (telefono/crea-demo.mjs) */(function(){try{var P='mirion-demo:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k=S.key;S.getItem=function(x){return g.call(this,P+x)};S.setItem=function(x,v){return s.call(this,P+x,v)};S.removeItem=function(x){return r.call(this,P+x)};S.key=function(i){var t=[];for(var j=0;j<this.length;j++){var n=k.call(this,j);if(n&&n.indexOf(P)===0)t.push(n.slice(P.length))}return t[i]===undefined?null:t[i]};S.clear=function(){for(var j=this.length-1;j>=0;j--){var n=k.call(this,j);if(n&&n.indexOf(P)===0)r.call(this,n)}}}catch(e){}window.MIRION_DEMO=true})()</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#05040b">
+  <title>Mirion Fit</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icona.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icona.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="robots" content="noindex">
+  <meta name="apple-mobile-web-app-title" content="Fit demo">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,500;6..12,600;6..12,700&display=swap">
+  <link rel="stylesheet" href="stile.css">
+  <link rel="stylesheet" href="cruscotto.css">
+  <link rel="stylesheet" href="piatto.css">
+  <link rel="stylesheet" href="rifiniture.css">
+  <link rel="stylesheet" href="movimento.css">
+<script src="torna.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="premium-sfuma" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--verde)"/><stop offset="1" style="stop-color:var(--accento-2)"/></linearGradient><linearGradient id="premium-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--verde);stop-opacity:.45"/><stop offset="1" style="stop-color:var(--verde);stop-opacity:0"/></linearGradient></defs></svg>
+  <header class="testata">
+    <button type="button" id="indietro" class="indietro" aria-label="Indietro" hidden>‹</button>
+    <a class="marchio" href="#/diario"><img src="icona.svg" alt="" width="30" height="30"> <span class="marchio-testo"><b class="nome-app">Mirion Fit</b><small id="dove"></small></span></a>
+    <a id="al-trainer" class="al-trainer" hidden title="Torna a Mirion Trainer">Trainer</a>
+    <button type="button" id="aggiorna" class="aggiorna" aria-label="Aggiorna" title="Aggiorna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
+    <span id="chi" class="chi"></span>
+  </header>
+  <div id="avviso-demo" class="avviso-demo" hidden><span><b>Demo</b>: Giulia e i suoi numeri sono inventati.</span> <button type="button" data-az="esci-demo">Ricomincia</button></div>
+  <main id="schermo" class="schermo" tabindex="-1"></main>
+  <nav class="barra" aria-label="Sezioni">
+    <a href="#/diario" data-sez="diario"><span class="ico"></span><span class="testo">Diario</span></a>
+    <a href="#/allena" data-sez="allena"><span class="ico"></span><span class="testo">Allena</span></a>
+    <a href="#/peso" data-sez="peso"><span class="ico"></span><span class="testo">Peso</span></a>
+    <a href="#/area" data-sez="area"><span class="ico"></span><span class="testo">Trainer</span></a>
+    <a href="#/io" data-sez="io"><span class="ico"></span><span class="testo">Io</span></a>
+  </nav>
+  <dialog id="foglio" class="foglio"></dialog>
+  <div id="notifica" class="notifica" role="status" hidden></div>
+  <script type="module" src="app.js"></script>
+  <script type="module" src="movimento.js"></script>
+</body>
+</html>
