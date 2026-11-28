@@ -19,6 +19,7 @@ function el (tag, attr = {}, ...figli) {
   return e
 }
 const PROPRIE = { // icone disegnate qui (viewBox 256), dove Phosphor in Mirion non ne ha una adatta
+  grafico: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M32,216H224"/><rect x="48" y="136" width="36" height="56" rx="6"/><rect x="110" y="96" width="36" height="96" rx="6"/><rect x="172" y="48" width="36" height="144" rx="6"/></g>',
   conti: '<path d="M224,56H32A16,16,0,0,0,16,72V184a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V72A16,16,0,0,0,224,56Zm0,16v24H32V72ZM32,184V112H224v72Zm168-24a8,8,0,0,1-8,8H160a8,8,0,0,1,0-16h32A8,8,0,0,1,200,160Z"/>',
   palette: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M128,32a96,96,0,0,0,0,192c17.7,0,24-12,24-24s-8-20-8-32a20,20,0,0,1,20-20h28c22,0,36-16,36-40C228,64,184,32,128,32Z"/></g><circle cx="84" cy="100" r="13"/><circle cx="124" cy="72" r="13"/><circle cx="168" cy="92" r="13"/><circle cx="84" cy="148" r="13"/>',
   preventivo: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M56,32H200V224l-24-16-24,16-24-16-24,16-24-16-24,16Z"/><line x1="92" y1="88" x2="164" y2="88"/><line x1="92" y1="124" x2="164" y2="124"/><line x1="92" y1="160" x2="132" y2="160"/></g>',
@@ -47,6 +48,7 @@ const leggi = (k, d = null) => { try { return JSON.parse(localStorage.getItem('a
 const tieni = (k, v) => { try { v == null ? localStorage.removeItem('alpha:' + k) : localStorage.setItem('alpha:' + k, JSON.stringify(v)) } catch {} }
 
 function avviso (testo, tipo = '') {
+  if (ZITTO && tipo !== 'no') return
   let box = document.querySelector('.avvisi'); if (!box) { box = el('div', { class: 'avvisi', role: 'status' }); document.body.append(box) }
   const a = el('div', { class: 'avviso ' + tipo, testo }); box.append(a); setTimeout(() => a.remove(), 4200)
 }
@@ -91,7 +93,7 @@ async function configura () {
   const r = await fetch('config.json', { cache: 'no-store' }).catch(() => null)
   const d = r?.ok ? await r.json() : null
   // { "prova": true }: il server gira qui nel browser (prova.js), con i dati inventati e l'IA finta, senza Supabase né API
-  if (d?.prova) { schermataStato('Preparo la prova', 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js'); await PROVA.prepara(); API = 'prova'; return API }
+  if (d?.prova) { schermataStato('Preparo la prova', 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js'); await PROVA.prepara(); PROVA.usaIAVera?.(d.api); API = 'prova'; return API }
   API = d?.api || null
   return API
 }
@@ -158,6 +160,7 @@ const PAGINE = [
   { id: 'clienti', nome: 'Clienti', icona: 'users-three' },
   { id: 'preventivi', nome: 'Preventivi', icona: 'preventivo' },
   { id: 'conti', nome: 'Conti', icona: 'conti' },
+  { id: 'analisi', nome: 'Analisi', icona: 'grafico' },
   { id: 'note', nome: 'Note', icona: 'notebook' },
   { id: 'file', nome: 'File', icona: 'folder-simple' },
   { id: 'squadra', nome: 'Squadra', icona: 'squadra' }
@@ -165,7 +168,7 @@ const PAGINE = [
 // chi vede cosa: il titolare tutto; il responsabile tutto tranne i Conti; il collaboratore la sua giornata, le sue task, i suoi
 // appuntamenti e i contatti dei clienti (il server gli manda solo quelli)
 const VEDE = {
-  titolare: ['oggi', 'task', 'calendario', 'clienti', 'preventivi', 'conti', 'note', 'file', 'squadra'],
+  titolare: ['oggi', 'task', 'calendario', 'clienti', 'preventivi', 'conti', 'analisi', 'note', 'file', 'squadra'],
   responsabile: ['oggi', 'task', 'calendario', 'clienti', 'preventivi', 'note', 'file', 'squadra'],
   collaboratore: ['oggi', 'task', 'calendario', 'clienti', 'note']
 }
@@ -178,7 +181,7 @@ const pagineMie = () => {
   const i = base.findIndex(p => p.id === 'clienti') + 1
   return [...base.slice(0, i), ...mod, ...base.slice(i), { id: 'automatico', nome: 'Automatico', icona: 'sparkle' }, { id: 'cervello', nome: 'Il mio Cervello', icona: 'cervello' }]
 }
-const pagina = () => { if (CERVELLO_ON() && ruolo() === 'titolare' && !DATI.cervello?.settore) return 'benvenuto'; const h = location.hash.slice(1).split('?')[0]; return pagineMie().some(p => p.id === h) || h === 'impostazioni' ? h : 'oggi' }
+const pagina = () => { if (PROVA && ruolo() === 'titolare' && location.hash.slice(1).split('?')[0] === 'installazione') return 'installazione'; if (CERVELLO_ON() && ruolo() === 'titolare' && !DATI.cervello?.settore) return 'benvenuto'; const h = location.hash.slice(1).split('?')[0]; return pagineMie().some(p => p.id === h) || h === 'impostazioni' ? h : 'oggi' }
 const NOMI_RUOLO = { titolare: 'Titolare', responsabile: 'Responsabile', collaboratore: 'Collaboratore' }
 // la squadra vista da qui: il titolare (chi = null) e le persone invitate
 const persone = () => [{ id: null, nome: IO?.titolare || IO?.nome || 'Titolare', ruolo: 'titolare' }, ...(IO?.squadra ?? []).filter(m => m.stato !== 'rimosso')]
@@ -199,7 +202,7 @@ const radice = () => document.getElementById('radice')
 function disegna () {
   applicaTema()
   const p = pagina()
-  const corpo = p.startsWith('r-') ? pRaccolta(p.slice(2)) : ({ oggi: pOggi, task: pTask, calendario: pCalendario, clienti: pClienti, preventivi: pPreventivi, conti: pConti, note: pNote, file: pFile, squadra: pSquadra, cervello: pCervello, automatico: pAutomatico, benvenuto: pBenvenuto, impostazioni: pImpostazioni }[p])()
+  const corpo = p.startsWith('r-') ? pRaccolta(p.slice(2)) : ({ oggi: pOggi, task: pTask, calendario: pCalendario, clienti: pClienti, preventivi: pPreventivi, conti: pConti, note: pNote, file: pFile, squadra: pSquadra, cervello: pCervello, automatico: pAutomatico, benvenuto: pBenvenuto, impostazioni: pImpostazioni, installazione: pInstallazione, analisi: pAnalisi }[p])()
   const vecchia = radice().querySelector('.pagina')
   const nuova = el('section', { class: 'card pagina', 'aria-label': p }, corpo)
   if (vecchia && vecchia.dataset.p === p) nuova.style.animation = 'none' // stessa pagina che si ridisegna: niente salto
@@ -208,10 +211,11 @@ function disegna () {
   const sotto = ruolo() === 'titolare' ? 'Mirion Alpha' : `${IO.nome} · ${NOMI_RUOLO[ruolo()].toLowerCase()}`
   radice().replaceChildren(PROVA ? bannerProva() : '', el('div', { class: 'app' },
     el('nav', { class: 'card barra', 'aria-label': 'Le pagine' },
-      el('div', { class: 'chi' }, LOGO(), el('div', {}, el('b', { testo: chi }), el('small', { testo: sotto }))),
+      // il profilo in cima alla barra apre le impostazioni (Marco, 28-11: «mettile se uno clicca il profilo»)
+      el('a', { class: 'chi', href: '#impostazioni', 'aria-current': p === 'impostazioni' ? 'page' : null, 'aria-label': 'Il tuo profilo e le impostazioni', title: 'Il tuo profilo e le impostazioni' }, LOGO(), el('div', {}, el('b', { testo: chi }), el('small', { testo: sotto })), ic('gear-six')),
       pagineMie().map(x => el('a', { href: '#' + x.id, 'aria-current': x.id === p ? 'page' : null }, ic(x.icona), el('span', { testo: x.id === 'oggi' && ruolo() === 'collaboratore' ? 'La mia giornata' : x.nome }))),
       tendina(el('button', { class: 'voce-barra', type: 'button', 'aria-label': 'Personalizza i colori' }, ic('palette'), el('span', { testo: 'Colori' })), () => [pannelloColori()], { fisso: true }),
-      el('a', { href: '#impostazioni', 'aria-current': p === 'impostazioni' ? 'page' : null }, ic('gear-six'), el('span', { testo: 'Impostazioni' }))),
+      ),
     nuova), ...[schedaAperta()].filter(Boolean))
 }
 // la striscia della prova: entra come titolare, responsabile o collaboratore per vedere cosa vede ognuno, e ricomincia da capo
@@ -219,8 +223,9 @@ function bannerProva () {
   const r = ruolo()
   const chip = (k, t) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(r === k), onclick: () => { if (r !== k) PROVA.entraCome(k) } }, t)
   return el('div', { class: 'striscia-prova', role: 'region', 'aria-label': 'Prova' },
-    el('span', { class: 'etichetta att', testo: 'Prova' }), el('span', { class: 'piccolo', testo: 'Dati inventati, IA simulata.' }),
+    el('span', { class: 'etichetta att', testo: 'Prova' }), el('span', { class: 'piccolo', testo: PROVA.statoIA?.() === 'vera' ? 'Dati inventati, IA vera (Claude Haiku).' : 'Dati inventati, IA simulata.' }),
     PROVA.attivita ? el('div', { class: 'chips' }, [['rossi', 'Studio Rossi', 'martello'], ['glicine', 'B&B Il Glicine', 'letto'], ['voi', 'La vostra, da zero', 'plus']].map(([k, t, i]) => el('button', { class: 'chip chip-attivita', type: 'button', 'aria-pressed': String(PROVA.attivita() === k), onclick: () => { if (PROVA.attivita() !== k) PROVA.entraIn(k) } }, ic(i), ' ', t))) : null,
+    el('button', { class: 'chip chip-installa', type: 'button', 'aria-pressed': String(pagina() === 'installazione'), onclick: () => { if (r !== 'titolare') PROVA.entraCome('titolare', 'installazione'); else location.hash = 'installazione' } }, ic('sparkle'), ' Installazione'),
     !PROVA.attivita || PROVA.attivita() === 'rossi' ? el('div', { class: 'chips' }, chip('titolare', 'Titolare'), chip('responsabile', 'Responsabile'), chip('collaboratore', 'Collaboratore')) : null,
     location.pathname.includes('/demo/') && window.top === window ? el('a', { class: 'quieto', href: '../', 'aria-label': 'Torna alle app della demo' }, ic('squares-four'), 'Le app') : null,
     el('button', { class: 'quieto', type: 'button', onclick: async () => { if (await conferma({ titolo: 'Ricominciare la prova?', testo: 'Tolgo quello che hai cambiato e rimetto i dati di esempio (Studio Rossi, B&B Il Glicine e la vostra da zero).', si: 'Ricomincia' })) PROVA.ricomincia() } }, ic('arrow-counter-clockwise'), 'Ricomincia'))
@@ -598,6 +603,7 @@ function pPreventivi () {
     el('button', { class: 'quieto', type: 'button', onclick: () => { PV.nuovo = { id: id(), numero: prossimoNumero(), cliente: PV.cliente, giorno: oggiISO(), oggetto: '', voci: [{ descrizione: '', quantita: 1, unita: '', prezzo: 0 }], note: '', stato: 'bozza' }; PV.aperto = null; disegna() } }, ic('plus'), 'Preventivo da zero')),
   ruolo() === 'collaboratore' ? null : el('div', { class: 'riga', style: { 'justify-content': 'flex-end', 'margin-bottom': '10px' } }, el('button', { class: 'quieto', type: 'button', disabled: CF.attesa, onclick: collegaFileIA }, ic('sparkle'), 'Collega i file con l\'IA')),
   cartaCollegaFile(),
+  cartaListinoAuto({ corta: true }),
   carta,
   sez('I tuoi preventivi', lista.length ? el('div', { class: 'elenco' }, lista.map(p => {
     const [nomeStato, cls] = STATI_PV[p.stato] ?? STATI_PV.bozza
@@ -733,7 +739,7 @@ const chiudiScheda = () => { SCHEDA = null; disegna() }
 addEventListener('keydown', e => { if (e.key === 'Escape' && SCHEDA && !document.querySelector('.tendina, .velo:not(.scheda-velo)')) chiudiScheda() })
 function schedaAperta () {
   if (!SCHEDA) return null
-  const f = { persona: schedaPersona, task: schedaTask, evento: schedaEvento, preventivo: schedaPreventivo }[SCHEDA.tipo]
+  const f = { persona: schedaPersona, task: schedaTask, evento: schedaEvento, preventivo: schedaPreventivo, simfile: schedaFileSim }[SCHEDA.tipo]
   const corpo = f?.(SCHEDA.id); if (!corpo) { SCHEDA = null; return null }
   return el('div', { class: 'velo scheda-velo', onclick: e => { if (e.target.classList.contains('scheda-velo')) chiudiScheda() } },
     el('div', { class: 'card scheda', role: 'dialog', 'aria-modal': 'true' }, el('button', { class: 'quieto chiudi-scheda', type: 'button', 'aria-label': 'Chiudi', onclick: chiudiScheda }, ic('x')), corpo))
@@ -1372,8 +1378,9 @@ function importaCSV (testo) {
     return avviso(`Importate ${dati.length} righe in ${m.nome}.`)
   }
   if (iNome < 0) return avviso('Non trovo una colonna «nome»: rinomina la prima riga e riprova.', 'no')
-  cambia(d => { for (const r of dati) if ((r[iNome] ?? '').trim()) d.clienti.push({ id: id(), nome: r[iNome].trim(), mail: iMail >= 0 ? (r[iMail] ?? '').trim() : '', telefono: iTel >= 0 ? (r[iTel] ?? '').trim() : '', creato: new Date().toISOString() }); (d.cervello.collegati ??= {}).foglio = oggiISO() })
-  avviso(`Importati ${dati.length} clienti.`)
+  let gia = 0
+  cambia(d => { for (const r of dati) if ((r[iNome] ?? '').trim()) { if (d.clienti.some(c => c.nome.trim().toLowerCase() === r[iNome].trim().toLowerCase())) { gia++; continue } d.clienti.push({ id: id(), nome: r[iNome].trim(), mail: iMail >= 0 ? (r[iMail] ?? '').trim() : '', telefono: iTel >= 0 ? (r[iTel] ?? '').trim() : '', creato: new Date().toISOString() }) } if (d.cervello) (d.cervello.collegati ??= {}).foglio = oggiISO() })
+  avviso(`Importati ${dati.length - gia} clienti${gia ? `, ${gia} c'erano già` : ''}.`)
 }
 const ESEMPIO_CSV = { artigiani: 'Cantiere;Cliente;Indirizzo;Inizio;Stato\nTetto Gamba;Famiglia Bianchi;Via Monte 4;12/01/2027;aperto\nCappotto condominio Sole;Verdi Costruzioni;Via Sole 21;20/01/2027;aperto', bnb: 'Ospite;Alloggio;Arrivo;Partenza;Persone;Lingua\nKarin Weber;Camera Ulivo;14/12/2026;16/12/2026;2;tedesco\nTom Baker;Camera Lavanda;20/12/2026;23/12/2026;2;inglese', altro: 'Nome;Mail;Telefono\nAnna Colombo;anna.colombo@mail.it;333 444 5555\nGiorgio Riva;giorgio.riva@mail.it;347 222 1111\nStudio Ferri;info@studioferri.it;035 777 8888' }
 function cartaCollegamenti () {
@@ -1585,18 +1592,357 @@ function pBenvenuto () {
   return [el('div', { class: 'benvenuto' },
     el('div', {}, el('span', { class: 'etichetta att', testo: 'Installazione guidata' }), el('p', { class: 'piccolo', style: { margin: '8px 0 0' }, testo: 'Le domande da fare insieme in azienda, il primo giorno. Si cambia tutto dopo, da «Il mio Cervello».' })),
     el('div', { class: 'passi' }, passi.map((p, i) => el('span', { class: i < BENV.passo ? 'fatto' : i === BENV.passo ? 'ora' : '' }, el('i', { testo: i < BENV.passo ? '' : String(i + 1) }, i < BENV.passo ? ic('check') : null), p))),
-    el('div', { class: 'benvenuto-corpo entra' }, corpo),
+    el('div', { class: 'benvenuto-corpo entra' }, corpo), guidaPasso(),
     el('div', { class: 'riga', style: { 'justify-content': 'space-between' } },
       BENV.passo ? el('button', { class: 'quieto', type: 'button', onclick: indietro }, ic('caret-left'), 'Indietro') : el('span', {}),
       el('button', { class: 'bot', type: 'button', disabled: !BENV.settore, onclick: fine ? () => {
         cambia(d => { d.cervello = { versione: CERVELLO_V, settore: BENV.settore, attivita: BENV.attivita || IO?.azienda || '', descrizione: BENV.descrizione, servizi: BENV.servizi.filter(x => x.nome).map(x => ({ nome: x.nome, prezzo: Number(String(x.prezzo).replace(',', '.')) || 0, unita: x.unita })), tono: BENV.tono, risposte: BENV.risposte, fonti: BENV.fonti, regole: [], sezioni: {} }; d.raccolte ??= {} })
-        avviso('Mirion è pronto per il tuo lavoro.'); if (BENV.fonti.da.length || BENV.fonti.dove.length) { cervelloAperto = 'fonti'; location.hash = 'cervello' } else location.hash = 'oggi'
+        avviso('Mirion è pronto per il tuo lavoro.'); if (PROVA && leggi('simula')) { nuovoBenv(); leggiLibreria() } else if (BENV.fonti.da.length || BENV.fonti.dove.length) { cervelloAperto = 'fonti'; location.hash = 'cervello' } else location.hash = 'oggi'
       } : avanti }, fine ? [ic('sparkle'), 'Prepara Mirion'] : ['Avanti', ic('caret-right')])))]
+}
+
+// ── l'installazione insieme, la libreria della simulazione, il listino dai dati e l'Analisi (Marco, 28-11 sera) ─────────────
+// «l'installazione vediamola insieme così da capire cosa fare e cosa non fare»: la casella «Installazione» della prova ha i passi
+// con cosa fare ed evitare, una libreria di file come quelli di un cliente vero, «Rifai da zero» (anche ogni volta) e il resoconto di
+// cosa Mirion ha riconosciuto e cosa no. Il listino si fa da solo dai preventivi e dalle entrate; l'Analisi dà i consigli dell'IA.
+let SIM = null
+const simulazione = async () => (SIM ??= await import('./simulazione.js'))
+const INS = { lettura: null }
+const paccoScelto = () => leggi('pacco') ?? (DATI.cervello?.settore === 'bnb' ? 'bnb' : 'artigiani')
+let ZITTO = false
+const GUIDA = [
+  { passo: 'Il tuo lavoro', fai: 'Fai scegliere a lui il settore, leggendo gli esempi ad alta voce.', evita: 'Non scegliere tu per fare prima: il settore decide pagine, caselle e card.' },
+  { passo: 'Chi sei', fai: 'Il nome come lo usa con i clienti, e una riga su cosa fa con le sue parole.', evita: 'Non servono ragione sociale e partita IVA: qui non si usano.' },
+  { passo: 'Cosa vendi', fai: 'Due o tre voci bastano. Se ha preventivi o fatture vecchie, lascia vuoto: il listino lo ricava Mirion dai suoi file.', evita: 'Non ricopiare tutto il listino a mano: mezz\'ora persa e cambia comunque.' },
+  { passo: 'Come scrivi', fai: 'Fagli leggere un suo messaggio vero a un cliente e scegliete il tono insieme.', evita: 'Non mettere «formale» se scrive su WhatsApp: le bozze sembrerebbero di un altro.' },
+  { passo: 'I tuoi dati', fai: 'Fatti aprire telefono e PC: da dove arrivano le richieste e dove segna le cose. Anche il quaderno conta.', evita: 'Non promettere collegamenti automatici dove sono a mano (WhatsApp senza Business, quaderno).' },
+  { passo: 'Le ultime cose', fai: 'Le domande del settore: zona, prezzo all\'ora, orari, check-in.', evita: 'Non saltarle: l\'IA le usa per preventivi e risposte.' },
+  { passo: 'I suoi file', fai: 'Fatti dare gli export (Excel, banca in CSV, calendario, rubrica) e guardate insieme il resoconto: cosa è entrato e cosa no.', evita: 'Non caricare documenti d\'identità, dati sanitari o password: non servono e sono dati delicati.' }
+]
+const nuovoBenv = () => Object.assign(BENV, { passo: 0, settore: null, attivita: '', descrizione: '', servizi: [{ nome: '', prezzo: '', unita: '' }], tono: 'cortese', risposte: {}, fonti: { da: [], dove: [] } })
+function compilaComeCliente () {
+  const p = SIM?.PACCHI[paccoScelto()]; if (!p) return
+  Object.assign(BENV, { settore: p.settore, attivita: p.attivita, descrizione: p.descrizione, tono: p.tono, risposte: { ...p.risposte }, fonti: structuredClone(p.fonti), servizi: [{ nome: '', prezzo: '', unita: '' }] })
+  disegna()
+}
+// «La vostra, da zero» torna vuota: dati, file e installazione (i colori restano)
+async function azzeraVoi () {
+  DATI = { ...VUOTI(), tema: DATI.tema, tuo: DATI.tuo, tuo2: DATI.tuo2, luci: DATI.luci }; salva()
+  try { const r = await server('GET', '/file?cartella='); for (const v of r.voci) await server('POST', '/file/elimina', { percorso: v.nome }) } catch {}
+  ANTEPRIME.clear(); nuovoBenv()
+}
+function rifaiInstallazione () {
+  tieni('rifai', true)
+  if (PROVA.attivita() === 'voi' && ruolo() === 'titolare') { location.hash = 'benvenuto'; location.reload() } else PROVA.entraIn('voi')
+}
+// quante cose ci sono, per dire cosa ha preso ogni file
+function conta () {
+  const n = { clienti: DATI.clienti.length, eventi: DATI.eventi.length, task: DATI.task.length, movimenti: DATI.movimenti.length, preventivi: DATI.preventivi.length, note: DATI.note.length, incassate: DATI.movimenti.filter(m => m.incassato && m.tipo === 'entrata' && m.banca && !m.descrizione?.startsWith('BONIFICO')).length }
+  for (const [k, v] of Object.entries(DATI.raccolte ?? {})) n['r-' + k] = v.length
+  return n
+}
+const NOMI_CONTA = { clienti: ['cliente', 'clienti'], eventi: ['appuntamento', 'appuntamenti'], task: ['task', 'task'], movimenti: ['movimento', 'movimenti'], preventivi: ['preventivo', 'preventivi'], note: ['nota', 'note'], incassate: ['fattura segnata incassata', 'fatture segnate incassate'] }
+function differenza (a, b) {
+  return Object.keys(b).filter(k => (b[k] - (a[k] ?? 0)) > 0).map(k => { const n = b[k] - (a[k] ?? 0); const nomi = NOMI_CONTA[k] ?? [modulo(k.slice(2))?.nome.toLowerCase() ?? k, modulo(k.slice(2))?.nome.toLowerCase() ?? k]; return `${n} ${n === 1 ? nomi[0] : nomi[1]}` })
+}
+const normT = x => String(x ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9#]+/g, ' ').trim()
+const clienteDi = (d, nome, crea = true) => {
+  const n = String(nome ?? '').trim(); if (!n) return null
+  const c = d.clienti.find(x => normT(x.nome) === normT(n)); if (c) return c.id
+  if (!crea) return null
+  const nuovo = { id: id(), nome: n, mail: '', telefono: '', creato: new Date().toISOString() }; d.clienti.push(nuovo); return nuovo.id
+}
+function colonne (testo) { const righe = leggiCSV(testo.replace(/^﻿/, '')); const h = (righe[0] ?? []).map(normT); return { righe, h, col: (...n) => h.findIndex(x => n.some(y => x === y || x.startsWith(y))) } }
+function importaPreventivi (testo) {
+  const { righe, col } = colonne(testo)
+  const [iN, iD, iC, iO, iV, iQ, iU, iP, iS] = [col('numero'), col('data'), col('cliente'), col('oggetto'), col('voce', 'descrizione'), col('quantita'), col('unita'), col('prezzo'), col('stato')]
+  const stato = s => ({ accettato: 'accettato', rifiutato: 'rifiutato', inviato: 'inviato' })[normT(s)] ?? 'bozza'
+  cambia(d => {
+    for (const r of righe.slice(1)) {
+      const num = (r[iN] ?? '').trim(); if (!num) continue
+      let p = d.preventivi.find(x => x.numero === num)
+      if (!p) { const giorno = dataBanca(r[iD]) ?? oggiISO(); p = { id: id(), numero: num, giorno, cliente: clienteDi(d, r[iC]), oggetto: (r[iO] ?? '').trim(), voci: [], note: '', stato: stato(r[iS]), dalFile: true, storia: [{ quando: giorno + 'T09:00:00.000Z', chi: null, cosa: 'l\'ha portato dentro dal foglio dei preventivi' }] }; d.preventivi.push(p) }
+      if (p.dalFile) p.voci.push({ descrizione: (r[iV] ?? '').trim(), quantita: numeroBanca(r[iQ]) || 1, unita: (r[iU] ?? '').trim(), prezzo: numeroBanca(r[iP]) })
+    }
+  })
+}
+function importaFatture (testo) {
+  const { righe, col } = colonne(testo)
+  const [iN, iD, iC, iX, iI, iP] = [col('numero'), col('data'), col('cliente'), col('descrizione', 'causale'), col('importo', 'totale'), col('pagata', 'pagato', 'incassata', 'saldata')]
+  cambia(d => {
+    for (const r of righe.slice(1)) {
+      const num = (r[iN] ?? '').trim(); if (!num || d.movimenti.some(m => m.fattura === num)) continue
+      const giorno = dataBanca(r[iD]) ?? oggiISO(), pagata = /^(s|y|1|x)/i.test((r[iP] ?? '').trim())
+      d.movimenti.push({ id: id(), tipo: 'entrata', importo: numeroBanca(r[iI]), descrizione: `Fattura ${num} · ${(r[iX] ?? '').trim()}`, giorno, cliente: clienteDi(d, r[iC]), incassato: pagata, incassatoIl: pagata ? giorno : null, fattura: num })
+    }
+  })
+}
+function importaAirbnb (testo) {
+  const { righe, col } = colonne(testo)
+  const [iCod, iG, iA, iS, iE, iN, iL, iP] = [col('confirmation code'), col('guest name', 'guest'), col('# of adults', 'adults'), col('start date'), col('end date'), col('# of nights', 'nights'), col('listing'), col('earnings', 'amount')]
+  const arrivi = Boolean(modulo('arrivi'))
+  cambia(d => {
+    for (const r of righe.slice(1)) {
+      const cod = (r[iCod] ?? '').trim(); if (!cod || d.movimenti.some(m => m.airbnb === cod)) continue
+      const arrivo = dataBanca(r[iS]), partenza = dataBanca(r[iE]), notti = Number(r[iN]) || Math.round((new Date(partenza) - new Date(arrivo)) / 864e5) || 1, alloggio = (r[iL] ?? '').trim(), ospite = (r[iG] ?? '').trim()
+      if (arrivi) { d.raccolte ??= {}; (d.raccolte.arrivi ??= []).push({ id: id(), ospite, alloggio, arrivo, partenza, persone: Number(r[iA]) || null, lingua: '', creato: new Date().toISOString() }) }
+      clienteDi(d, ospite)
+      d.movimenti.push({ id: id(), tipo: 'entrata', importo: numeroBanca(r[iP]), descrizione: `Airbnb ${cod} · ${alloggio} · ${notti} notti`, giorno: arrivo, cliente: clienteDi(d, ospite), incassato: false, airbnb: cod })
+    }
+  })
+}
+function leggiIcs (testo) {
+  const t = testo.replace(/\r?\n[ \t]/g, '')
+  return [...t.matchAll(/BEGIN:VEVENT([\s\S]*?)END:VEVENT/g)].map(m => {
+    const campo = k => m[1].match(new RegExp(`^${k}(;[^:]*)?:(.*)$`, 'm'))
+    const data = k => { const x = campo(k); if (!x) return {}; const v = x[2].trim(); return { giorno: `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}`, ora: v.length > 8 ? `${v.slice(9, 11)}:${v.slice(11, 13)}` : null, tuttoIlGiorno: v.length === 8 } }
+    return { titolo: (campo('SUMMARY')?.[2] ?? '').trim(), luogo: (campo('LOCATION')?.[2] ?? '').trim(), inizio: data('DTSTART'), fine: data('DTEND') }
+  }).filter(e => e.inizio.giorno)
+}
+function importaIcs (testo) {
+  const ev = leggiIcs(testo), arrivi = Boolean(modulo('arrivi'))
+  cambia(d => {
+    for (const e of ev) {
+      const prenotazione = arrivi && e.inizio.tuttoIlGiorno && /closed|reserved|prenot|not available/i.test(e.titolo)
+      if (prenotazione) {
+        const ospite = e.titolo.split(/\s+-\s+/)[1]?.trim() || 'Prenotazione'
+        if ((d.raccolte?.arrivi ?? []).some(a => a.arrivo === e.inizio.giorno && a.alloggio === e.luogo)) continue
+        d.raccolte ??= {}; (d.raccolte.arrivi ??= []).push({ id: id(), ospite, alloggio: e.luogo, arrivo: e.inizio.giorno, partenza: e.fine.giorno ?? null, persone: null, lingua: '', creato: new Date().toISOString() })
+        d.eventi.push({ id: id(), titolo: `Check-in ${ospite}${e.luogo ? ' · ' + e.luogo : ''}`, giorno: e.inizio.giorno, ora: d.cervello?.risposte?.checkin || '15:00', creato: new Date().toISOString() })
+      } else if (!d.eventi.some(x => x.titolo === e.titolo && x.giorno === e.inizio.giorno)) d.eventi.push({ id: id(), titolo: e.titolo || 'Appuntamento', giorno: e.inizio.giorno, ora: e.inizio.ora, luogo: e.luogo || null, creato: new Date().toISOString() })
+    }
+  })
+}
+function importaVcf (testo) {
+  let gia = 0
+  cambia(d => {
+    for (const b of testo.replace(/\r?\n[ \t]/g, '').split(/BEGIN:VCARD/i).slice(1)) {
+      const campo = k => b.match(new RegExp(`^${k}(;[^:]*)?:(.*)$`, 'mi'))?.[2]?.trim() ?? ''
+      const nome = campo('FN') || campo('N').split(';').filter(Boolean).reverse().join(' '); if (!nome) continue
+      const mail = campo('EMAIL'), tel = campo('TEL')
+      const c = d.clienti.find(x => normT(x.nome) === normT(nome) || (mail && x.mail === mail))
+      if (c) { gia++; if (!c.telefono && tel) c.telefono = tel; if (!c.mail && mail) c.mail = mail; continue }
+      d.clienti.push({ id: id(), nome, mail, telefono: tel, creato: new Date().toISOString() })
+    }
+  })
+  return gia
+}
+async function incasellaTesto (testo) {
+  const mod = SETTORI[DATI.cervello?.settore]?.moduli ?? []
+  const r = await chiediIA('incasella', { testo, oggi: oggiISO(), clienti: DATI.clienti.map(c => c.nome), squadra: (IO?.squadra ?? []).map(m => m.nome), raccolte: mod.map(m => ({ id: m.id, nome: m.nome, campi: m.campi.map(c => c.k) })) })
+  // un cliente che c'è già non si raddoppia
+  const prop = r.proposte.filter(p => !(p.casella === 'cliente' && clienteDi(DATI, p.campi?.find?.(x => x.nome === 'nome')?.valore ?? p.campi?.nome, false)))
+  if (!prop.length) return 0
+  INC.proposte = prop.map(p => ({ ...p, si: true })); applicaIncasella(); return prop.length
+}
+// il cuore della simulazione: cosa capisce Mirion di ogni file
+async function capisci (f, blob) {
+  const est = f.nome.split('.').pop().toLowerCase()
+  if (['jpg', 'jpeg', 'png', 'heic'].includes(est)) return { esito: 'parziale', come: 'Messa in File, non letta.', fare: 'Nella prova le foto non si leggono. Con l\'API vera l\'IA legge la foto (Haiku vede le immagini) e propone la spesa in Incasella.' }
+  if (est === 'pdf') return { esito: 'parziale', come: 'Messo in File, non letto.', fare: 'Con l\'API vera l\'IA legge il PDF e ne tira fuori prezzi e scadenze. Intanto si apre da File.' }
+  if (!['csv', 'txt', 'ics', 'vcf'].includes(est)) return { esito: 'no', come: 'Formato che Mirion non conosce.', fare: 'Chiedere al cliente di esportare dal vecchio programma in CSV o Excel: quello Mirion lo legge.' }
+  const testo = await blob.text()
+  if (est === 'ics') { importaIcs(testo); return { come: 'Calendario iCal: date, ore e luoghi.' } }
+  if (est === 'vcf') { const gia = importaVcf(testo); return { come: 'Rubrica vCard.' + (gia ? ` ${gia} ${gia === 1 ? 'contatto c\'era' : 'contatti c\'erano'} già: niente doppioni.` : '') } }
+  if (est === 'txt') { const n = await incasellaTesto(testo); return n ? { come: 'Letto dall\'IA con Incasella, come una mail o una chat incollata.' } : { esito: 'no', come: 'L\'IA non ci ha trovato niente da mettere a posto.' } }
+  const { h } = colonne(testo)
+  const ha = (...n) => h.some(x => n.some(y => x.startsWith(y)))
+  if (ha('confirmation code', 'guest name')) { importaAirbnb(testo); return { come: 'Riconosciuto il formato di Airbnb (in inglese): arrivi, ospiti ed entrate da incassare.' } }
+  if (ha('voce') && ha('prezzo') && ha('numero')) { importaPreventivi(testo); return { come: 'Preventivi, una riga per voce: da qui viene il listino.' } }
+  if (ha('numero') && ha('importo', 'totale')) { importaFatture(testo); return { come: 'Fatture: le pagate incassate, le altre da incassare.' } }
+  if (ha('data') && ha('importo', 'dare', 'avere') && ha('descrizione', 'causale')) { importaBanca(testo, f.nome); return { come: 'Estratto conto: aggiunge solo i movimenti nuovi e segna incassate le fatture pagate.' } }
+  importaCSV(testo); return { come: 'Foglio con nomi di colonna: Mirion li abbina a clienti o alle pagine del settore.' }
+}
+async function leggiLibreria () {
+  if (INS.lettura) return
+  const pk = paccoScelto(); const S = await simulazione(); const files = S.libreria(pk)
+  INS.lettura = { fatti: 0, totale: files.length, ora: '' }; tieni('simula', null)
+  if (pagina() !== 'installazione') location.hash = 'installazione'
+  disegna()
+  const voci = [], gia = new Set(DATI.importati ?? []), fatti = []; ZITTO = true
+  // prima il Cervello: settore, pagine, tono e regole decidono dove va ogni cosa
+  const c = DATI.cervello, st = SETTORI[c?.settore]
+  if (c?.settore) voci.push({ file: `Il Cervello di ${c.attivita || IO?.azienda || 'questa attività'}`, tipo: 'Cervello', esito: 'ok', come: `Settore ${st?.nome ?? c.settore}, tono ${(TONI[c.tono] ?? '').toLowerCase()}${c.regole?.length ? `, ${c.regole.length} regole` : ''}: le caselle sono pronte.`, fare: '', preso: ['caselle di ' + ['clienti', 'calendario', 'conti', 'preventivi', ...(st?.moduli ?? []).map(m => m.nome.toLowerCase())].join(', ')] })
+  try {
+    for (const f of files) {
+      if (gia.has(f.nome)) { voci.push({ file: f.nome, tipo: f.tipo, atteso: f.atteso, esito: 'ok', come: 'Già nelle caselle dall\'altra volta: non l\'ho reimportato.', fare: '', preso: [] }); INS.lettura.fatti++; continue }
+      INS.lettura.ora = f.nome; disegna()
+      const blob = await S.contenuto(f)
+      try { await server('POST', '/file/carica?percorso=' + encodeURIComponent('Simulazione/' + f.nome), blob) } catch {}
+      const prima = conta(); let r
+      try { r = await capisci(f, blob) } catch (e) { r = { esito: 'no', come: e.message } }
+      const preso = differenza(prima, conta())
+      if ((r.esito ?? (preso.length ? 'ok' : 'no')) === 'ok') fatti.push(f.nome)
+      voci.push({ file: f.nome, tipo: f.tipo, atteso: f.atteso, esito: r.esito ?? (preso.length ? 'ok' : 'no'), come: r.come, fare: r.fare ?? (preso.length ? '' : 'Controllare le colonne del file: Mirion non ha trovato niente da prendere.'), preso })
+      INS.lettura.fatti++
+    }
+  } finally { ZITTO = false }
+  const lst = listinoDaiDati()
+  cambia(d => {
+    if (lst.length && !String(d.listino ?? '').trim()) { d.listino = testoListino(lst); if (d.cervello) d.cervello.servizi = serviziDa(lst) }
+    d.importati = [...gia, ...fatti]
+    d.simulazione = { quando: new Date().toISOString(), pacco: pk, voci, listino: lst.length }
+  })
+  INS.lettura = null; disegna()
+}
+function cartaLettura () {
+  const l = INS.lettura; if (!l) return null
+  return cartaIA('Mirion analizza il Cervello e mette i file nelle caselle', null, attesaIA(`${l.fatti} di ${l.totale} · ${l.ora}`),
+    el('div', { class: 'barra-avanza' }, el('i', { style: { width: Math.round(l.fatti / l.totale * 100) + '%' } })))
+}
+const ESITI = { ok: ['Preso', 'ok', 'check-circle'], parziale: ['In parte', 'att', 'warning'], no: ['Non letto', 'no', 'x'] }
+function resoconto () {
+  const s = DATI.simulazione; if (!s) return null
+  const n = k => s.voci.filter(v => v.esito === k).length
+  return el('div', { class: 'resoconto' },
+    el('div', { class: 'riga', style: { 'justify-content': 'space-between' } }, el('div', {}, el('h2', { class: 'sopra', testo: 'Cosa ha capito Mirion' }), el('small', { class: 'piccolo', testo: `${SIM?.PACCHI[s.pacco]?.attivita ?? ''} · ${quandoBello(s.quando)}` })),
+      el('div', { class: 'riga', style: { gap: '6px' } }, el('span', { class: 'etichetta ok', testo: `${n('ok')} presi` }), el('span', { class: 'etichetta att', testo: `${n('parziale')} in parte` }), el('span', { class: 'etichetta no', testo: `${n('no')} non letti` }))),
+    s.listino ? el('div', { class: 'novita', style: { margin: '10px 0' } }, el('div', { class: 'icona-tonda' }, ic('preventivo')), el('div', { class: 'testo' }, el('b', { testo: `Listino fatto da solo: ${s.listino} voci` }), el('small', { testo: 'Dai preventivi e dalle entrate del cliente. Lo trovi in Analisi e in Preventivi.' })), el('a', { class: 'quieto', href: '#analisi' }, 'Vedi')) : null,
+    el('div', { class: 'elenco' }, s.voci.map(v => { const [t, cls, i] = ESITI[v.esito]; return el('div', { class: 'voce-riga esito-' + v.esito },
+      el('div', { class: 'icona-tonda' }, ic(i)),
+      el('div', { class: 'testo' }, el('b', { testo: v.file }), el('small', { testo: v.preso.length ? (v.tipo === 'Cervello' ? 'Ha preparato: ' : 'Ha preso: ') + v.preso.join(', ') : v.come }), v.preso.length ? el('small', { testo: v.come }) : null, v.fare ? el('small', { class: 'da-fare-sim', testo: 'Da fare: ' + v.fare }) : null),
+      el('span', { class: 'etichetta ' + cls, testo: t })) })))
+}
+function schedaFileSim (nome) {
+  const f = SIM?.libreria(paccoScelto()).find(x => x.nome === nome); if (!f) return null
+  const vista = el('div', { class: 'anteprima-file' })
+  if (f.testo) vista.append(el('pre', { testo: f.testo }))
+  else if (f.nome.endsWith('.jpg')) f.crea().then(b => vista.append(el('img', { src: URL.createObjectURL(b), alt: f.cosa })))
+  else vista.append(el('p', { class: 'piccolo', testo: 'PDF: scaricalo per aprirlo.' }))
+  return [el('div', { class: 'profilo-cima' }, el('div', { class: 'icona-tonda' }, ic('file')), el('div', {}, el('h2', { testo: f.nome }), el('small', { class: 'piccolo', testo: f.cosa }))),
+    el('p', { class: 'piccolo', testo: 'Mirion dovrebbe ricavarne: ' + f.atteso }), vista,
+    el('div', { class: 'riga', style: { 'justify-content': 'flex-end' } }, el('button', { class: 'quieto', type: 'button', onclick: () => scaricaSim(f) }, ic('download-simple'), 'Scarica'))]
+}
+async function scaricaSim (f) { const b = await SIM.contenuto(f); const a = el('a', { href: URL.createObjectURL(b), download: f.nome }); document.body.append(a); a.click(); a.remove() }
+function pInstallazione () {
+  const pk = paccoScelto(), S = SIM
+  if (!S) { simulazione().then(disegna); return [testa('Installazione', ''), attesaIA('Preparo la libreria…')] }
+  const files = S.libreria(pk), P = S.PACCHI[pk]
+  const c = DATI.cervello, st = SETTORI[c?.settore], gia = new Set(DATI.importati ?? []), nuovi = files.filter(f => !gia.has(f.nome)).length
+  return [testa('Installazione', 'Da fare insieme al cliente, il primo giorno: cosa fare, cosa evitare, e cosa Mirion capisce dai suoi file.'),
+    el('div', { class: 'ins-comandi' },
+      el('div', {}, el('span', { class: 'sopra', testo: 'Il cliente della simulazione' }), el('div', { class: 'chips' }, Object.entries(S.PACCHI).map(([k, p]) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(k === pk), onclick: () => { tieni('pacco', k); disegna() } }, ic(p.icona), ' ', `${p.attivita} · ${p.nome}`)))),
+      // la casella del Cervello (Marco, 28-11: «deve essere la casella dove viene analizzato il Cervello e importato dentro le giuste caselle»)
+      el('div', { class: 'casella-cervello' }, el('div', { class: 'icona-tonda' }, ic('cervello')),
+        el('div', { class: 'testo' }, el('b', { testo: 'Analizza il Cervello e mettilo nelle caselle giuste' }),
+          el('small', { testo: c?.settore ? `${c.attivita || IO?.azienda || 'La tua attività'} · ${st?.nome ?? ''}. Mirion legge il Cervello e i file di ${P.attivita} e mette ogni cosa al suo posto: clienti, calendario, conti, preventivi${st?.moduli?.length ? ', ' + st.moduli.map(m => m.nome.toLowerCase()).join(', ') : ''}, listino. Non cancella niente e non fa doppioni.` : 'Prima serve il Cervello: fate l\'installazione guidata con il cliente.' }),
+          c?.settore ? el('small', { class: 'piccolo', testo: nuovi ? `${nuovi} file da importare${gia.size ? `, ${gia.size} già nelle caselle` : ''}.` : 'Tutti i file sono già nelle caselle: niente di nuovo da importare.' }) : null),
+        c?.settore ? el('button', { class: 'bot', type: 'button', disabled: Boolean(INS.lettura), onclick: leggiLibreria }, ic('sparkle'), 'Analizza e importa')
+          : el('button', { class: 'bot', type: 'button', onclick: () => { if (PROVA.attivita() === 'voi') { location.hash = 'benvenuto'; disegna() } else PROVA.entraIn('voi') } }, ic('sparkle'), 'Fai l\'installazione')),
+      el('div', { class: 'riga', style: { 'justify-content': 'flex-end' } },
+        el('button', { class: 'quieto', type: 'button', onclick: async () => { if (await conferma({ titolo: 'Rifare l\'installazione da zero?', testo: `Svuoto «La vostra, da zero» (dati e file) e ripartiamo dalle domande. Alla fine Mirion analizza il Cervello e importa i ${files.length} file di ${P.attivita}. Studio Rossi e il B&B restano come sono.`, si: 'Rifai da zero' })) rifaiInstallazione() } }, ic('arrow-counter-clockwise'), 'Rifai l\'installazione da zero'))),
+    cartaLettura(), resoconto(),
+    sez('I passi, insieme al cliente', el('div', { class: 'guida' }, GUIDA.map((x, i) => el('div', { class: 'guida-passo' }, el('i', { testo: String(i + 1) }), el('div', {}, el('b', { testo: x.passo }),
+      el('div', { class: 'fai' }, ic('check'), el('span', { testo: x.fai })), el('div', { class: 'evita' }, ic('x'), el('span', { testo: x.evita }))))))),
+    sez(`La libreria di ${P.attivita} · ${files.length} file`, el('p', { class: 'piccolo', testo: 'I file che un cliente vero ti darebbe. Alcuni apposta Mirion non li legge (foto, PDF, un formato strano): il resoconto dice cosa fare.' }),
+      el('div', { class: 'elenco' }, files.map(f => el('div', { class: 'voce-riga' }, el('div', { class: 'icona-tonda' }, ic({ Excel: 'file', Banca: 'conti', Mail: 'paper-plane-tilt', Chat: 'messaggio', Calendario: 'calendar-dots', Rubrica: 'device-mobile', Appunti: 'notebook', Foto: 'device-mobile', PDF: 'file', Altro: 'warning' }[f.tipo] ?? 'file')),
+        el('div', { class: 'testo apribile-riga', role: 'button', tabindex: 0, onclick: () => apri('simfile', f.nome), onkeydown: e => { if (e.key === 'Enter') apri('simfile', f.nome) } }, el('b', { testo: f.nome }), el('small', { testo: f.cosa })),
+        el('span', { class: 'etichetta', testo: f.tipo }),
+        el('div', { class: 'azioni' }, el('button', { class: 'quieto', type: 'button', 'aria-label': 'Scarica ' + f.nome, onclick: () => scaricaSim(f) }, ic('download-simple')))))))]
+}
+// nell'installazione guidata: il riquadro «insieme al cliente» del passo
+function guidaPasso () {
+  if (!PROVA) return null
+  const x = GUIDA[BENV.passo]; if (!x) return null
+  return el('div', { class: 'guida-mini' }, el('span', { class: 'sopra', testo: 'Insieme al cliente' }),
+    el('div', { class: 'fai' }, ic('check'), el('span', { testo: x.fai })), el('div', { class: 'evita' }, ic('x'), el('span', { testo: x.evita })),
+    SIM ? el('div', { class: 'riga', style: { 'justify-content': 'space-between', 'margin-top': '6px' } }, el('small', { class: 'piccolo', testo: `Simulazione: ${SIM.PACCHI[paccoScelto()].attivita}. Alla fine Mirion legge i suoi file.` }), el('button', { class: 'quieto', type: 'button', onclick: compilaComeCliente }, 'Compila come il cliente')) : null)
+}
+
+// il listino che viene dai dati: le voci dei preventivi (pesano di più gli accettati) e, per chi affitta, il prezzo a notte delle entrate
+function listinoDaiDati () {
+  const m = new Map()
+  const metti = (nome, prezzo, unita, giorno, accettato) => {
+    if (!(prezzo > 0)) return
+    const k = normT(nome); const x = m.get(k) ?? { nome: nome.trim(), unita: unita || '', prezzi: [], volte: 0, accettati: 0, ultimo: '' }
+    x.prezzi.push(prezzo); if (accettato) { x.prezzi.push(prezzo); x.accettati++ } x.volte++; if ((giorno ?? '') > x.ultimo) { x.ultimo = giorno; if (unita) x.unita = unita } m.set(k, x)
+  }
+  for (const p of DATI.preventivi) for (const v of p.voci ?? []) if (v.descrizione && !/da confermare/i.test(v.descrizione)) metti(v.descrizione, Number(v.prezzo), v.unita, p.giorno, p.stato === 'accettato')
+  for (const mv of DATI.movimenti) { const n = mv.tipo === 'entrata' && mv.descrizione?.match(/·\s*([^·]+?)\s*·\s*(\d+) notti/); if (n) metti(n[1] + ', a notte', mv.importo / Number(n[2]), 'notte', mv.giorno, true) }
+  const mediana = a => { const s = a.slice().sort((x, y) => x - y); const i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2 }
+  return [...m.values()].map(x => ({ nome: x.nome, unita: x.unita, prezzo: Math.round(mediana(x.prezzi) * 2) / 2, min: Math.min(...x.prezzi), max: Math.max(...x.prezzi), volte: x.volte, accettati: x.accettati, ultimo: x.ultimo })).sort((a, b) => b.volte - a.volte || a.nome.localeCompare(b.nome))
+}
+const testoListino = l => l.map(x => `${x.nome}: ${euro(x.prezzo)}${x.unita && x.unita !== 'a corpo' ? ' / ' + x.unita : x.unita ? ' a corpo' : ''}`).join('\n')
+const serviziDa = l => l.slice(0, 15).map(x => ({ nome: x.nome, prezzo: x.prezzo, unita: x.unita }))
+function cartaListinoAuto ({ corta = false } = {}) {
+  const l = listinoDaiDati(); if (!l.length || ruolo() === 'collaboratore') return null
+  const uguale = String(DATI.listino ?? '').trim() === testoListino(l)
+  const usa = () => cambia(d => { d.listino = testoListino(l); if (d.cervello) d.cervello.servizi = serviziDa(l); avviso('Listino aggiornato dai tuoi dati: lo usa anche l\'IA nei preventivi.') })
+  if (corta) return uguale ? null : el('div', { class: 'novita', style: { margin: '0 0 12px' } }, el('div', { class: 'icona-tonda' }, ic('sparkle')), el('div', { class: 'testo' }, el('b', { testo: `Listino dai tuoi dati: ${l.length} voci` }), el('small', { testo: l.slice(0, 3).map(x => `${x.nome} ${euro(x.prezzo)}`).join(' · ') })), el('button', { class: 'quieto', type: 'button', onclick: usa }, 'Usalo'))
+  return el('div', {}, el('div', { class: 'elenco' }, l.map(x => el('div', { class: 'voce-riga' }, el('div', { class: 'testo' }, el('b', { testo: x.nome }), el('small', { testo: `${x.volte} ${x.volte === 1 ? 'volta' : 'volte'}${x.accettati ? `, ${x.accettati} accettat${x.accettati === 1 ? 'o' : 'i'}` : ''}${x.min !== x.max ? ` · da ${euro(x.min)} a ${euro(x.max)}` : ''}` })),
+    el('span', { class: 'importo', testo: euro(x.prezzo) + (x.unita && x.unita !== 'a corpo' ? ' / ' + x.unita : '') })))),
+  el('div', { class: 'riga', style: { 'justify-content': 'space-between', 'margin-top': '10px' } }, el('small', { class: 'piccolo', testo: 'Il prezzo è quello che fai di solito (la mediana), con più peso ai preventivi accettati. Si aggiorna da solo con i dati nuovi.' }),
+    uguale ? el('span', { class: 'etichetta ok', testo: 'È il tuo listino' }) : el('button', { class: 'bot', type: 'button', onclick: usa }, ic('check'), 'Usa questo listino')))
+}
+
+// l'Analisi: i numeri li calcola il browser, i consigli li scrive l'IA
+function statistiche () {
+  const oggi = oggiISO(), da = n => giornoISO(new Date(Date.now() - n * 864e5))
+  const ent = DATI.movimenti.filter(m => m.tipo === 'entrata'), usc = DATI.movimenti.filter(m => m.tipo === 'uscita')
+  const incassato90 = ent.filter(m => m.incassato && m.giorno >= da(90)).reduce((s, m) => s + m.importo, 0)
+  const uscite90 = usc.filter(m => m.giorno >= da(90)).reduce((s, m) => s + m.importo, 0)
+  const aperte = ent.filter(m => !m.incassato && m.giorno <= oggi)
+  const piuVecchia = aperte.reduce((x, m) => Math.max(x, Math.round((Date.now() - new Date(m.giorno + 'T12:00')) / 864e5)), 0)
+  const pv = DATI.preventivi, acc = pv.filter(p => p.stato === 'accettato'), rif = pv.filter(p => p.stato === 'rifiutato'), att = pv.filter(p => p.stato === 'inviato')
+  const tasso = acc.length + rif.length ? Math.round(acc.length / (acc.length + rif.length) * 100) : null
+  const fermi = att.filter(p => p.giorno <= da(7))
+  const perCliente = new Map(); for (const m of ent) if (m.cliente) perCliente.set(m.cliente, (perCliente.get(m.cliente) ?? 0) + m.importo)
+  const migliori = [...perCliente].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, v]) => ({ nome: DATI.clienti.find(x => x.id === c)?.nome ?? '—', v }))
+  const totEnt = [...perCliente.values()].reduce((s, v) => s + v, 0)
+  const ric = new Map(); for (const m of usc) { const k = normT(m.descrizione).replace(/\b(fatt|n|del|\d+)\b/g, '').replace(/\s+/g, ' ').trim().split(' ').slice(0, 4).join(' '); if (k) { const x = ric.get(k) ?? { nome: m.descrizione, volte: 0, importo: m.importo }; x.volte++; ric.set(k, x) } }
+  const fisse = [...ric.values()].filter(x => x.volte >= 2)
+  const scadute = DATI.task.filter(t => !t.fatta && t.scadenza && t.scadenza < oggi)
+  const prossimi = DATI.eventi.filter(e => e.giorno >= oggi && e.giorno <= giornoISO(new Date(Date.now() + 14 * 864e5)))
+  const listino = listinoDaiDati()
+  const gg = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'], conto = new Array(7).fill(0); for (const e of DATI.eventi) conto[new Date(e.giorno + 'T12:00').getDay()]++
+  const giornoPieno = DATI.eventi.length ? gg[conto.indexOf(Math.max(...conto))] : null
+  let occupazione = null
+  const alloggi = DATI.raccolte?.alloggi?.length, arrivi = DATI.raccolte?.arrivi ?? []
+  if (alloggi) { const fino = giornoISO(new Date(Date.now() + 30 * 864e5)); let notti = 0; for (const a of arrivi) { if (!a.arrivo || !a.partenza) continue; const s = a.arrivo > oggi ? a.arrivo : oggi, e = a.partenza < fino ? a.partenza : fino; notti += Math.max(0, Math.round((new Date(e) - new Date(s)) / 864e5)) } occupazione = Math.round(notti / (alloggi * 30) * 100) }
+  return { incassato90, uscite90, daIncassare: aperte.reduce((s, m) => s + m.importo, 0), aperte: aperte.length, piuVecchia, preventivi: pv.length, accettati: acc.length, rifiutati: rif.length, inAttesa: att.length, fermi: fermi.length, tasso, valoreMedio: acc.length ? acc.reduce((s, p) => s + totalePv(p), 0) / acc.length : 0, migliori, quotaPrimo: totEnt && migliori[0] ? Math.round(migliori[0].v / totEnt * 100) : 0, fisse, scadute: scadute.length, taskAperte: DATI.task.filter(t => !t.fatta).length, prossimi: prossimi.length, giornoPieno, clienti: DATI.clienti.length, listino, occupazione, listinoUsato: Boolean(String(DATI.listino ?? '').trim()) }
+}
+const ANL = { attesa: false, risultato: null }
+async function analizza () {
+  const s = statistiche(); ANL.attesa = true; disegna()
+  try {
+    ANL.risultato = await chiediIA('analisi', { settore: SETTORI[DATI.cervello?.settore]?.nome ?? '', numeri: {
+      incassato90: s.incassato90, uscite90: s.uscite90, daIncassare: s.daIncassare, fattureAperte: s.aperte, giorniFatturaPiuVecchia: s.piuVecchia,
+      preventivi: s.preventivi, accettati: s.accettati, rifiutati: s.rifiutati, inAttesa: s.inAttesa, fermiDaUnaSettimana: s.fermi, tassoAccettazione: s.tasso, valoreMedio: Math.round(s.valoreMedio),
+      clienti: s.clienti, quotaPrimoCliente: s.quotaPrimo, taskScadute: s.scadute, taskAperte: s.taskAperte, appuntamenti14giorni: s.prossimi, occupazione30giorni: s.occupazione, vociListinoDaiDati: s.listino.length, listinoUsato: s.listinoUsato },
+    speseFisse: s.fisse.map(x => `${x.nome} (${x.volte} volte, ${x.importo} euro)`), migliori: s.migliori.map(x => `${x.nome} ${Math.round(x.v)} euro`) })
+  } catch (e) { avviso(e.message, 'no') }
+  ANL.attesa = false; disegna()
+}
+const AREE = { preventivi: ['Preventivi', 'preventivo'], clienti: ['Clienti', 'users-three'], conti: ['Conti', 'conti'], calendario: ['Calendario', 'calendar-dots'], task: ['Task', 'check-square'], listino: ['Listino', 'sliders-horizontal'], settore: ['Il tuo lavoro', 'target'] }
+function cartaAnalisiIA () {
+  if (ANL.attesa) return cartaIA('I consigli dell\'IA', null, attesaIA('L\'IA guarda i tuoi numeri e cerca cosa migliorare…'))
+  const r = ANL.risultato
+  if (!r) return cartaIA('I consigli dell\'IA', null, el('p', { class: 'piccolo', style: { margin: '0 0 10px' }, testo: 'L\'IA legge i numeri qui sotto (non i dati dei tuoi clienti uno per uno) e ti dice cosa migliorare, con una cosa da fare per ognuno.' }),
+    el('div', { class: 'riga', style: { 'justify-content': 'flex-end' } }, el('button', { class: 'bot', type: 'button', onclick: analizza }, ic('sparkle'), 'Analizza la mia attività')), usoIA())
+  return cartaIA('I consigli dell\'IA', () => { ANL.risultato = null; disegna() }, el('p', { style: { margin: '0 0 10px' }, testo: r.sintesi }),
+    el('div', { class: 'elenco' }, r.consigli.map(c => { const [a, i] = AREE[c.area] ?? AREE.settore; return el('div', { class: 'consiglio' }, el('div', { class: 'icona-tonda' }, ic(i)),
+      el('div', { class: 'testo' }, el('small', { class: 'sopra', testo: a }), el('b', { testo: c.titolo }), el('small', { testo: c.perche }), el('div', { class: 'azione-consiglio' }, ic('target'), el('span', { testo: c.azione }))),
+      el('button', { class: 'quieto', type: 'button', onclick: () => { cambia(d => d.task.unshift({ id: id(), titolo: c.azione.slice(0, 120), scadenza: giornoISO(new Date(Date.now() + 7 * 864e5)), fatta: false, creata: new Date().toISOString(), chi: null, da: ioId(), storia: [{ quando: new Date().toISOString(), chi: ioId(), cosa: 'l\'ha creata dai consigli dell\'Analisi' }] })); avviso('Messa nelle task, entro una settimana.') } }, ic('plus'), 'Task')) })),
+    el('div', { class: 'riga', style: { 'justify-content': 'flex-end', 'margin-top': '10px' } }, el('button', { class: 'quieto', type: 'button', onclick: analizza }, ic('arrows-clockwise'), 'Rifai l\'analisi')), usoIA())
+}
+function pAnalisi () {
+  const s = statistiche()
+  const reparto = (icona, titolo, righe) => el('div', { class: 'reparto' }, el('div', { class: 'riga' }, el('div', { class: 'icona-tonda' }, ic(icona)), el('b', { testo: titolo })), el('ul', {}, righe.filter(Boolean).map(t => el('li', { testo: t }))))
+  return [testa('Analisi', 'Mirion guarda i tuoi dati, impara come lavori e ti dice cosa migliorare'),
+    el('div', { class: 'tre analisi-numeri' }, numero('Incassato, 90 giorni', euro(s.incassato90)), numero('Da incassare', euro(s.daIncassare)), numero('Preventivi accettati', s.tasso == null ? '—' : s.tasso + '%'), s.occupazione != null ? numero('Occupazione, 30 giorni', s.occupazione + '%') : numero('Clienti', String(s.clienti))),
+    cartaAnalisiIA(),
+    sez('Imparato dai tuoi dati', el('div', { class: 'reparti' },
+      reparto('preventivo', 'Preventivi', [s.preventivi ? `${s.accettati} accettati, ${s.rifiutati} rifiutati, ${s.inAttesa} in attesa` : 'Ancora nessun preventivo.', s.valoreMedio ? `Un lavoro accettato vale in media ${euro(Math.round(s.valoreMedio))}` : null, s.fermi ? `${s.fermi} in attesa da più di una settimana: da richiamare` : null]),
+      reparto('conti', 'Conti', [`Uscite negli ultimi 90 giorni: ${euro(s.uscite90)}`, s.aperte ? `${s.aperte} da incassare, la più vecchia da ${s.piuVecchia} giorni` : 'Niente da incassare.', ...s.fisse.slice(0, 3).map(x => `Spesa fissa: ${x.nome.toLowerCase()} (${euro(x.importo)}, ${x.volte} volte)`)]),
+      reparto('users-three', 'Clienti', [s.migliori.length ? 'I migliori: ' + s.migliori.map(x => `${x.nome} ${euro(Math.round(x.v))}`).join(', ') : `${s.clienti} clienti, ancora senza entrate collegate.`, s.quotaPrimo >= 40 ? `Il primo cliente vale il ${s.quotaPrimo}% delle entrate: tanto, se si ferma` : null]),
+      reparto('calendar-dots', 'Calendario e task', [`${s.prossimi} appuntamenti nei prossimi 14 giorni`, s.giornoPieno ? `Il giorno più pieno è di solito il ${s.giornoPieno}` : null, `${s.taskAperte} task aperte${s.scadute ? `, ${s.scadute} scadute` : ''}`]),
+      s.occupazione != null ? reparto('letto', 'Camere', [`Occupazione dei prossimi 30 giorni: ${s.occupazione}%`, `${(DATI.raccolte?.arrivi ?? []).length} prenotazioni in Mirion`]) : null)),
+    sez('Il listino che viene dai tuoi dati', cartaListinoAuto() ?? vuoto('Servono preventivi con le voci (o entrate con le notti): appena ci sono, il listino si fa da solo.'))]
 }
 
 // Impostazioni: nome, colori, uscire
 function pImpostazioni () {
-  return [testa('Impostazioni', IO?.mail ?? ''),
+  return [testa('Il tuo profilo', [IO?.nome, IO?.mail].filter(Boolean).join(' · ')),
     sez('Colori', pannelloColori({ largo: true })),
     sez('L\'IA in Mirion', el('p', { class: 'piccolo', testo: `Questo mese hai usato ${IO?.usate ?? 0} delle ${IO?.limite ?? 0} richieste all'IA (Claude Haiku). L'IA c'è solo dove serve: il preventivo, le risposte ai messaggi, i solleciti, il riassunto del mese e il riordino dei file. Riceve solo quello che serve a quella card, e ogni bozza la approvi tu.` })),
     sez('Installa Mirion', el('p', { class: 'piccolo', testo: 'In Chrome o in Edge, premi l\'icona di installazione nella barra dell\'indirizzo (o il menu → «Installa Mirion Alpha»): Mirion si apre come un\'app, senza installatore.' })),
@@ -1640,6 +1986,12 @@ async function avvia () {
   if (IO.stato === 'pausa') return schermataStato('Accesso in pausa', 'Il tuo accesso a Mirion Alpha è in pausa. Per riattivarlo scrivi a Marco.')
   if (IO.stato !== 'attivo') return schermataStato('Accesso non attivo', 'Questo invito non è attivo. Scrivi a Marco.')
   try { await caricaDati() } catch (e) { avviso(e.message, 'no') }
+  if (PROVA) {
+    try { await simulazione() } catch {}
+    // «Rifai l'installazione»: «La vostra, da zero» torna vuota, poi le domande e alla fine la lettura della libreria
+    if (PROVA.attivita() === 'voi' && ruolo() === 'titolare' && leggi('rifai')) { tieni('rifai', null); await azzeraVoi(); tieni('simula', paccoScelto()); location.hash = 'oggi' }
+    else if (PROVA.attivita() === 'voi' && !DATI.cervello?.settore && !DATI.simulazione) tieni('simula', paccoScelto())
+  }
   disegna()
 }
 
