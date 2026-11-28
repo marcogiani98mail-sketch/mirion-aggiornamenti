@@ -1,0 +1,52 @@
+/* La stanza «Alpha» (app/js/alpha.js): i clienti di Mirion Alpha, gli accessi e l'uso dell'IA. Una card sola, con i colori di Mirion. */
+.alpha-casella { display: grid; gap: 1.1rem; }
+.alpha-cima { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
+.alpha-cima h2 { font-size: 1.35rem; }
+.alpha-fila { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.alpha-corpo { display: grid; gap: 1.3rem; }
+.alpha-sez { border-top: 1px solid var(--linea); padding-top: 1rem; display: grid; gap: .8rem; }
+.alpha-sez-cima { display: flex; justify-content: space-between; align-items: flex-end; gap: .8rem; flex-wrap: wrap; }
+.alpha-sez h3 { font-size: 1.05rem; }
+.alpha-chip { font: 600 .82rem var(--corpo); padding: .42rem .85rem; border-radius: 999px; border: 1px solid var(--linea-forte); background: transparent; color: var(--testo-2); cursor: pointer; transition: all .2s; }
+.alpha-chip:hover { color: var(--testo); }
+.alpha-chip[aria-pressed="true"] { background: var(--viola-tenue); color: var(--testo); border-color: color-mix(in srgb, var(--viola) 60%, transparent); }
+.alpha-avviso { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; padding: .75rem 1rem; border-radius: 14px; background: color-mix(in srgb, var(--presto) 13%, transparent); border: 1px solid color-mix(in srgb, var(--presto) 40%, transparent); }
+.alpha-avviso svg { color: var(--presto); }
+.alpha-tabella { display: grid; }
+.alpha-riga { display: grid; grid-template-columns: minmax(180px, 2fr) 1.1fr 1fr .6fr 1fr minmax(170px, 1.3fr); gap: .8rem; align-items: center; padding: .7rem .4rem; border-top: 1px solid var(--linea); }
+.alpha-riga-ia { grid-template-columns: minmax(160px, 1.6fr) .7fr 1.6fr .8fr .8fr minmax(220px, 1.4fr); }
+.alpha-intestazione { border-top: 0; font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--tenue); font-weight: 600; padding-bottom: .3rem; }
+.alpha-riga b { display: block; } .alpha-riga small { display: block; overflow-wrap: anywhere; }
+.alpha-riga code { font: 500 .82rem 'JetBrains Mono', monospace; color: var(--lilla); }
+.alpha-tasti { display: flex; gap: .35rem; justify-content: flex-end; flex-wrap: wrap; }
+.alpha-tasti .piccolo, .alpha-fila .primario.piccolo { padding: .35rem .75rem; font-size: .8rem; display: inline-flex; gap: .35rem; align-items: center; }
+.alpha-stato { display: inline-block; padding: .2rem .65rem; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+.alpha-bene { background: color-mix(in srgb, var(--bene) 16%, transparent); color: var(--bene); }
+.alpha-presto { background: color-mix(in srgb, var(--presto) 16%, transparent); color: var(--presto); }
+.alpha-scaduto { background: color-mix(in srgb, var(--scaduto) 16%, transparent); color: var(--scaduto); }
+.alpha-tenue { background: color-mix(in srgb, var(--testo) 8%, transparent); color: var(--testo-2); }
+.alpha-numeri { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; }
+.alpha-numero { padding: .8rem 1rem; border-radius: 14px; background: color-mix(in srgb, var(--testo) 4%, transparent); border: 1px solid var(--linea); }
+.alpha-numero small { display: block; color: var(--tenue); font-size: .78rem; } .alpha-numero b { font: 700 1.35rem var(--titoli); }
+.alpha-grafico { display: flex; align-items: flex-end; gap: 3px; height: 80px; padding-top: .3rem; }
+.alpha-grafico span { flex: 1; border-radius: 4px 4px 1px 1px; background: linear-gradient(180deg, var(--lilla), var(--viola)); transition: height .6s cubic-bezier(.2,.8,.2,1); }
+.alpha-limite-cella { display: flex; align-items: center; gap: .5rem; }
+.alpha-barretta { flex: 1; height: 7px; border-radius: 7px; background: color-mix(in srgb, var(--testo) 10%, transparent); overflow: hidden; min-width: 50px; }
+.alpha-barretta i { display: block; height: 100%; border-radius: 7px; background: linear-gradient(90deg, var(--viola), var(--lilla)); }
+.alpha-casella-testo { font: 500 .9rem var(--corpo); color: var(--testo); background: color-mix(in srgb, var(--testo) 6%, transparent); border: 1px solid var(--linea-forte); border-radius: 10px; padding: .55rem .75rem; outline: none; width: 100%; }
+.alpha-casella-testo:focus { border-color: var(--lilla); }
+.alpha-limite { width: 84px; padding: .35rem .5rem; }
+.alpha-tendina-su { position: relative; display: inline-flex; }
+.alpha-tendina { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; width: 300px; display: grid; gap: .5rem; padding: .8rem; border-radius: 14px; background: var(--carta-2); border: 1px solid var(--linea-forte); box-shadow: 0 22px 50px rgba(0,0,0,.45); transform-origin: top right; animation: alpha-scende .2s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes alpha-scende { from { opacity: 0; transform: translateY(-6px) scaleY(.92); } to { opacity: 1; transform: none; } }
+.alpha-accesso { max-width: 380px; margin: 1.5rem auto; display: grid; gap: .7rem; text-align: center; }
+.alpha-accesso p { margin: 0; }
+.alpha-lucchetto { width: 52px; height: 52px; margin: 0 auto; border-radius: 16px; display: grid; place-items: center; background: var(--viola-tenue); color: var(--lilla); }
+.alpha-lucchetto svg { width: 28px; height: 28px; }
+.alpha-errore { color: var(--scaduto); font-size: .85rem; margin: 0; min-height: 1em; }
+@media (max-width: 1000px) {
+  .alpha-numeri { grid-template-columns: 1fr 1fr; }
+  .alpha-riga, .alpha-riga-ia { grid-template-columns: 1fr 1fr; }
+  .alpha-intestazione { display: none; }
+  .alpha-tasti { justify-content: flex-start; }
+}
