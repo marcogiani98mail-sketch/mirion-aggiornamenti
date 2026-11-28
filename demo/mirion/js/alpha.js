@@ -7,6 +7,7 @@
 // I dati dei clienti (task, conti, file) qui non si vedono: solo accessi e consumi.
 import { el, notifica } from './base.js'
 import { ic } from './icone.js'
+import { MISURA, salva } from './su-misura.js'
 
 const CONFIG = 'https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/alpha/config.json'
 const SITO = 'https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/alpha/'
@@ -220,14 +221,142 @@ async function copiaInvito (c) {
   try { await navigator.clipboard.writeText(testo); notifica(`Invito di ${c.nome} copiato: incollalo in una mail o su WhatsApp. Codice ${c.codice}`, { durata: 7000 }) } catch { notifica(`Codice di ${c.nome}: ${c.codice}`, { durata: 9000 }) }
 }
 
-// la vostra Mirion Alpha, a tutta pagina: qui si usa davvero (installazione dal PC, file veri); «In una finestra» per installarla come app
+// Mirion Beta (Marco, 28-11 sera: «crea una card per ogni sezione su Mirion … Mirion Alpha la facciamo diventare beta su Mirion,
+// che poi andremo a sviluppare; portami tutto in card»): la vostra Mirion Alpha (demo/alpha-noi/) a card, una per sezione. Ogni card
+// apre la stessa app con ?carta=<sezione> e mostra solo quella; le card si parlano fra loro (quando una scrive, le altre rileggono) e
+// dicono a Mirion le sezioni del settore, che arrivano come card nuove. ⛶ apre la sezione a tutta pagina. Disposizione nel browser.
+const ORIGINE = new URL(NOI).origin
+const SEZIONI = [['oggi', 'Oggi', 'house'], ['task', 'Task', 'check-square'], ['calendario', 'Calendario', 'calendar-dots'], ['clienti', 'Clienti', 'users-three'],
+  ['preventivi', 'Preventivi', 'pencil-simple-line'], ['conti', 'Conti', 'briefcase'], ['analisi', 'Analisi', 'target'], ['note', 'Note', 'notebook'], ['file', 'File', 'folder-simple'],
+  ['squadra', 'Squadra', 'users-three'], ['automatico', 'Automatico', 'arrows-clockwise'], ['cervello', 'Il mio Cervello', 'sparkle'], ['installazione', 'Installazione', 'upload-simple'], ['impostazioni', 'Profilo', 'gear-six']]
+// le card di Beta sulla scrivania di Mirion (Marco, 28-11 sera: «card stile Mirion ovviamente, e le integri in Mirion, quella che uso
+// io, la piattaforma principale»): id «p.beta.<sezione>», in un selettore per macro estensione (Mirion Bank, Mirion Agenda…) fra le icone in cima
+// come le card di Mirion Fit (scrivania.js, cartellaDi). Dentro c'è la sezione di Alpha con lo stile di Mirion (?stile=mirion).
+// (Marco, 28-11 sera: «casella per macro estensione come ad esempio Task … Mirion Bank»): ogni gruppo è un selettore suo, come Mirion Task
+export const MACRO_BETA = {
+  agenda: { nome: 'Mirion Agenda', icona: 'calendar-dots', carte: ['oggi', 'task', 'calendario'], sotto: { oggi: 'La giornata', task: 'La giornata', calendario: 'Gli appuntamenti' }, ordine: ['La giornata', 'Gli appuntamenti'] },
+  clienti: { nome: 'Mirion Clienti', icona: 'users-three', carte: ['clienti', 'preventivi'], sotto: { clienti: 'Le persone', preventivi: 'Le vendite' }, ordine: ['Le persone', 'Le vendite'] },
+  bank: { nome: 'Mirion Bank', icona: 'briefcase', carte: ['conti', 'analisi'], sotto: { conti: 'Entrate e uscite', analisi: 'I numeri' }, ordine: ['Entrate e uscite', 'I numeri'] },
+  mail: { nome: 'Mirion Mail', icona: 'arrows-clockwise', carte: ['automatico'], sotto: { automatico: 'In arrivo e automatico' } },
+  archivio: { nome: 'Mirion Archivio', icona: 'folder-simple', carte: ['note', 'file'], sotto: { note: 'Gli appunti', file: 'I documenti' }, ordine: ['Gli appunti', 'I documenti'] },
+  squadra: { nome: 'Mirion Squadra', icona: 'sparkle', carte: ['squadra', 'cervello'], sotto: { squadra: 'Le persone', cervello: 'L\'IA' }, ordine: ['Le persone', 'L\'IA'] },
+  beta: { nome: 'Mirion Beta', icona: 'gear-six', carte: ['installazione', 'impostazioni'], sotto: { installazione: 'Installazione', impostazioni: 'Il profilo' }, ordine: ['Installazione', 'Il profilo'] } }
+// le pagine del tuo settore (Arrivi, Cantieri…) hanno il selettore del settore (Marco: «Mirion Turism, Mirion Mail ecc.»)
+const SETTORE_MACRO = { bnb: ['Mirion Turism', 'house'], artigiani: ['Mirion Cantieri', 'briefcase'], studio: ['Mirion Studio', 'notebook'], negozio: ['Mirion Shop', 'briefcase'], freelance: ['Mirion Lavori', 'briefcase'], altro: ['Mirion Settore', 'squares-four'] }
+let settoreBeta = (() => { try { return localStorage.getItem('mirion-beta:settore') } catch { return null } })()
+export const macroBeta = k => k === 'settore' ? { nome: (SETTORE_MACRO[settoreBeta] ?? SETTORE_MACRO.altro)[0], icona: (SETTORE_MACRO[settoreBeta] ?? SETTORE_MACRO.altro)[1] } : MACRO_BETA[k] ?? MACRO_BETA.beta
+export const macroDi = carta => carta === 'macro-tutto' ? 'beta' : String(carta).startsWith('macro-') ? String(carta).slice(6) : Object.entries(MACRO_BETA).find(([, m]) => m.carte.includes(carta))?.[0] ?? (String(carta).startsWith('r-') ? 'settore' : 'beta')
+export const sezioniBeta = () => [...SEZIONI.map(([id, nome, icona]) => ({ id, nome, icona })), ...Object.entries(MACRO_BETA).map(([k, m]) => ({ id: 'macro-' + k, nome: m.nome })), { id: 'macro-settore', nome: 'Il tuo settore' }, { id: 'macro-tutto', nome: 'Mirion · tutto' }]
+// la prima card che si apre prepara i dati; le altre partono dopo, una alla volta (se partissero insieme preparerebbero due volte)
+const fila = { pronta: false, attese: [], via: false }
+const avantiFila = () => { const f = fila.attese.shift(); if (f) { f.src = f.dataset.src; setTimeout(avantiFila, 350) } }
+addEventListener('message', e => {
+  if (e.origin !== new URL(NOI).origin || !e.data?.mirionBeta) return
+  if (e.data.tipo === 'pronta' && !fila.pronta) { fila.pronta = true; avantiFila() }
+  // il settore scelto nell'installazione: le sue pagine diventano card nel selettore del settore (nascoste: le metti tu)
+  if (e.data.tipo === 'pagine' && Array.isArray(e.data.pagine)) {
+    if (e.data.settore && e.data.settore !== settoreBeta) { settoreBeta = e.data.settore; try { localStorage.setItem('mirion-beta:settore', settoreBeta) } catch { } }
+    const s = MISURA.d?.scrivanie?.find(x => x.id === 'principale'); if (!s) return
+    const nuove = e.data.pagine.filter(p => /^r-[\w-]+$/.test(p.id) && !s.riquadri.some(r => r.id === 'p.beta.' + p.id))
+    if (nuove.length && !s.riquadri.some(r => r.id === 'p.beta.macro-settore')) s.riquadri.push({ id: 'p.beta.macro-settore', larghezza: 12, altezza: null, piccolo: false, nascosto: true, gruppo: null, colore: null })
+    for (const p of nuove) { TITOLI_BETA['p.beta.' + p.id] = String(p.nome ?? p.id).slice(0, 40); s.riquadri.push({ id: 'p.beta.' + p.id, larghezza: 6, altezza: null, piccolo: false, nascosto: true, gruppo: null, colore: null }) }
+    if (nuove.length) { try { localStorage.setItem('mirion-beta:titoli', JSON.stringify(TITOLI_BETA)) } catch { } salva({ subito: true }) }
+  }
+})
+// i nomi delle pagine del settore, per le card (le altre hanno il nome della sezione)
+export const TITOLI_BETA = (() => { try { return JSON.parse(localStorage.getItem('mirion-beta:titoli')) ?? {} } catch { return {} } })()
+export function cartaBeta (sezione) {
+  const fr = el('iframe', { class: 'beta-schermo beta-in-scrivania', title: 'Mirion Beta · ' + sezione, referrerpolicy: 'no-referrer', allow: 'clipboard-write' })
+  fr.dataset.src = NOI + '?stile=mirion&carta=' + encodeURIComponent(sezione)
+  if (String(sezione).startsWith('macro-')) { // la card principale della macro estensione: tutte le sue sezioni in una card
+    const k = sezione.slice(6), rami = Object.keys(TITOLI_BETA).map(x => x.slice(7))
+    // «Tutto» (Marco: «poi una unica con le cose compattate come in Mirion Task dove metti tutto»): ogni sezione in una card sola
+    const m = k === 'tutto' ? { nome: 'Mirion · tutto' } : macroBeta(k), sez = k === 'tutto' ? [...SEZIONI.map(([id]) => id), ...rami] : k === 'settore' ? rami : m.carte
+    fr.classList.add('macro')
+    fr.dataset.src = NOI + '?stile=mirion&carta=macro&nome=' + encodeURIComponent(m.nome) + '&sezioni=' + encodeURIComponent(sez.join(','))
+  }
+  if (fila.pronta) fr.src = fr.dataset.src
+  else if (!fila.via) { fila.via = true; fr.src = fr.dataset.src; setTimeout(() => { if (!fila.pronta) { fila.pronta = true; avantiFila() } }, 8000) }
+  else fila.attese.push(fr)
+  return el('div', { class: 'beta-carta-scrivania' }, fr)
+}
+// una volta sola: le card di Beta entrano nella scrivania principale, tutte nei loro selettori fra le icone in cima
+export function betaSullaScrivania (s) {
+  let fatto = false; try { fatto = localStorage.getItem('mirion:beta-sulla-scrivania') === '1' } catch { }
+  if (fatto || !s || s.id !== 'principale') return false
+  try { localStorage.setItem('mirion:beta-sulla-scrivania', '1') } catch { }
+  const in_vista = {} // tutte nel selettore «Mirion Beta»: le metti sulla scrivania tu (Marco: «falle singole, le selezioni dai selettori»)
+  const nuove = ['p.beta.macro-tutto', ...Object.keys(MACRO_BETA).map(k => 'p.beta.macro-' + k), ...SEZIONI.map(([id]) => 'p.beta.' + id)].filter(id => !s.riquadri.some(r => r.id === id))
+    .map(id => { const k = id.slice(7); return { id, larghezza: in_vista[k] ?? (k.startsWith('macro-') ? 12 : 6), altezza: null, piccolo: false, nascosto: !in_vista[k], gruppo: null, colore: null } })
+  if (!nuove.length) return false
+  s.riquadri = [...s.riquadri, ...nuove]
+  return true
+}
+const LARGHE = { oggi: 7, task: 5, calendario: 7, clienti: 5, installazione: 12, cervello: 12 }
+const leggiB = (k, d) => { try { return JSON.parse(localStorage.getItem('mirion-beta:' + k)) ?? d } catch { return d } }
+const tieniB = (k, v) => { try { localStorage.setItem('mirion-beta:' + k, JSON.stringify(v)) } catch {} }
+const icona = n => ic(n) // quelle che Mirion non ha (le pagine del settore) diventano i tre puntini
+let ascolto = null
 function mostraNoi (stanza) {
-  const vista = el('div', { class: 'alpha-prova' }, el('p', { class: 'vuoto', testo: 'Un attimo…' }))
-  fetch(NOI + 'config.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error() })
-    .then(() => vista.replaceChildren(el('iframe', { class: 'alpha-prova-schermo alpha-noi-schermo', src: NOI, title: 'Mirion Alpha, la vostra', referrerpolicy: 'no-referrer', allow: 'clipboard-write' })))
-    .catch(() => vista.replaceChildren(el('p', { class: 'vuoto', testo: navigator.onLine === false ? 'Senza internet Mirion Alpha non si apre.' : 'Mirion Alpha non è ancora online: si pubblica con la demo, Actions → «Demo sul tablet».' })))
-  stanza.replaceChildren(el('section', { class: 'fascia alpha-casella', 'aria-label': 'Mirion Alpha, la vostra' },
-    el('header', { class: 'alpha-cima' }, el('div', {}, el('h2', { testo: 'Mirion Alpha' }), el('span', { class: 'sopra piccolo', testo: 'la vostra: Marco e Sava la usano davvero, prima dei clienti. I dati restano qui, in questo Mirion: quelli aperti «in una finestra» sono a parte (si spostano con «Salva una copia»).' })),
-      el('div', { class: 'alpha-fila' }, el('a', { class: 'quieto piccolo', href: NOI, target: '_blank', rel: 'noopener', title: 'Si apre nel browser: da lì si installa come app' }, ic('arrow-up-right'), 'In una finestra'))),
-    vista))
+  const tolte = new Set(leggiB('tolte', [])), misure = leggiB('misure', {})
+  let sezioni = SEZIONI.map(([id, nome, ic]) => ({ id, nome, icona: ic })), info = leggiB('info', false)
+  const griglia = el('div', { class: 'beta-griglia' }), fila = el('div', { class: 'beta-icone', role: 'group', 'aria-label': 'Le card di Mirion Beta' })
+  const card = {}, coda = []
+  let prima = true
+  const carica = () => { const c = coda.shift(); if (c && !c.src) c.src = c.dataset.src; if (coda.length) setTimeout(carica, 350) }
+  const nuovaCard = x => {
+    const fr = el('iframe', { class: 'beta-schermo', title: 'Mirion Beta · ' + x.nome, referrerpolicy: 'no-referrer', allow: 'clipboard-write' })
+    fr.dataset.src = NOI + '?stile=mirion&carta=' + encodeURIComponent(x.id)
+    const larga = misure[x.id] ?? LARGHE[x.id] ?? 6
+    const box = el('section', { class: 'beta-card', 'data-id': x.id, style: `grid-column: span ${larga}` },
+      el('header', { class: 'beta-card-cima' }, el('span', { class: 'beta-card-icona' }, icona(x.icona)), el('b', { testo: x.nome }),
+        el('div', { class: 'beta-card-tasti' },
+          el('button', { type: 'button', class: 'beta-tasto', title: 'Più stretta', 'aria-label': 'Più stretta', onclick: () => largo(x.id, -1) }, icona('minus')),
+          el('button', { type: 'button', class: 'beta-tasto', title: 'Più larga', 'aria-label': 'Più larga', onclick: () => largo(x.id, 1) }, icona('plus')),
+          el('button', { type: 'button', class: 'beta-tasto', title: 'A tutta pagina', 'aria-label': 'Apri a tutta pagina', onclick: () => intera(x) }, icona('arrows-out')),
+          el('button', { type: 'button', class: 'beta-tasto', title: 'Togli dalla scrivania (resta fra le icone)', 'aria-label': 'Togli ' + x.nome, onclick: () => { tolte.add(x.id); tieniB('tolte', [...tolte]); disegnaTutto() } }, icona('x')))),
+      el('div', { class: 'beta-card-corpo' }, fr))
+    card[x.id] = { box, fr }
+    if (prima) { prima = false; fr.src = fr.dataset.src } else coda.push(fr) // la prima card prepara i dati, poi le altre una alla volta
+    return box
+  }
+  const largo = (id, d) => { const v = Math.max(3, Math.min(12, (misure[id] ?? LARGHE[id] ?? 6) + d * 1)); misure[id] = v; tieniB('misure', misure); card[id].box.style.gridColumn = `span ${v}` }
+  const intera = x => {
+    const chiudi = () => { velo.remove(); removeEventListener('keydown', esc) }
+    const esc = e => { if (e.key === 'Escape') chiudi() }
+    const velo = el('div', { class: 'beta-intera', role: 'dialog', 'aria-label': x.nome },
+      el('header', { class: 'beta-card-cima' }, el('span', { class: 'beta-card-icona' }, icona(x.icona)), el('b', { testo: x.nome }),
+        el('div', { class: 'beta-card-tasti' }, el('button', { type: 'button', class: 'quieto piccolo', onclick: chiudi }, icona('x'), 'Chiudi'))),
+      el('iframe', { class: 'beta-schermo', src: NOI + '?stile=mirion&carta=' + encodeURIComponent(x.id), title: x.nome, referrerpolicy: 'no-referrer', allow: 'clipboard-write' }))
+    addEventListener('keydown', esc); document.body.append(velo)
+  }
+  const disegnaTutto = () => {
+    fila.replaceChildren(...sezioni.map(x => el('button', { type: 'button', class: 'beta-icona', 'aria-pressed': String(!tolte.has(x.id)), title: tolte.has(x.id) ? 'Rimetti «' + x.nome + '» sulla scrivania' : 'Apri «' + x.nome + '» a tutta pagina',
+      onclick: () => { if (tolte.has(x.id)) { tolte.delete(x.id); tieniB('tolte', [...tolte]); disegnaTutto() } else intera(x) } }, icona(x.icona), el('span', { testo: x.nome }))))
+    const voglio = sezioni.filter(x => !tolte.has(x.id))
+    for (const id of Object.keys(card)) if (!voglio.some(x => x.id === id)) { card[id].box.remove(); delete card[id] }
+    voglio.forEach((x, i) => { const b = card[x.id]?.box ?? nuovaCard(x); if (griglia.children[i] !== b) griglia.insertBefore(b, griglia.children[i] ?? null) })
+  }
+  if (ascolto) removeEventListener('message', ascolto)
+  ascolto = e => {
+    if (e.origin !== ORIGINE || !e.data?.mirionBeta) return
+    if (e.data.tipo === 'pronta' && coda.length) carica()
+    if (e.data.tipo === 'pagine' && Array.isArray(e.data.pagine)) {
+      // le sezioni del settore (Cantieri, Arrivi…) dopo Clienti, come nella barra di Alpha; quelle che non ci sono più si tolgono
+      const base = SEZIONI.map(([id, nome, ic]) => ({ id, nome, icona: ic })), mod = e.data.pagine.filter(p => String(p.id).startsWith('r-')).map(p => ({ ...p, icona: 'squares-four' }))
+      const i = base.findIndex(x => x.id === 'clienti') + 1, nuove = [...base.slice(0, i), ...mod, ...base.slice(i)]
+      if (nuove.map(x => x.id).join() !== sezioni.map(x => x.id).join()) { sezioni = nuove; disegnaTutto(); if (coda.length && !coda[0].src) carica() }
+    }
+  }
+  addEventListener('message', ascolto)
+  const tastoInfo = el('button', { type: 'button', class: 'quieto piccolo', 'aria-pressed': String(info), title: 'Le «i» su ogni bottone: a cosa serve e a cosa è collegato',
+    onclick: () => { info = !info; tieniB('info', info); tastoInfo.setAttribute('aria-pressed', String(info)); for (const c of Object.values(card)) c.fr.contentWindow?.postMessage({ mirionBeta: true, tipo: 'info', accese: info }, ORIGINE) } }, icona('book-open-text'), 'Spiegazioni')
+  stanza.replaceChildren(el('section', { class: 'fascia alpha-casella beta', 'aria-label': 'Mirion Beta' },
+    el('header', { class: 'alpha-cima' }, el('div', {}, el('h2', { testo: 'Mirion Beta' }), el('span', { class: 'sopra piccolo', testo: 'la vostra Mirion, a card: una per sezione. Quello che scrivi in una card arriva nelle altre. I dati restano in questo Mirion.' })),
+      el('div', { class: 'alpha-fila' }, tastoInfo,
+        el('button', { type: 'button', class: 'quieto piccolo', title: 'Rimetti tutte le card e le larghezze di partenza', onclick: () => { tieniB('tolte', []); tieniB('misure', {}); mostraNoi(stanza) } }, icona('arrow-counter-clockwise'), 'Com\'era'),
+        el('a', { class: 'quieto piccolo', href: NOI, target: '_blank', rel: 'noopener', title: 'Nel browser, con la barra: i dati di lì sono a parte (si spostano con «Salva una copia»)' }, icona('arrow-up-right'), 'In una finestra'))),
+    fila, griglia))
+  fetch(NOI + 'config.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error() }).then(disegnaTutto)
+    .catch(() => griglia.replaceChildren(el('p', { class: 'vuoto', testo: navigator.onLine === false ? 'Senza internet Mirion Beta non si apre.' : 'Mirion Beta non è ancora online: si pubblica con la demo, Actions → «Demo sul tablet».' })))
 }

@@ -8,7 +8,7 @@
 // Il Cervello, i dati di Marco e di Sava qui non ci sono e non ci arrivano.
 // La chiave di Anthropic sta solo qui (variabile della funzione): il browser del cliente manda il nome di una card IA e i suoi dati,
 // mai il prompt, che è fisso in ia.mjs; così la chiave non diventa un Claude gratis per chiunque.
-import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx0v65lj'
+import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx0wx9lz'
 
 const GIORNO = 86400_000
 const SESSIONE = 60 * GIORNO // il cliente resta dentro 60 giorni, poi rimette mail e codice

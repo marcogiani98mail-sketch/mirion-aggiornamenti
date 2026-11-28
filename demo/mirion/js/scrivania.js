@@ -7,7 +7,7 @@ import { ic } from './icone.js'
 import { casella } from './casella.js'
 import { bollino, avvisaCalendario } from './app.js'
 import { conIA, pulsantiIA, obsidian } from './ia.js'
-import { griglia, mostraCasella, TITOLI, iconeCard } from './riquadri.js'
+import { griglia, mostraCasella, TITOLI, iconeCard, segniAggiunti } from './riquadri.js'
 import { cornice } from './widget.js'
 import * as extra from './caselle-extra.js'
 import { barraScrivanie } from './scrivanie.js'
@@ -17,6 +17,7 @@ import { casellaTelefoni } from './telefoni.js' // Mirion Fit e Mirion Trainer c
 import { strisciaCosaManca } from './cosa-manca.js'
 import { MISURA, salva, ordinabile, pulsanteAnnulla, scrivania as scrivaniaAttiva } from './su-misura.js'
 import * as software from './prodotto.js'
+import { macroBeta, macroDi, sezioniBeta, betaSullaScrivania, TITOLI_BETA } from './alpha.js'
 import { apriCifra } from './dentro-cervello.js'
 import { casellaGestionali } from './gestionali.js'
 import { casellaConti } from './conti.js'
@@ -87,7 +88,8 @@ function disegna () {
   const fila = barraScrivanie(disegna); fila.querySelector('.scrivania-nuova')?.before(pillSquadra(false)); fila.append(sceltaOrdine(), pulsanteAnnulla())
   // le card dei software messe qui con «Metti sulla scrivania» (prodotto.js, 23-11)
   const deiSoftware = {}, spaziSoftware = {}
-  if (software.insiemeSullaScrivania(scrivaniaAttiva())) salva({ subito: true }) // Mirion Fit e Mirion Trainer insieme (26-11-2026 sera)
+  if (software.insiemeSullaScrivania(scrivaniaAttiva())) salva({ subito: true })
+  if (betaSullaScrivania(scrivaniaAttiva())) salva({ subito: true }) // le card di Mirion Beta, una volta sola (alpha.js, 28-11 sera) // Mirion Fit e Mirion Trainer insieme (26-11-2026 sera)
   for (const r of scrivaniaAttiva()?.riquadri ?? []) if (/^p\./.test(r.id)) { deiSoftware[r.id] = () => software.cartaPerScrivania(r.id, ricarica); spaziSoftware[r.id] = () => software.paginaCompleta(r.id) }
   // (28-11 notte, Marco: «la ricerca di cose nascoste sospendila e togli la card, o mettila con un avviso che può sovraffollare le
   // cose»): una volta sola la card «Nascoste» esce da tutte le scrivanie; resta nella Libreria, con l'avviso, per chi la rivuole
@@ -167,19 +169,31 @@ function perUrgenza (g, s) {
 // estensione»). Al posto delle sezioni grandi sulla scrivania: le card di Mirion stanno nella cartella «Mirion Task», quelle di
 // Mirion Fit e di Mirion Trainer nella cartella «Mirion Fit», divise dentro per categoria; ogni altro software ha la sua
 const SOTTO_FIT = { 'fit-oggi': 'Il quadro', 'fit-cibo': 'Alimentazione', 'fit-corpo': 'Il corpo', 'fit-movimento': 'Allenamento' }
+const ORDINE_FIT = ['Il quadro', 'Mirion Trainer', 'Alimentazione', 'Il corpo', 'Allenamento', 'Il lavoro sul software']
 const CATEGORIA_FIT = {
   oggi: 'fit-oggi', settimana: 'fit-oggi', check: 'fit-oggi',
   cibo: 'fit-cibo', colazione: 'fit-cibo', pranzo: 'fit-cibo', cena: 'fit-cibo', spuntini: 'fit-cibo', pasti: 'fit-cibo', acqua: 'fit-cibo', integratori: 'fit-cibo',
   peso: 'fit-corpo', misure: 'fit-corpo', sonno: 'fit-corpo',
   allenamento: 'fit-movimento', attivita: 'fit-movimento', scheda: 'fit-movimento', percorso: 'fit-movimento', libreria: 'fit-movimento', esercizi: 'fit-movimento', prestazioni: 'fit-movimento',
 }
-const TASK = { chiave: 'task', nome: 'Mirion Task', img: './marchio.svg' }
+for (const x of sezioniBeta()) TITOLI['p.beta.' + x.id] ??= x.nome
+Object.assign(TITOLI, TITOLI_BETA) // i nomi delle card di Mirion Beta
+// le card di Mirion Task divise per sottocategoria (Marco, 28-11 sera: «anche quelle già presenti… ordinale meglio, non dimenticarti
+// le sottocategorie»): la giornata, il lavoro, il cervello, la squadra, Mirion stessa
+const SOTTO_TASK = { adesso: 'La giornata', giorni: 'La giornata', scadute: 'La giornata', 'senza-data': 'La giornata', diario: 'La giornata', notifiche: 'La giornata',
+  progetti: 'Il lavoro', accessi: 'Il lavoro', 'da-chiudere': 'Il lavoro', lavagne: 'Il lavoro', gestionali: 'Il lavoro', conti: 'Il lavoro',
+  cervello: 'Il cervello', cerca: 'Il cervello', nascoste: 'Il cervello', notizie: 'Il cervello',
+  'studio-pt': 'Squadra e accessi', beta: 'Squadra e accessi', telefoni: 'Squadra e accessi',
+  versioni: 'Mirion', programmi: 'Mirion' }
+const ORDINE_TASK = ['La giornata', 'Il lavoro', 'Il cervello', 'Squadra e accessi', 'Mirion', 'Altre']
+const TASK = { chiave: 'task', nome: 'Mirion Task', img: './marchio.svg', ordine: ORDINE_TASK }
 export function cartellaDi (id) {
   const m = /^p\.([^.]+)\.(.+)$/.exec(id)
-  if (!m) return TASK
+  if (!m) return { ...TASK, sotto: SOTTO_TASK[id] ?? 'Altre' }
   const [, pid, carta] = m
-  if (pid === 'trainer') return { chiave: 'fit', nome: 'Mirion Fit', img: './mirion-fit.svg', sotto: 'Mirion Trainer' }
-  if (pid === 'piatto') return { chiave: 'fit', nome: 'Mirion Fit', img: './mirion-fit.svg', sotto: SOTTO_FIT[CATEGORIA_FIT[carta]] ?? 'Il lavoro sul software' }
+  if (pid === 'beta') { const k = macroDi(carta), m = macroBeta(k); return { chiave: 'beta-' + k, nome: m.nome, icona: m.icona, sotto: carta === 'macro-tutto' ? 'Tutto in una card' : carta.startsWith('macro-') ? 'La card principale' : m.sotto?.[carta] ?? (k === 'settore' ? 'Le pagine del settore' : ''), ordine: ['Tutto in una card', 'La card principale', ...(m.ordine ?? [])] } } // un selettore per macro estensione (alpha.js)
+  if (pid === 'trainer') return { chiave: 'fit', nome: 'Mirion Fit', img: './mirion-fit.svg', sotto: 'Mirion Trainer', ordine: ORDINE_FIT }
+  if (pid === 'piatto') return { chiave: 'fit', nome: 'Mirion Fit', img: './mirion-fit.svg', sotto: SOTTO_FIT[CATEGORIA_FIT[carta]] ?? 'Il lavoro sul software', ordine: ORDINE_FIT }
   return { chiave: 'p.' + pid, nome: (TITOLI[id] ?? pid).split(' · ')[0], icona: 'briefcase' }
 }
 

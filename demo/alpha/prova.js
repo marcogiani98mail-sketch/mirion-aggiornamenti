@@ -2,9 +2,9 @@
 // Il server di Mirion Alpha (server/nucleo.mjs, lo stesso che andrà su Supabase) gira qui dentro il browser: niente Supabase, niente
 // chiave di Anthropic, l'IA è finta (risposte di esempio). I dati inventati di Studio Rossi (server/esempio.mjs) si salvano solo in
 // questo browser, sotto «alpha-prova:»; «Ricomincia» li rimette come all'inizio. Si accende quando config.json dice { "prova": true }.
-import { creaAlpha } from './server/nucleo.mjs?v=mx0v65lj'
-import { iaFinta } from './server/memoria.mjs?v=mx0v65lj'
-import { esempio } from './server/esempio.mjs?v=mx0v65lj'
+import { creaAlpha } from './server/nucleo.mjs?v=mx0wx9lz'
+import { iaFinta } from './server/memoria.mjs?v=mx0wx9lz'
+import { esempio } from './server/esempio.mjs?v=mx0wx9lz'
 
 // «Mirion Alpha · la vostra» (Marco, 28-11 sera: «la parte su di me la fai a parte»): la stessa app in demo/alpha-noi/, solo «La vostra»,
 // con le sue chiavi nel browser, così le anteprime (demo/alpha/) e i vostri dati veri non si toccano mai
@@ -19,6 +19,8 @@ export const spazioPieno = () => { const x = pieno; pieno = false; return x }
 // il «database»: una Map salvata nel browser a ogni scrittura (poche decine di chiavi)
 function kvSalvato () {
   const m = new Map(Object.entries(leggi('kv') ?? {}))
+  // le card di Mirion Beta sono tante pagine aperte insieme: quando una scrive, le altre rileggono (e l'app ridisegna)
+  addEventListener('storage', e => { if (e.key !== P + 'kv' || !e.newValue) return; try { m.clear(); for (const [k, v] of Object.entries(JSON.parse(e.newValue))) m.set(k, v); dispatchEvent(new Event('alpha-altrove')) } catch {} })
   const tieni = () => scrivi('kv', Object.fromEntries(m))
   return {
     leggi: async k => m.has(k) ? structuredClone(m.get(k)) : null,
@@ -32,6 +34,7 @@ const a64 = b => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += S
 const da64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
 function fileSalvati () {
   const m = new Map(Object.entries(leggi('file') ?? {}).map(([k, v]) => [k, { ...v, byte: da64(v.byte) }]))
+  addEventListener('storage', e => { if (e.key !== P + 'file' || !e.newValue) return; try { m.clear(); for (const [k, v] of Object.entries(JSON.parse(e.newValue))) m.set(k, { ...v, byte: da64(v.byte) }) } catch {} })
   const tieni = () => scrivi('file', Object.fromEntries([...m].map(([k, v]) => [k, { ...v, byte: a64(v.byte) }])))
   const sotto = p => [...m.keys()].filter(k => k.startsWith(p + '/'))
   return {

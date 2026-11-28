@@ -143,3 +143,15 @@ body[data-stanza="lavagne"] main { overflow: hidden; padding-bottom: 0; scrollba
 .allegato-grande { border: 0; padding: .6rem; border-radius: 14px; background: var(--carta, #150e18); max-width: 92vw; max-height: 92vh; }
 .allegato-grande::backdrop { background: rgb(0 0 0 / .7); }
 .allegato-grande img { display: block; max-width: 88vw; max-height: 80vh; border-radius: 10px; margin-bottom: .5rem; }
+/* Task a categorie (task.js, 28-11-2026): la fila in cima come le icone di Mirion Beta, poi una card per categoria */
+.categorie-task { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: .2rem 0 .9rem; }
+.categorie-task .cat-ordine { display: inline-flex; padding: 3px; border-radius: 12px; border: 1px solid var(--linea); background: var(--alto); margin-right: .4rem; }
+.categorie-task .cat-ordine button { display: inline-flex; align-items: center; gap: .35rem; border: 0; background: none; color: var(--tenue); font: 500 .8rem var(--corpo); padding: .35rem .7rem; border-radius: 9px; cursor: pointer; }
+.categorie-task .cat-ordine button[aria-pressed="true"] { background: var(--viola-tenue); color: var(--testo); }
+.cat-tasto { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--linea); background: var(--carta); color: var(--testo-2); font: 500 .82rem var(--corpo); padding: .38rem .75rem; border-radius: 12px; cursor: pointer; }
+.cat-tasto b { color: var(--testo); font-weight: 600; } .cat-tasto:hover { border-color: var(--linea-forte); }
+.cat-tasto[aria-pressed="true"] { border-color: var(--viola); background: var(--viola-tenue); color: var(--testo); }
+.categorie-task .ic, .cat-tasto .ic { width: 15px; height: 15px; }
+.fascia-categoria > header { display: flex; align-items: center; gap: .55rem; }
+.fascia-categoria .cat-icona { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--viola-tenue); color: var(--lilla); }
+.fascia-categoria .cat-icona .ic { width: 16px; height: 16px; }

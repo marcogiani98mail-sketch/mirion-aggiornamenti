@@ -406,3 +406,33 @@ code.indirizzo { padding: 9px 14px; border-radius: 14px; background: rgba(0,0,0,
 .zona-file small { color: var(--sub); }
 .zona-file.sopra-file { background: color-mix(in srgb, var(--t) 18%, transparent); border-color: var(--t); }
 .zona-file.spenta { opacity: .55; }
+
+/* Mirion Beta: una sezione per card, dentro Mirion */
+.app.in-carta { display: block; padding: 0; max-width: none; min-height: 100vh; }
+.in-carta > .pagina { min-height: 100vh; border-radius: 0; border: 0; box-shadow: none; padding: 18px 20px 24px; animation: none; }
+.torna-carta { position: sticky; top: 8px; z-index: 6; margin: 8px 0 0 12px; display: inline-flex; }
+.carta-attesa { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 40px 16px; color: var(--sub); }
+.carta-attesa .ic { width: 34px; height: 34px; color: var(--t); }
+.carta-attesa b { color: var(--ink); font-size: 17px; }
+
+/* dentro la scrivania di Mirion (?stile=mirion): colori, lettere e angoli di Mirion, fondo trasparente (la card è quella di Mirion) */
+html.stile-mirion { --ink: #f4f4fc; --sub: #b4b8d4; --tenue: #8f95b5; --vetro: rgba(255,255,255,.035); --vetro2: rgba(255,255,255,.07); --bordo: rgba(255,255,255,.09); --r: 14px; --r2: 10px; background: transparent; }
+html.stile-mirion body { background: transparent; font-family: Inter, "Segoe UI", system-ui, sans-serif; font-size: 14.5px; }
+html.stile-mirion h1, html.stile-mirion h2, html.stile-mirion h3 { font-family: "Space Grotesk", Inter, "Segoe UI", system-ui, sans-serif; font-weight: 600; }
+html.stile-mirion .luci { display: none; }
+html.stile-mirion .card, html.stile-mirion .pagina { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; animation: none; }
+html.stile-mirion .in-carta > .pagina { background: transparent; padding: 4px 6px 12px; }
+html.stile-mirion .torna-carta { background: #151829; }
+
+/* la card principale di una macro estensione (?carta=macro): numeri in cima, schede, la sezione sotto */
+.in-macro { display: block; padding: 0; max-width: none; min-height: 100vh; }
+.macro-cima { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 20px 10px; border-bottom: 1px solid var(--bordo); }
+.macro-nome { display: grid; gap: 2px; margin-right: 6px; } .macro-nome b { font-size: 20px; }
+.macro-schede { display: flex; gap: 6px; flex-wrap: wrap; }
+.macro-schede a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 12px; border: 1px solid var(--bordo); background: var(--vetro); color: var(--sub); text-decoration: none; font-weight: 600; font-size: 13.5px; }
+.macro-schede a[aria-current] { color: var(--ink); border-color: color-mix(in srgb, var(--t) 60%, transparent); background: color-mix(in srgb, var(--t) 16%, transparent); }
+.macro-numeri { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 20px 2px; }
+.macro-numero { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; white-space: nowrap; border-radius: 12px; border: 1px solid var(--bordo); background: var(--vetro); color: var(--sub); text-decoration: none; font-size: 13px; }
+.macro-numero b { color: var(--ink); font-size: 15px; } .macro-numero.attenzione { border-color: color-mix(in srgb, var(--no) 60%, transparent); } .macro-numero.attenzione b { color: var(--no); }
+.in-macro > .pagina { min-height: 0; border-radius: 0; border: 0; box-shadow: none; padding: 12px 20px 24px; animation: none; background: transparent; }
+.in-macro .torna-carta { position: static; margin-left: auto; }

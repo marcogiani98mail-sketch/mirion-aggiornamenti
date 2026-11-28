@@ -21,7 +21,7 @@ let intero = null // la casella aperta a schermo intero, finché non la chiudi
 // la griglia ha righe sottili (PASSO pixel) e ogni casella ne prende quante ne servono alla sua altezza, più lo SPAZIO fra le caselle.
 // Così due caselle basse si mettono una sotto l'altra accanto a una alta, invece di aspettare che finisca la riga.
 const PASSO = 4, SPAZIO = 16
-let osserva = null
+const osservaDa = box => { let g = box.parentElement?.closest('.griglia-riquadri'); while (g && !g._osserva) g = g.parentElement?.closest('.griglia-riquadri'); g?._osserva?.observe(box) }
 // Il contenuto in proporzione alla casella (Marco, 20-11: «le proporzioni… proporzionate alla grandezza della casella, come se fosse
 // un sito che si deve visualizzare indipendentemente dalla riduzione»): testo, tasti e spazi crescono e calano con la larghezza
 // con la radice quadrata, così il cambio è dolce (BASE pixel = grandezza normale), fra MINIMA e MASSIMA; sotto i 720 pixel il contenuto va anche in colonna (su-misura.css).
@@ -62,9 +62,12 @@ export function griglia (contenuti, ridisegna, opz = {}) {
   if (!g.childElementCount && opz.vuoto) g.append(opz.vuoto)
   else if (!g.childElementCount) g.append(el('div', { class: 'vuoto riquadri-vuoto' }, el('p', { testo: 'Questa scrivania è vuota: le card sono fra le icone qui sopra: un clic e tornano qui.' })))
   // ogni volta che una casella cambia altezza (contenuto, rimpicciolita, allargata) si ricontano le sue righe
-  osserva?.disconnect()
-  osserva = new ResizeObserver(voci => voci.forEach(v => adatta(v.target)))
-  for (const box of g.querySelectorAll(':scope > .riquadro, :scope > .sezione-riquadri, .sezione-riquadri > .griglia-riquadri > .riquadro')) osserva.observe(box)
+  // un osservatore per ogni griglia (prima era uno solo per tutte: quando un'altra stanza disegnava la sua griglia, la scrivania smetteva
+  // di misurarsi e al cambio scheda le card restavano con l'altezza vecchia, una sopra l'altra)
+  g._osserva?.disconnect()
+  const ro = new ResizeObserver(voci => voci.forEach(v => adatta(v.target)))
+  g._osserva = ro
+  for (const box of g.querySelectorAll(':scope > .riquadro, :scope > .sezione-riquadri, .sezione-riquadri > .griglia-riquadri > .riquadro')) ro.observe(box)
   // le caselle si lasciano nella colonna che vuoi (Marco, 25-11 sera: «il posizionamento delle card deve essere più libero… si devono
   // incastrare ma con più libertà»): dove la lasci resta la sua colonna, e le altre salgono a riempire i buchi (su-misura.css, dense)
   const sposta = { colonne: 12, fatto: (ids, posto) => { riordina(ids); if (posto) colonna(posto.id, posto.colonna); salva() }, unisci: (a, b) => { unisci(a, b); salva(); ridisegna() } }
@@ -123,7 +126,7 @@ function rifai (vecchio, id) {
   if (gruppo(id) && lista.length < 2) { lista.forEach(r => { r.gruppo = null }); const gs = G(), i = gs.findIndex(g => g.id === id); if (i >= 0) gs.splice(i, 1); id = lista[0]?.id }
   if (!id || !lista.length) { vecchio.remove(); return null }
   const nuovo = scatola(id, lista, F.contenuti, F.ridisegna)
-  vecchio.replaceWith(nuovo); osserva?.observe(nuovo)
+  vecchio.replaceWith(nuovo); osservaDa(nuovo)
   return nuovo
 }
 // una scheda tirata fuori: la cartella si ridisegna da sola e la scheda le compare accanto, già una card che si sposta
@@ -133,7 +136,7 @@ function fuoriQui (box, g, chi) {
   const r = riq(chi)
   if (!resta || !r || !F.contenuti) return F.ridisegna?.()
   const nuovo = scatola(chi, [r], F.contenuti, F.ridisegna)
-  resta.after(nuovo); osserva?.observe(nuovo)
+  resta.after(nuovo); osservaDa(nuovo)
   nuovo.classList.add('appena-uscita'); setTimeout(() => nuovo.classList.remove('appena-uscita'), 900)
 }
 
@@ -278,6 +281,8 @@ const SEGNI = { adesso: 'target', giorni: 'calendar-dots', cervello: 'notebook',
   // Mirion Trainer
   cifre: 'target', guarda: 'bell', squadra: 'sparkle', sedute: 'calendar-dots', invita: 'user-plus', fit: 'device-mobile', clienti: 'users-three', schede: 'paper-plane-right' }
 export const segno = id => SEGNI[id] ?? 'squares-four'
+// le card di Mirion Beta (alpha.js) mettono qui la loro icona e la loro parola
+export const segniAggiunti = (segni, parole) => { for (const [k, v] of Object.entries(segni)) SEGNI[k] ??= v; for (const [k, v] of Object.entries(parole)) PAROLA[k] ??= v } // senza cambiare quelle di Mirion
 
 // dove: la disposizione delle card (la scrivania, la Squadra, un'app come Mirion Fit: Marco, 25-11 sera: «fai la stessa cosa per
 // una dashboard principale di tutte le aree del programma, con card immettibili dalla dashboard»)
@@ -339,13 +344,15 @@ export function iconeCard (contenuti, ridisegna, { titoli = TITOLI, dove = scriv
   const aperta = gruppi.get(cartellaAperta)
   if (!aperta) return fila
   const perSotto = new Map()
+  // le sottocategorie nell'ordine che dà l'estensione (c.ordine), le altre dopo nell'ordine in cui arrivano
+  const posto = (c, k) => { const i = (c.ordine ?? []).indexOf(k); return i < 0 ? 99 : i }
   for (const x of aperta.carte) { if (!perSotto.has(x.sotto)) perSotto.set(x.sotto, []); perSotto.get(x.sotto).push(x.r) }
   return el('div', { class: 'cartelle-blocco' }, fila,
     el('section', { class: 'cartella-est-dentro', 'aria-label': aperta.nome },
       el('header', {}, el('span', { class: 'cartella-est-segno', 'aria-hidden': 'true' }, segnoCartella(aperta)), el('strong', { testo: aperta.nome }),
         el('small', { class: 'sopra', testo: 'un clic mette la card ' + qui + ', con la spunta la toglie' }),
         el('button', { type: 'button', class: 'quieto piccolo', 'aria-label': 'Chiudi la cartella', onclick: () => { cartellaAperta = null; ridisegna() } }, ic('x'))),
-      ...[...perSotto.entries()].map(([sotto, carte]) => el('div', { class: 'cartella-est-gruppo' },
+      ...[...perSotto.entries()].sort(([a], [b]) => posto(aperta, a) - posto(aperta, b)).map(([sotto, carte]) => el('div', { class: 'cartella-est-gruppo' },
         sotto ? el('small', { class: 'cartella-est-sotto', testo: sotto }) : null,
         el('div', { class: 'icone-card' }, ...carte.map(r => icona(r, r.nascosto ? '' : ' sulla')))))))
 }
