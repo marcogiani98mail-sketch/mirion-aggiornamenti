@@ -376,3 +376,13 @@ code.indirizzo { padding: 9px 14px; border-radius: 14px; background: rgba(0,0,0,
   .barra a.chi > div, .barra a.chi > .ic { display: none; }
   .barra a.chi .logo { display: grid !important; width: 30px; height: 30px; border-radius: 10px; }
 }
+
+/* Spiegazioni: piccola «i» su ogni bottone (solo prova) */
+.con-info { position: relative; }
+.info-i { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font: italic 800 11px/1 Nunito, system-ui, sans-serif; background: var(--t); color: var(--fondo); cursor: help; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.3); pointer-events: auto; }
+.info-i:hover { transform: scale(1.12); }
+.info-pop { position: fixed; z-index: 100; max-width: 300px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--fondo) 85%, var(--t) 15%); border: 1px solid var(--bordo); box-shadow: 0 20px 50px rgba(0,0,0,.45); backdrop-filter: blur(14px); animation: scende .2s both; color: var(--ink); font-size: 14px; }
+.info-pop b { display: block; font-size: 15px; }
+.info-pop p { margin: 6px 0 0; color: var(--sub); line-height: 1.4; }
+.info-pop .collegato { display: flex; gap: 6px; color: var(--ink); }
+.chip-info[aria-pressed="true"] { background: var(--t); color: var(--fondo); }

@@ -214,7 +214,6 @@ function disegna () {
       // il profilo in cima alla barra apre le impostazioni (Marco, 28-11: «mettile se uno clicca il profilo»)
       el('a', { class: 'chi', href: '#impostazioni', 'aria-current': p === 'impostazioni' ? 'page' : null, 'aria-label': 'Il tuo profilo e le impostazioni', title: 'Il tuo profilo e le impostazioni' }, LOGO(), el('div', {}, el('b', { testo: chi }), el('small', { testo: sotto })), ic('gear-six')),
       pagineMie().map(x => el('a', { href: '#' + x.id, 'aria-current': x.id === p ? 'page' : null }, ic(x.icona), el('span', { testo: x.id === 'oggi' && ruolo() === 'collaboratore' ? 'La mia giornata' : x.nome }))),
-      tendina(el('button', { class: 'voce-barra', type: 'button', 'aria-label': 'Personalizza i colori' }, ic('palette'), el('span', { testo: 'Colori' })), () => [pannelloColori()], { fisso: true }),
       ),
     nuova), ...[schedaAperta()].filter(Boolean))
 }
@@ -225,6 +224,7 @@ function bannerProva () {
   return el('div', { class: 'striscia-prova', role: 'region', 'aria-label': 'Prova' },
     el('span', { class: 'etichetta att', testo: 'Prova' }), el('span', { class: 'piccolo', testo: PROVA.statoIA?.() === 'vera' ? 'Dati inventati, IA vera (Claude Haiku).' : 'Dati inventati, IA simulata.' }),
     PROVA.attivita ? el('div', { class: 'chips' }, [['rossi', 'Studio Rossi', 'martello'], ['glicine', 'B&B Il Glicine', 'letto'], ['voi', 'La vostra, da zero', 'plus']].map(([k, t, i]) => el('button', { class: 'chip chip-attivita', type: 'button', 'aria-pressed': String(PROVA.attivita() === k), onclick: () => { if (PROVA.attivita() !== k) PROVA.entraIn(k) } }, ic(i), ' ', t))) : null,
+    el('button', { class: 'chip chip-info', type: 'button', 'aria-pressed': String(infoAccese()), 'aria-label': 'Spiegazioni', onclick: () => { tieni('info', !infoAccese()); if (!infoAccese()) document.querySelectorAll('.info-i').forEach(x => x.remove()); disegna() } }, ic('book-open-text'), ' Spiegazioni'),
     el('button', { class: 'chip chip-installa', type: 'button', 'aria-pressed': String(pagina() === 'installazione'), onclick: () => { if (r !== 'titolare') PROVA.entraCome('titolare', 'installazione'); else location.hash = 'installazione' } }, ic('sparkle'), ' Installazione'),
     !PROVA.attivita || PROVA.attivita() === 'rossi' ? el('div', { class: 'chips' }, chip('titolare', 'Titolare'), chip('responsabile', 'Responsabile'), chip('collaboratore', 'Collaboratore')) : null,
     location.pathname.includes('/demo/') && window.top === window ? el('a', { class: 'quieto', href: '../', 'aria-label': 'Torna alle app della demo' }, ic('squares-four'), 'Le app') : null,
@@ -1939,6 +1939,161 @@ function pAnalisi () {
       s.occupazione != null ? reparto('letto', 'Camere', [`Occupazione dei prossimi 30 giorni: ${s.occupazione}%`, `${(DATI.raccolte?.arrivi ?? []).length} prenotazioni in Mirion`]) : null)),
     sez('Il listino che viene dai tuoi dati', cartaListinoAuto() ?? vuoto('Servono preventivi con le voci (o entrate con le notti): appena ci sono, il listino si fa da solo.'))]
 }
+
+// ── le «i» su ogni bottone (Marco, 28-11 sera: «delle piccole info cliccabili ad ogni bottone così vediamo cosa serve e come è
+// collegato il tutto»). Solo nella prova, si spengono dalla striscia. Ogni voce: [a cosa serve, a cosa è collegato].
+const INFO_PAGINE = {
+  oggi: ['La giornata: task in scadenza, appuntamenti di oggi, conti del mese, note recenti e le card che Mirion propone.', 'Legge Task, Calendario, Conti e Note; in cima le proposte di Automatico e Incasella.'],
+  task: ['Le cose da fare, con scadenza e persona. Si aprono e hanno lo storico.', 'Le assegni alla Squadra; compaiono in Oggi e nel Calendario il giorno della scadenza.'],
+  calendario: ['La settimana con appuntamenti e task in scadenza; ogni giorno scorre se è pieno.', 'Prende anche i calendari collegati (Google, iCal) e i check-in degli Arrivi.'],
+  clienti: ['La rubrica dei clienti con mail, telefono e quanto hanno pagato.', 'Collegati a Preventivi, Conti (entrate) e alle pagine del settore.'],
+  preventivi: ['I preventivi: l\'IA scrive la bozza dal listino, tu la controlli e la mandi.', 'Usa il Listino (anche quello dai dati) e il Cervello; accettato → Conti, lavoro e task.'],
+  conti: ['Entrate, uscite, da incassare e soglia del forfettario. Si aggiorna con l\'estratto conto.', 'Collegati a Clienti e Preventivi; la banca segna le fatture pagate; i solleciti partono da qui.'],
+  analisi: ['I numeri di tutti i reparti e i consigli dell\'IA su cosa migliorare.', 'Legge Preventivi, Conti, Clienti, Calendario e Task; ogni consiglio diventa una task.'],
+  note: ['Appunti, condivisi con la squadra o con una persona, con file e foto.', 'Gli allegati stanno in File (cartella Note); Incasella può creare note.'],
+  file: ['I documenti dell\'attività, nello spazio di Mirion o in una cartella del PC.', 'I file dei preventivi stanno in Preventivi/; l\'IA propone come riordinarli.'],
+  squadra: ['Le persone della squadra con il loro ruolo e cosa stanno facendo.', 'Decide chi vede cosa (filtro sul server) e a chi si assegnano task e appuntamenti.'],
+  automatico: ['Le regole «se succede questo, Mirion propone quello». Approvi sempre tu.', 'Guarda Preventivi, Conti, banca e Calendario; le proposte compaiono in Oggi.'],
+  cervello: ['Il Cervello dell\'attività: settore, listino, tono, regole, da dove arrivano i dati.', 'Lo leggono tutte le card IA e decide le pagine del settore e dove va ogni cosa.'],
+  installazione: ['L\'installazione da fare col cliente: passi, libreria di file e resoconto.', 'Analizza il Cervello e importa i file nelle caselle giuste (Clienti, Conti, Calendario…).'],
+  impostazioni: ['Il tuo profilo: colori, uso dell\'IA, installazione come app, uscire.', 'Vale per il tuo accesso; i colori del titolare valgono per tutta l\'attività.']
+}
+const INFO = {
+  'studio rossi': ['Entra nell\'attività di prova Studio Rossi (artigiani, con la squadra).', 'Ha dati suoi; non tocca il B&B né «La vostra».'],
+  'b&b il glicine': ['Entra nel B&B di prova: un settore diverso, con Arrivi e Alloggi.', 'Mostra come Mirion si veste per settore dal Cervello.'],
+  'la vostra, da zero': ['Un\'attività vuota per provare l\'installazione su di voi.', 'Parte dall\'installazione guidata.'],
+  'installazione': ['Apre la casella dell\'installazione: passi, libreria e resoconto.', 'Analizza il Cervello e mette i file nelle caselle.'],
+  'titolare': ['Guarda Mirion come il titolare: vede tutto.', 'Il filtro lo fa il server, come con i clienti veri.'],
+  'responsabile': ['Guarda Mirion come un responsabile: tutto tranne i Conti.', 'Stesso filtro del server vero.'],
+  'collaboratore': ['Guarda Mirion come un collaboratore: la sua giornata, le sue task, i contatti.', 'Stesso filtro del server vero.'],
+  'ricomincia': ['Rimette tutta la prova come all\'inizio.', 'Cancella solo i dati della prova in questo browser.'],
+  'le app': ['Torna alle app della demo.', ''],
+  'spiegazioni': ['Accende o spegne queste «i».', 'Solo nella prova.'],
+  'il tuo profilo e le impostazioni': INFO_PAGINE.impostazioni,
+  'analizza e importa': ['Legge il Cervello e i file del cliente e mette ogni cosa al suo posto.', 'Clienti, Calendario, Conti, Preventivi, pagine del settore, Listino. Niente doppioni.'],
+  'fai l\'installazione': ['Apre l\'installazione guidata.', 'Serve per creare il Cervello.'],
+  'rifai l\'installazione da zero': ['Svuota «La vostra» e riparte dalle domande.', 'Alla fine importa la libreria di file.'],
+  'compila come il cliente': ['Riempie le risposte come le darebbe il cliente della simulazione.', 'Solo per fare prima nella prova.'],
+  'avanti': ['Passa alla domanda dopo.', 'Le risposte formano il Cervello.'],
+  'indietro': ['Torna alla domanda prima.', ''],
+  'prepara mirion': ['Salva il Cervello e prepara pagine e caselle del settore.', 'Poi Mirion legge i file del cliente (nella prova).'],
+  'un altro': ['Aggiunge un\'altra voce al listino.', 'Va nel Cervello e nei preventivi dell\'IA.'],
+  'analizza la mia attività': ['L\'IA legge i numeri e dà consigli pratici.', 'Card IA «analisi» (Claude Haiku); usa solo numeri, non i dati dei clienti.'],
+  'rifai l\'analisi': ['Rifà i consigli con i numeri di adesso.', 'Card IA «analisi».'],
+  'usa questo listino': ['Mette il listino calcolato dai tuoi dati come listino di Mirion.', 'Lo usano i preventivi dell\'IA e il Cervello.'],
+  'usalo': ['Usa il listino calcolato dai tuoi preventivi.', 'Preventivi dell\'IA e Cervello.'],
+  'incasella': ['L\'IA legge quello che incolli (mail, chat, appunti) e propone dove va ogni cosa.', 'Task, Calendario, Clienti, Conti, Note e pagine del settore; approvi tu.'],
+  'scrivi la bozza': ['L\'IA scrive le voci del preventivo dalla richiesta.', 'Usa listino e Cervello; card IA «preventivo».'],
+  'preventivo da zero': ['Un preventivo vuoto da scrivere a mano.', 'Va nella lista dei preventivi.'],
+  'collega i file con l\'ia': ['L\'IA riconosce i file sparsi e li attacca al preventivo giusto.', 'Sposta i file in Preventivi/<numero>; card IA «collega-file».'],
+  'metti nei conti': ['Mette il preventivo accettato nei Conti, da incassare.', 'Conti; poi la banca lo segna incassato.'],
+  'aggiungi voce': ['Una riga in più nel preventivo.', ''],
+  'allega file o foto': ['Attacca un file o una foto.', 'Va in File, nella cartella di questa cosa.'],
+  'modifica': ['Cambia i campi.', ''],
+  'rispondi a un messaggio': ['Incolli un messaggio di un cliente e l\'IA scrive due risposte.', 'Card IA «rispondi»; usa il tono del Cervello.'],
+  'scrivi 2 risposte': ['L\'IA scrive due risposte al messaggio.', 'Card IA «rispondi».'],
+  'sollecita chi non ha pagato': ['L\'IA scrive i messaggi per chi deve ancora pagare.', 'Legge le entrate da incassare nei Conti; card IA «sollecita».'],
+  'riassumi il mese': ['L\'IA riassume il mese in 5 righe.', 'Legge i Conti del mese; card IA «riassumi-mese».'],
+  'carica l\'estratto conto': ['Carichi il CSV della banca: entrano solo i movimenti nuovi.', 'Conti: segna incassate le fatture pagate (regola in Automatico).'],
+  'aggiorna': ['Carica un estratto conto più recente.', 'Conti.'],
+  'esempio': ['Prova con dati di esempio.', 'Solo nella prova.'],
+  'incassata': ['Segna l\'entrata come incassata.', 'Conti e Analisi.'],
+  'da incassare': ['Rimette l\'entrata da incassare.', 'Conti, solleciti.'],
+  'aggiungi': ['Aggiunge alla lista.', ''],
+  'aggiungi uscita': ['Registra una spesa.', 'Conti; le spese ripetute diventano «spese fisse» in Analisi.'],
+  'nuova nota': ['Scrivi una nota nuova.', 'Note; la condividi con chi vuoi.'],
+  'salva nelle note': ['Salva questo testo come nota.', 'Note.'],
+  'nuova cartella': ['Crea una cartella.', 'File.'],
+  'carica': ['Carica file dal computer.', 'File, nello spazio di Mirion.'],
+  'riordina con l\'ia': ['L\'IA propone come riordinare i file in cartelle.', 'File; card IA «riordina-file».'],
+  'invita una persona': ['Crea l\'invito per una persona della squadra con il suo ruolo.', 'Squadra; il ruolo decide cosa vede.'],
+  'crea e copia l\'invito': ['Crea il codice d\'invito e copia il messaggio da mandare.', 'Squadra.'],
+  'regole': ['Apre le regole di Automatico.', 'Automatico.'],
+  'non ora': ['Scarta questa proposta.', 'Automatico la ricorda come scartata.'],
+  'fatto': ['Approva e fa quello che propone.', 'Va nel registro «Cosa ha fatto Mirion».'],
+  'simula una mail': ['Fa arrivare una mail di prova nella casella unica.', 'Incasella e Automatico.'],
+  'simula un whatsapp': ['Fa arrivare un WhatsApp di prova.', 'Incasella e Automatico.'],
+  'collega (simulato)': ['Collega un calendario o un portale (simulato nella prova).', 'Calendario e Arrivi.'],
+  'carica csv': ['Importa un foglio Excel salvato in CSV.', 'Clienti o pagine del settore, in base alle colonne.'],
+  'esci': ['Esci da Mirion su questo dispositivo.', 'Per rientrare servono mail e codice.'],
+  'elimina': ['Elimina questa cosa (chiede conferma).', ''],
+  'copia il testo': ['Copia il testo per incollarlo in una mail o in WhatsApp.', ''],
+  'copia': ['Copia il testo.', ''],
+  'chiudi': ['Chiude la scheda.', ''],
+  'butta': ['Butta la proposta dell\'IA.', ''],
+  'scarica': ['Scarica il file sul computer.', ''],
+  'vedi': ['Apre il dettaglio.', ''],
+  'task': ['Trasforma il consiglio in una task.', 'Task, entro una settimana.'],
+  'settimana prima': ['Torna alla settimana prima.', 'Calendario.'],
+  'settimana dopo': ['Vai alla settimana dopo.', 'Calendario.'],
+  'oggi': ['Torna alla settimana di oggi.', 'Calendario.'],
+  'fatta': ['Segna la task fatta.', 'Va nello storico e nel profilo di chi l\'ha fatta.'],
+  'automatico': ['Accende o spegne questa regola.', 'Automatico: le proposte arrivano in Oggi.'],
+  'rinomina o sposta': ['Cambia nome al file o lo sposta in un\'altra cartella.', 'File: se è collegato a un preventivo o a un cliente, il collegamento resta.'],
+  'il mio spazio': ['Torna alla cartella principale dei tuoi file.', 'File: lo spazio è solo tuo, separato da quello degli altri clienti Mirion.'],
+  'gestisci': ['Apre la scheda della persona: ruolo, cosa vede, pausa o rimozione.', 'Squadra: cambia cosa vede in tutte le pagine.'],
+  'per quale cliente': ['Sceglie il cliente del preventivo.', 'Clienti: il preventivo finisce nella sua scheda.'],
+  'listino': ['Sceglie una voce dal listino prezzi.', 'Listino automatico: i prezzi vengono dai tuoi preventivi e dalle fatture.'],
+  'accettato': ['Stato del preventivo. Toccalo per cambiarlo.', 'Conti: un preventivo accettato conta come lavoro in arrivo.'],
+  'cliente': ['Filtra per cliente.', 'Clienti.']
+}
+const normInfo = s => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').replace(/[«»"]/g, '').trim()
+function spiega (b) {
+  const pag = b.closest('.barra') && b.getAttribute('href')?.match(/^#([\w-]+)/)?.[1]
+  if (pag) { const p = pag.startsWith('r-') ? modulo(pag.slice(2)) : null; return INFO_PAGINE[pag] ?? (p ? [`La pagina «${p.nome}» del tuo settore, creata dal Cervello.`, 'Si riempie da Incasella, dai fogli importati e dai collegamenti.'] : null) }
+  if (b.classList.contains('chi')) return INFO_PAGINE.impostazioni
+  const vaA = b.tagName === 'A' && !b.closest('.barra') && b.getAttribute('href')?.match(/^#([\w-]+)/)?.[1]
+  if (vaA) { const pg = INFO_PAGINE[vaA]; const nome = PAGINE.find?.(x => x.id === vaA)?.nome ?? vaA; return [`Ti porta alla pagina «${nome}» per completare questa cosa.`, pg ? pg[0] : 'Pagina di Mirion.'] }
+  const testo = normInfo(b.getAttribute('aria-label') || [...b.childNodes].filter(n => !(n.classList?.contains('info-i'))).map(n => n.textContent).join(''))
+  if (INFO[testo]) return INFO[testo]
+  const k = Object.keys(INFO).find(x => x.length > 4 && testo.startsWith(x)); if (k) return INFO[k]
+  if (/^(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre) \d{4}$/.test(testo)) return ['Sceglie il mese da guardare.', 'Conti: entrate, uscite e tasse di quel mese.']
+  if (b.classList.contains('interruttore')) return ['Accende o spegne questa regola.', 'Automatico: quando è accesa, Mirion propone e tu approvi.']
+  if (b.classList.contains('chip')) return [`Scelta: ${testo}.`, 'Filtra o cambia quello che vedi in questa pagina.']
+  if (b.classList.contains('spunta')) return INFO.fatta
+  if (b.classList.contains('sez-cervello-cima')) {
+    const t = normInfo(b.querySelector('b')?.textContent)
+    const C = {
+      'servizi e listino': ['Cosa vendi e a quanto: la base dei preventivi.', 'Preventivi, listino automatico, card IA dei preventivi e Analisi.'],
+      'i tuoi dati: da dove arrivano': ['Da dove arrivano richieste e informazioni (mail, WhatsApp, Excel, quaderno) e come portarle dentro.', 'Incasella, collegamenti e Installazione.'],
+      'note per l\'ia': ['Tutto quello che l\'IA deve sapere e non sta nelle altre caselle.', 'Lo leggono tutte le card IA.']
+    }
+    return C[t] ?? [`Apre «${t}» del Cervello per leggerlo o cambiarlo.`, 'Il Cervello: lo leggono tutte le card IA e decide come lavora Mirion.']
+  }
+  if (b.classList.contains('tema')) return ['Mette questi colori a tutta Mirion.', 'Solo su questo dispositivo: non cambia niente per la squadra.']
+  if (b.closest('.pannello-colori') && b.classList.contains('chip')) return ['Quanto si muovono le luci di sfondo.', 'Solo l\'aspetto: non cambia i dati.']
+  if (b.classList.contains('ev')) return b.classList.contains('task') ? ['Una task con scadenza in questo giorno: toccala per aprirla o spuntarla.', 'Task: è la stessa task, vista nel calendario.'] : ['Un appuntamento: toccalo per vederlo o cambiarlo.', 'Calendario, Google Calendar se collegato, e il cliente a cui si riferisce.']
+  if (b.closest('.note-lista')) return ['Apre questa nota per leggerla o modificarla.', 'Note: si può condividere con la squadra e collegare a un cliente.']
+  if (b.closest('.auto-voce')) return [`Fa subito quello che propone Automatico: «${testo}».`, 'Automatico: lo trovi poi nel registro «Cosa ha fatto Mirion».']
+  if (b.closest('.tendina-su') || b.closest('.tendina')) return [`Apre la tendina per scegliere: «${testo}».`, 'Cambia questa voce: il resto della pagina si aggiorna da solo.']
+  if (b.classList.contains('etichetta')) return [`Stato: «${testo}». Toccalo per cambiarlo.`, 'Preventivi e Conti: cambia cosa conta come incassato o in attesa.']
+  if (testo) return [`«${testo}»: fa l'azione scritta sul bottone.`, 'Spiegazione da completare: dimmi se serve o va cambiata.']
+  return null
+}
+const infoAccese = () => Boolean(PROVA) && leggi('info', true) !== false
+function mostraInfo (dove, [cosa, collegato], titolo) {
+  document.querySelector('.info-pop')?.remove()
+  const r = dove.getBoundingClientRect()
+  const pop = el('div', { class: 'info-pop', role: 'dialog' }, el('b', { testo: titolo }), el('p', { testo: cosa }), collegato ? el('p', { class: 'collegato' }, ic('arrow-right'), el('span', { testo: collegato })) : null)
+  document.body.append(pop)
+  const w = pop.offsetWidth, h = pop.offsetHeight
+  pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'
+  pop.style.top = (r.bottom + h + 12 > innerHeight ? r.top - h - 8 : r.bottom + 8) + 'px'
+  setTimeout(() => addEventListener('pointerdown', function via (e) { if (!pop.contains(e.target)) { pop.remove(); removeEventListener('pointerdown', via, true) } }, true))
+}
+function aggiungiInfo () {
+  if (!infoAccese()) return
+  for (const b of document.querySelectorAll('#radice button, #radice .barra a, #radice a.quieto, #radice a[href^="#"]:not(.barra a), .tendina button, .scheda-velo button')) {
+    if (b.querySelector(':scope > .info-i') || b.classList.contains('info-i') || b.classList.contains('tinta')) continue
+    const t = spiega(b); if (!t) continue
+    const titolo = normInfo(b.getAttribute('aria-label') || b.textContent) || 'Bottone'
+    const i = el('span', { class: 'info-i', role: 'button', tabindex: 0, 'aria-label': 'Cosa fa: ' + titolo, onclick: e => { e.stopPropagation(); e.preventDefault(); mostraInfo(i, t, titolo.charAt(0).toUpperCase() + titolo.slice(1)) }, onkeydown: e => { if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); i.click() } } }, 'i')
+    const dove = b.tagName === 'A' && !b.closest('.barra') ? (b.querySelector(':scope > .bot') ?? b) : b
+    if (dove.querySelector(':scope > .info-i')) continue
+    dove.classList.add('con-info'); dove.append(i)
+  }
+}
+new MutationObserver(() => { if (infoAccese()) requestAnimationFrame(aggiungiInfo) }).observe(document.body, { childList: true, subtree: true })
 
 // Impostazioni: nome, colori, uscire
 function pImpostazioni () {
