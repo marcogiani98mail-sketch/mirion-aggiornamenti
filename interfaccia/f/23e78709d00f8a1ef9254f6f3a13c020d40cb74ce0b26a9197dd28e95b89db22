@@ -1,0 +1,51 @@
+// Le card di un'estensione del catalogo (catalogo-estensioni.js): la principale come «Adesso» e le singole. Finché l'API non è
+// collegata mostrano cosa faranno, i numeri con «—» e il collegamento da scegliere; il lavoro vero arriva quando la colleghi (Marco,
+// 28-11-2026: «l'obiettivo è usare Mirion, connubio di IA con API, per la dashboard ultimate»). Mirion Bank ha le sue (bank.js).
+import { el } from './base.js'
+import { ic } from './icone.js'
+import { CATALOGO } from './catalogo-estensioni.js'
+import { apiScelta, scegliApi } from './estensioni.js'
+
+// il collegamento: quale servizio, quanto costa, e lo stato (la chiave vera non passa mai da qui: andrà nel server di Mirion)
+export function collegamento (ext, rifai, intera = false) {
+  const e = CATALOGO[ext], scelta = apiScelta(ext), s = e.api.find(([k]) => k === scelta)
+  return el('div', { class: 'est-api' + (intera ? ' intera' : '') },
+    el('span', { class: 'est-api-segno' }, ic('lock')),
+    el('div', {}, el('b', { testo: s ? `${e.nome}: ${s[1]}` : `${e.nome}: da collegare` }),
+      el('small', { class: 'sopra', testo: s ? `Scelto ${s[1]} (${s[2]}). Si accende quando la sua API è nel server di Mirion: la paghi e la colleghi tu, la chiave non passa da qui.` : `Scegli con cosa collegare ${e.cosa}. Fino ad allora le card mostrano cosa faranno.` })),
+    intera || !s ? el('div', { class: 'est-api-scelte', role: 'group', 'aria-label': 'Con cosa collegare ' + e.cosa }, ...e.api.map(([k, n, costo]) =>
+      el('button', { type: 'button', class: 'secondario piccolo', 'aria-pressed': String(k === scelta), title: costo, onclick: () => { scegliApi(ext, k); rifai() } }, n, el('small', { testo: ' · ' + costo })))) : null)
+}
+
+function principale (ext, rifai) {
+  const e = CATALOGO[ext]
+  return el('section', { class: 'banner banner-estensione', 'aria-label': e.nome },
+    el('nav', { class: 'il-punto', 'aria-label': 'I numeri di ' + e.nome }, ...e.numeri.map(n => el('span', { class: 'punto-voce spento', title: 'Arriva quando colleghi ' + e.cosa }, ic(e.icona), el('b', { testo: '—' }), el('span', { testo: n })))),
+    el('div', { class: 'banner-saluto' },
+      el('p', { class: 'sopra', testo: new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) }),
+      el('h1', { testo: e.nome }),
+      el('p', { class: 'sopra', testo: `${Object.keys(e.carte).length} card per ${e.cosa}` })),
+    el('div', { class: 'banner-adesso' }, el('h2', { testo: 'Adesso' }),
+      el('p', { class: 'grande', testo: apiScelta(ext) ? 'In attesa del collegamento.' : 'Da collegare.' }),
+      el('p', { class: 'sopra', testo: e.adesso }),
+      el('p', { class: 'sopra est-con-ia' }, ic('sparkle'), ' Con Mirion IA: ogni cosa che arriva da qui ha la risposta o il passo dopo già pronto, e tu approvi.')),
+    collegamento(ext, rifai))
+}
+
+function singola (ext, quale) {
+  const c = CATALOGO[ext].carte[quale]
+  return el('div', { class: 'est-carta' },
+    el('div', { class: 'est-carta-cima' }, el('span', { class: 'est-api-segno' }, ic(c[1])), el('b', { testo: c[0] })),
+    el('p', { class: 'sopra', testo: c[4] }),
+    el('p', { class: 'vuoto', testo: `Si riempie quando colleghi ${CATALOGO[ext].cosa}: nella card principale di ${CATALOGO[ext].nome}.` }))
+}
+
+export function cartaEstensione (ext, quale) {
+  const box = el('div', { class: 'est-box' })
+  const rifai = () => box.replaceChildren(disegna())
+  const disegna = () => !CATALOGO[ext] ? el('p', { class: 'vuoto', testo: 'Questa estensione non c\'è più: togli la card con la ✕.' })
+    : quale === 'principale' ? principale(ext, rifai) : quale === 'api' ? collegamento(ext, rifai, true)
+      : CATALOGO[ext].carte[quale] ? singola(ext, quale) : el('p', { class: 'vuoto', testo: 'Questa card non c\'è più: toglila con la ✕.' })
+  rifai()
+  return box
+}
