@@ -1,6 +1,6 @@
 {
   "name": "Mirion Trainer",
-  "short_name": "Trainer",
+  "short_name": "Mirion Trainer",
   "description": "I tuoi clienti di Mirion Fit dal telefono.",
   "lang": "it",
   "start_url": "./trainer.html#oggi",
