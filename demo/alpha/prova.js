@@ -59,6 +59,11 @@ const iaLenta = async r => { if (!svelta) await new Promise(x => setTimeout(x, 7
 
 export async function prepara () {
   alpha = creaAlpha({ kv: kvSalvato(), file: fileSalvati(), ia: iaLenta })
+  const c = leggi('chi')
+  if (c && (!c.glicine || !c.voi)) { // prova aperta con una versione vecchia (senza B&B e «la vostra»): si rifà da capo, se no quelle attività restano bloccate
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith(P) || k.startsWith('alpha:')) localStorage.removeItem(k) } catch {}
+    alpha = creaAlpha({ kv: kvSalvato(), file: fileSalvati(), ia: iaLenta })
+  }
   if (!leggi('chi')) { // la prima volta: Studio Rossi con la sua squadra, entrati come titolare
     svelta = true
     const e = await esempio(async (m, p, o) => (await chiamaGrezzo(m, p, o)).corpo)
@@ -84,7 +89,8 @@ export function entraCome (ruolo) {
 // le attività della prova: Studio Rossi (con la squadra), B&B Il Glicine (altro settore), la vostra da zero (Marco, 28-11: «testiamo su di noi»; parte dall'installazione guidata)
 export const attivita = () => leggi('dove') ?? 'rossi'
 export function entraIn (dove) {
-  const chi = leggi('chi'); const t = { rossi: chi?.titolare, glicine: chi?.glicine, voi: chi?.voi }[dove]; if (!t) return
+  const chi = leggi('chi'); const t = { rossi: chi?.titolare, glicine: chi?.glicine, voi: chi?.voi }[dove]
+  if (!t) { ricomincia(); return } // mancano i dati di quell'attività: si rifà la prova da capo
   scrivi('dove', dove)
   try { localStorage.setItem('alpha:token', JSON.stringify(t)); localStorage.removeItem('alpha:copia'); localStorage.removeItem('alpha:colori') } catch {}
   location.hash = 'oggi'; location.reload()
