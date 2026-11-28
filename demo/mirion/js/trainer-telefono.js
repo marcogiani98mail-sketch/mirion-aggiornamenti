@@ -534,7 +534,21 @@ async function mostra ({ resta = false } = {}) {
     else if (nome === 'personalizza') vistaPersonalizza(v)
     else await vistaOggi(v)
     if (!resta) scrollTo(0, 0)
-  } catch (e) { metti(v, el('p', { class: 't-vuoto', testo: e.message || (online ? 'Mirion Fit online non risponde: riprova fra poco.' : 'Il computer non risponde: Mirion è acceso?') })) }
+  } catch (e) { metti(v, el('p', { class: 't-vuoto', testo: e.message || (online ? 'Mirion Fit online non risponde: riprova fra poco.' : 'Il computer non risponde: Mirion è acceso?') }), e?.accesso && online ? incollaAccesso() : null) }
+}
+// (28-11-2026, Claudio di nuovo senza accesso col link nuovo di La palestra): su iPhone l'icona della Home non vede quello che
+// Safari ha aperto, quindi il link nuovo apriva Safari e l'icona restava senza chiave. Qui, dentro l'app, si incolla il link
+// ricevuto: la chiave (?o=) e il codice (&a=) entrano nell'indirizzo di questa app e da lì sul telefono (trainer-online.js).
+function incollaAccesso () {
+  const campo = el('input', { type: 'url', placeholder: 'Incolla qui il link ricevuto', 'aria-label': 'Il link di Mirion Trainer', autocomplete: 'off', autocapitalize: 'off' })
+  return [el('p', { class: 't-nota', testo: 'Hai già il link? Copialo e incollalo qui: l’app lo tiene anche dall’icona.' }), el('form', { class: 't-scrivi', onsubmit: e => {
+    e.preventDefault()
+    let u = null; try { u = new URL(campo.value.trim().match(/https:\/\/\S+/)?.[0] ?? '') } catch { }
+    const o = u?.searchParams.get('o'), a = u?.searchParams.get('a')
+    if (!/^[A-Za-z0-9_-]{43}$/.test(o || '')) return dimmi('Questo non è il link di Mirion Trainer: copia tutto il link che ti hanno mandato.')
+    const qui = new URL(location.href); qui.searchParams.set('o', o); if (a) qui.searchParams.set('a', a); qui.hash = '#oggi'
+    location.replace(qui.href)
+  } }, campo, el('button', { type: 'submit', class: 't-primario' }, 'Entra'))]
 }
 addEventListener('hashchange', () => mostra())
 // il tasto ‹ in alto, come in Mirion Fit (cornice.js): dal cliente all'elenco, da Personalizza a Oggi; in cima a una sezione non c'è

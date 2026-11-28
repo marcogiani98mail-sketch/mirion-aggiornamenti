@@ -16,6 +16,7 @@ const SOLO_TRAINER = ['clienti', 'impostazioni'] // le stanze della Mirion di un
 const STANZE = {
   scrivania: () => import('./scrivania.js'), telefoni: () => import('./telefoni.js'), // «Le app sul telefono», sotto la Scrivania (26-11 notte)
   prove: () => import('./prove.js'), // «Le prove»: Fit e Trainer con dati inventati, sotto Telefoni (28-11)
+  alpha: () => import('./alpha.js'), // «Alpha»: i clienti di Mirion Alpha, accessi e uso dell'IA, sotto Prove (28-11)
   scadute: () => import('./task.js'), lavoro: () => import('./lavoro.js'),
   flussi: () => import('./flussi.js'), // i flussi di Claude Code (flussi.js, 27-11)
   lavagne: () => import('./lavagne.js'), cerca: () => import('./cerca.js'), notizie: () => import('./notizie.js'), // le notizie (notizie.js, 23-11)

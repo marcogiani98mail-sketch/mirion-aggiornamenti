@@ -1,0 +1,86 @@
+// Mirion Alpha «in prova» (Marco, 28-11-2026: «vediamo il funzionamento senza l'API, poi capiamo come modellarla»).
+// Il server di Mirion Alpha (server/nucleo.mjs, lo stesso che andrà su Supabase) gira qui dentro il browser: niente Supabase, niente
+// chiave di Anthropic, l'IA è finta (risposte di esempio). I dati inventati di Studio Rossi (server/esempio.mjs) si salvano solo in
+// questo browser, sotto «alpha-prova:»; «Ricomincia» li rimette come all'inizio. Si accende quando config.json dice { "prova": true }.
+import { creaAlpha } from './server/nucleo.mjs'
+import { iaFinta } from './server/memoria.mjs'
+import { esempio } from './server/esempio.mjs'
+
+const P = 'alpha-prova:'
+const leggi = k => { try { return JSON.parse(localStorage.getItem(P + k)) } catch { return null } }
+const scrivi = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)) } catch {} }
+
+// il «database»: una Map salvata nel browser a ogni scrittura (poche decine di chiavi)
+function kvSalvato () {
+  const m = new Map(Object.entries(leggi('kv') ?? {}))
+  const tieni = () => scrivi('kv', Object.fromEntries(m))
+  return {
+    leggi: async k => m.has(k) ? structuredClone(m.get(k)) : null,
+    scrivi: async (k, v) => { m.set(k, structuredClone(v)); tieni() },
+    togli: async k => { m.delete(k); tieni() },
+    lista: async pre => [...m].filter(([k]) => k.startsWith(pre)).map(([k, v]) => ({ k, v: structuredClone(v) }))
+  }
+}
+// i file: in base64 nel browser (nella prova bastano file piccoli; quelli grossi restano finché la pagina è aperta)
+const a64 = b => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s) }
+const da64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
+function fileSalvati () {
+  const m = new Map(Object.entries(leggi('file') ?? {}).map(([k, v]) => [k, { ...v, byte: da64(v.byte) }]))
+  const tieni = () => scrivi('file', Object.fromEntries([...m].map(([k, v]) => [k, { ...v, byte: a64(v.byte) }])))
+  const sotto = p => [...m.keys()].filter(k => k.startsWith(p + '/'))
+  return {
+    async elenca (cart) {
+      const voci = new Map()
+      for (const k of sotto(cart)) {
+        const resto = k.slice(cart.length + 1); const [primo, ...altro] = resto.split('/')
+        if (altro.length) { if (!voci.has(primo)) voci.set(primo, { nome: primo, tipo: 'cartella' }) } else { const f = m.get(k); voci.set(primo, { nome: primo, tipo: 'file', byte: f.byte.length, modificato: f.quando }) }
+      }
+      return [...voci.values()].sort((a, b) => (a.tipo === b.tipo ? a.nome.localeCompare(b.nome) : a.tipo === 'cartella' ? -1 : 1))
+    },
+    async carica (p, byte, tipo) { m.set(p, { byte, tipo, quando: new Date().toISOString() }); tieni() },
+    async scarica (p) { const f = m.get(p); if (!f) throw Object.assign(new Error('non c\'è'), { stato: 404 }); return f },
+    async sposta (da, a) {
+      const lista = m.has(da) ? [[da, a]] : sotto(da).map(k => [k, a + k.slice(da.length)])
+      if (!lista.length) throw new Error('Il file non c\'è più.')
+      for (const [x, y] of lista) { if (m.has(y)) throw new Error('C\'è già un file con questo nome.'); m.set(y, m.get(x)); m.delete(x) }
+      tieni()
+    },
+    async togli (p) { let n = 0; for (const k of m.has(p) ? [p] : sotto(p)) { n += m.get(k).byte.length; m.delete(k) } tieni(); return n }
+  }
+}
+
+let alpha = null
+async function chiamaGrezzo (metodo, percorso, { token, corpo, query = '' } = {}) {
+  return alpha.risposta({ metodo, percorso, query: new URLSearchParams(query), token, corpo, intestazioni: {} })
+}
+// l'IA finta risponde dopo un attimo, come farebbe Haiku
+let svelta = false // mentre si preparano i dati di esempio l'IA risponde subito
+const iaLenta = async r => { if (!svelta) await new Promise(x => setTimeout(x, 700)); return iaFinta(r) }
+
+export async function prepara () {
+  alpha = creaAlpha({ kv: kvSalvato(), file: fileSalvati(), ia: iaLenta })
+  if (!leggi('chi')) { // la prima volta: Studio Rossi con la sua squadra, entrati come titolare
+    svelta = true
+    const e = await esempio(async (m, p, o) => (await chiamaGrezzo(m, p, o)).corpo)
+    svelta = false
+    scrivi('chi', { titolare: e.tokenCliente, responsabile: e.tokenResponsabile, collaboratore: e.tokenCollaboratore, parola: e.parola })
+    try { localStorage.setItem('alpha:token', JSON.stringify(e.tokenCliente)); localStorage.removeItem('alpha:copia') } catch {}
+  }
+}
+// come fetch verso il server vero: stessa risposta { stato, corpo }
+export async function chiama (metodo, percorsoConQuery, token, corpo) {
+  const [percorso, query = ''] = percorsoConQuery.split('?')
+  if (corpo instanceof Blob) corpo = new Uint8Array(await corpo.arrayBuffer())
+  return chiamaGrezzo(metodo, percorso, { token, corpo, query })
+}
+export const ruoli = () => leggi('chi')
+// entra come un'altra persona della squadra, per vedere cosa vede
+export function entraCome (ruolo) {
+  const chi = leggi('chi'); if (!chi?.[ruolo]) return
+  try { localStorage.setItem('alpha:token', JSON.stringify(chi[ruolo])); localStorage.removeItem('alpha:copia'); localStorage.removeItem('alpha:colori') } catch {}
+  location.hash = 'oggi'; location.reload()
+}
+export function ricomincia () {
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith(P) || k.startsWith('alpha:')) localStorage.removeItem(k) } catch {}
+  location.hash = 'oggi'; location.reload()
+}

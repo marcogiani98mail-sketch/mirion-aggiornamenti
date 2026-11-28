@@ -1,0 +1,368 @@
+// Il server di Mirion Alpha (Marco, 28-11-2026: «una versione di Mirion per il programma alpha da dare ai clienti in web app, con nel
+// mio Mirion un'icona dove visualizzo gli accessi»; poi «facciamo che funziona in API con Haiku» e «sì fallo» per i file).
+// Qui c'è solo la logica, senza Supabase né rete: chi lo usa passa
+//   kv    = { leggi(k), scrivi(k, v), togli(k), lista(prefisso) }   (in Supabase la tabella alpha_kv, nelle prove una Map)
+//   file  = { elenca(prefisso), carica(percorso, byte, tipo), scarica(percorso), sposta(da, a), togli(percorsi) }   (Storage)
+//   ia    = async (richiesta) => risposta di messages.create   (in Supabase l'SDK di Anthropic, nelle prove un finto)
+// Ogni cliente ha il suo spazio: i suoi dati («dati:<id>»), i suoi file («<id>/…» nel bucket) e i suoi consumi («uso:<id>:<mese>»).
+// Il Cervello, i dati di Marco e di Sava qui non ci sono e non ci arrivano.
+// La chiave di Anthropic sta solo qui (variabile della funzione): il browser del cliente manda il nome di una card IA e i suoi dati,
+// mai il prompt, che è fisso in ia.mjs; così la chiave non diventa un Claude gratis per chiunque.
+import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs'
+
+const GIORNO = 86400_000
+const SESSIONE = 60 * GIORNO // il cliente resta dentro 60 giorni, poi rimette mail e codice
+const SESSIONE_ADMIN = 30 * GIORNO
+const LIMITE = 300 // usi delle card IA al mese per cliente, finché Marco non lo cambia
+const MAX_DATI = 2_000_000 // byte del documento con task, calendario, clienti, conti e note
+const MAX_FILE = 10 * 1024 * 1024
+const SPAZIO = 200 * 1024 * 1024 // per cliente, nell'alpha
+const ACCESSO_NUOVO = 30 * 60_000 // un'apertura conta come accesso nuovo se la precedente è di più di mezz'ora prima
+
+const enc = new TextEncoder()
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const casuale = (n = 32) => b64u(crypto.getRandomValues(new Uint8Array(n)))
+const impronta = async t => b64u(await crypto.subtle.digest('SHA-256', enc.encode(t)))
+async function pbkdf2 (parola, sale) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(parola), 'PBKDF2', false, ['deriveBits'])
+  return b64u(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(sale), iterations: 210_000 }, k, 256))
+}
+const uguali = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0 }
+const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // niente 0/O e 1/I: si detta al telefono
+const codiceInvito = (pre = 'ALFA-') => pre + [...crypto.getRandomValues(new Uint8Array(6))].map(x => ALFABETO[x % ALFABETO.length]).join('')
+const MAX_SQUADRA = 10 // persone della squadra per cliente, nell'alpha
+const RUOLI = ['responsabile', 'collaboratore']
+const mailBuona = m => typeof m === 'string' && /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(m.trim())
+const mese = (d = new Date()) => d.toISOString().slice(0, 7)
+const pulito = (s, n = 120) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n)
+
+// un percorso di file dentro lo spazio del cliente: niente «..», niente barre all'inizio, niente caratteri strani
+export function percorsoBuono (p) {
+  const s = String(p ?? '').replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\/|\/$/g, '')
+  if (s.length > 400) return null
+  const pezzi = s ? s.split('/') : []
+  if (pezzi.some(x => !x || x === '.' || x === '..' || /[\u0000-\u001f<>:"|?*]/.test(x) || x.length > 120)) return null
+  return pezzi.join('/')
+}
+
+class Errore extends Error { constructor (stato, testo) { super(testo); this.stato = stato } }
+const no = (stato, testo) => { throw new Errore(stato, testo) }
+
+// ── la squadra (Marco, 28-11: «le cose da squadra, con più alti e più bassi, con visualizzazioni diverse») ──────────────
+// Il cliente alpha è il titolare e vede tutto. Può invitare fino a 10 persone con un codice SQ-…, con due ruoli:
+//   responsabile: tutto tranne i Conti (movimenti e listino); può assegnare le task e usare le card IA del lavoro;
+//   collaboratore: solo le task e gli appuntamenti assegnati a lui, e i contatti dei clienti (nome e telefono). Niente soldi,
+//   niente note, preventivi o file, niente IA.
+// Il filtro lo fa il server: al collaboratore i dati degli altri non arrivano proprio, e quello che rimanda si fonde con il resto
+// senza poter toccare le parti che non vede.
+export function vistaPer (dati, ruolo, mid) {
+  const d = dati ?? {}
+  if (ruolo === 'titolare') return d
+  const { tema, tuo, tuo2, luci, ...comune } = d
+  if (ruolo === 'responsabile') { const { movimenti, listino, ...r } = comune; return r }
+  return {
+    task: (d.task ?? []).filter(t => t.chi === mid),
+    eventi: (d.eventi ?? []).filter(e => e.chi === mid),
+    clienti: (d.clienti ?? []).map(c => ({ id: c.id, nome: c.nome, telefono: c.telefono ?? '' }))
+  }
+}
+export function fondi (attuale, inviati, ruolo, mid) {
+  const a = attuale ?? {}
+  if (ruolo === 'titolare') return inviati
+  if (ruolo === 'responsabile') {
+    const n = { ...inviati }
+    for (const k of ['movimenti', 'listino', 'tema', 'tuo', 'tuo2', 'luci']) { if (k in a) n[k] = a[k]; else delete n[k] }
+    return n
+  }
+  // collaboratore: cambia solo le sue task e i suoi appuntamenti (le nuove restano sue); tutto il resto resta com'era
+  const mie = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x === 'object').map(x => ({ ...x, chi: mid }))
+  return { ...a, task: [...(a.task ?? []).filter(t => t.chi !== mid), ...mie(inviati.task)], eventi: [...(a.eventi ?? []).filter(e => e.chi !== mid), ...mie(inviati.eventi)] }
+}
+
+export function creaAlpha ({ kv, file, ia, ora = () => new Date() }) {
+  const adesso = () => ora().getTime()
+
+  // ── i clienti ────────────────────────────────────────────────────────────────
+  const cliente = id => kv.leggi('cli:' + id)
+  const salvaCliente = c => kv.scrivi('cli:' + c.id, c)
+  async function clienti () { return (await kv.lista('cli:')).map(x => x.v).sort((a, b) => (b.ultimo ?? b.creato).localeCompare(a.ultimo ?? a.creato)) }
+
+  async function chiDalToken (token) {
+    if (!token) no(401, 'Entra con la mail e il codice d\'invito.')
+    const s = await kv.leggi('sess:' + await impronta(token))
+    if (!s || s.scade < adesso()) no(401, 'L\'accesso è scaduto: rimetti la mail e il codice.')
+    const c = await cliente(s.id)
+    if (!c || c.stato === 'rimosso') no(401, 'Questo accesso non c\'è più. Chiedi a Marco.')
+    // chi sta usando lo spazio: il titolare o una persona della squadra (non si salva con il cliente)
+    let membro = null
+    if (s.membro) { membro = (c.squadra ?? []).find(x => x.id === s.membro); if (!membro) no(401, 'Il titolare ti ha tolto dalla squadra.') }
+    Object.defineProperty(c, 'membro', { value: membro, enumerable: false })
+    Object.defineProperty(c, 'ruolo', { value: membro ? membro.ruolo : 'titolare', enumerable: false })
+    return c
+  }
+  const soloTitolare = c => { if (c.ruolo !== 'titolare') no(403, 'Questa parte la vede solo il titolare.') }
+  const deveEssereAttivo = c => {
+    if (c.stato === 'attesa') no(403, 'Marco non ha ancora approvato il tuo accesso.')
+    if (c.stato === 'pausa') no(403, 'Il tuo accesso a Mirion Alpha è in pausa. Chiedi a Marco.')
+    if (c.stato === 'rifiutato') no(403, 'Marco non ha approvato questo accesso.')
+    if (c.membro?.stato === 'pausa') no(403, 'Il titolare ha messo in pausa il tuo accesso.')
+  }
+  async function segnaAccesso (c) {
+    const t = adesso()
+    if (!c.ultimo || t - Date.parse(c.ultimo) > ACCESSO_NUOVO) c.accessi = (c.accessi ?? 0) + 1
+    c.ultimo = new Date(t).toISOString()
+    if (c.membro) { const m = c.squadra.find(x => x.id === c.membro.id); if (m) { if (!m.ultimo || t - Date.parse(m.ultimo) > ACCESSO_NUOVO) m.accessi = (m.accessi ?? 0) + 1; m.ultimo = c.ultimo } }
+    c.giorni = { ...(c.giorni ?? {}) }; const g = c.ultimo.slice(0, 10); c.giorni[g] = (c.giorni[g] ?? 0) + 1
+    const tieni = Object.keys(c.giorni).sort().slice(-60); c.giorni = Object.fromEntries(tieni.map(k => [k, c.giorni[k]]))
+    await salvaCliente(c)
+  }
+  const uso = async (id, m = mese(ora())) => (await kv.leggi(`uso:${id}:${m}`)) ?? { richieste: 0, input: 0, output: 0, cacheLetti: 0, cacheScritti: 0, costo: 0, carte: {}, giorni: {} }
+
+  // ── l'amministratore (la casella «Alpha» nel Mirion di Marco) ─────────────────
+  // La prima volta Marco sceglie la sua parola d'accesso («reclama»): dopo, nessun altro può farlo. Si tiene solo l'impronta.
+  async function admin (token) {
+    if (!token) no(401, 'Serve la parola d\'accesso di Alpha.')
+    const s = await kv.leggi('adm:' + await impronta(token))
+    if (!s || s.scade < adesso()) no(401, 'Rientra con la parola d\'accesso di Alpha.')
+  }
+  async function nuovaSessioneAdmin () {
+    const token = casuale()
+    await kv.scrivi('adm:' + await impronta(token), { scade: adesso() + SESSIONE_ADMIN })
+    return { token }
+  }
+
+  // ── l'IA: le card ────────────────────────────────────────────────────────────
+  // Una richiesta = un uso di una card = una chiamata a Haiku, con il limite del mese e il conto dei token per card.
+  async function usaCarta (c, nome, input) {
+    deveEssereAttivo(c)
+    if (c.ruolo === 'collaboratore') no(403, 'Le card IA le usano il titolare e i responsabili.')
+    if (c.ruolo !== 'titolare' && ['sollecita', 'riassumi-mese'].includes(nome)) no(403, 'Le card dei Conti le usa solo il titolare.')
+    const pronta = richiestaCarta(String(nome ?? ''), input ?? {})
+    if (!pronta) no(404, 'Questa card IA non c\'è.')
+    if (pronta.vuota) no(400, 'Non c\'è niente da dare all\'IA.')
+    if (JSON.stringify(input).length > 200_000) no(413, 'Troppi dati per una card.')
+    const u = await uso(c.id)
+    const limite = c.limite ?? LIMITE
+    if (u.richieste >= limite) no(429, `Hai usato tutte le ${limite} richieste all'IA di questo mese. Il resto di Mirion funziona; l'IA riparte il mese prossimo, o chiedi a Marco.`)
+    const r = await ia(pronta.richiesta)
+    if (r.stop_reason === 'refusal') no(422, 'L\'IA non ha voluto rispondere a questa richiesta.')
+    if (r.stop_reason === 'max_tokens') no(422, 'La risposta dell\'IA era troppo lunga: prova con meno file.')
+    const testo = (r.content ?? []).filter(b => b.type === 'text').map(b => b.text).join('')
+    let risultato
+    try { risultato = pronta.carta.controlla(JSON.parse(testo), input) } catch { no(502, 'L\'IA ha risposto in modo strano: riprova.') }
+    const us = r.usage ?? {}
+    const g = ora().toISOString().slice(8, 10)
+    const carte = { ...(u.carte ?? {}) }; carte[nome] = (carte[nome] ?? 0) + 1
+    const nuovo = {
+      ...u, carte,
+      richieste: u.richieste + 1,
+      input: u.input + (us.input_tokens ?? 0),
+      output: u.output + (us.output_tokens ?? 0),
+      cacheLetti: u.cacheLetti + (us.cache_read_input_tokens ?? 0),
+      cacheScritti: u.cacheScritti + (us.cache_creation_input_tokens ?? 0),
+      costo: u.costo + costoStimato(us),
+      giorni: { ...u.giorni, [g]: (u.giorni?.[g] ?? 0) + 1 }
+    }
+    await kv.scrivi(`uso:${c.id}:${mese(ora())}`, nuovo)
+    return { risultato, usate: nuovo.richieste, limite }
+  }
+
+  // ── i file nello spazio Mirion del cliente ───────────────────────────────────
+  const dentro = (c, p) => { const s = percorsoBuono(p); if (s == null) no(400, 'Percorso non valido.'); return s ? `${c.id}/${s}` : c.id }
+  const fuori = (c, p) => p.slice(c.id.length + 1)
+  async function spazioUsato (c) { return (await kv.leggi('spazio:' + c.id))?.byte ?? 0 }
+  async function aggiungiSpazio (c, n) { const b = Math.max(0, (await spazioUsato(c)) + n); await kv.scrivi('spazio:' + c.id, { byte: b }); return b }
+
+  // ── le rotte ─────────────────────────────────────────────────────────────────
+  // richiesta = { metodo, percorso, query: URLSearchParams, token, corpo (JSON già letto o byte), intestazioni }
+  async function gestisci (q) {
+    const { metodo: m, percorso: p } = q
+    const corpo = q.corpo ?? {}
+
+    if (m === 'GET' && (p === '/' || p === '')) return { mirionAlpha: 'online' }
+
+    // il cliente entra con mail e codice d'invito; resta «attesa» finché Marco non approva
+    if (m === 'POST' && p === '/entra') {
+      const mail = pulito(corpo.mail, 200).toLowerCase(); const codice = pulito(corpo.codice, 20).toUpperCase().replace(/\s/g, '')
+      if (!mailBuona(mail) || !/^(ALFA|SQ)-[A-Z0-9]{6}$/.test(codice)) no(400, 'Scrivi la tua mail e il codice d\'invito (ALFA-… o SQ-…).')
+      if (codice.startsWith('SQ-')) { // una persona della squadra, invitata dal titolare
+        const c = (await clienti()).find(x => x.stato !== 'rimosso' && (x.squadra ?? []).some(m => m.codice === codice && m.mail === mail))
+        if (!c) { await new Promise(r => setTimeout(r, 400)); no(403, 'Mail o codice non tornano. Controlla il codice che ti ha dato il titolare.') }
+        const m = c.squadra.find(x => x.codice === codice)
+        if (m.stato === 'invitato') { m.stato = 'attivo'; m.entrato = ora().toISOString() }
+        await salvaCliente(c)
+        const token = casuale()
+        await kv.scrivi('sess:' + await impronta(token), { id: c.id, membro: m.id, scade: adesso() + SESSIONE })
+        return { token, stato: c.stato }
+      }
+      const c = (await clienti()).find(x => x.codice === codice && x.mail === mail && x.stato !== 'rimosso')
+      if (!c) { await new Promise(r => setTimeout(r, 400)); no(403, 'Mail o codice non tornano. Controlla il codice che ti ha dato Marco.') }
+      if (c.stato === 'invitato') { c.stato = 'attesa'; c.chiesto = ora().toISOString() }
+      await segnaAccesso(c)
+      const token = casuale()
+      await kv.scrivi('sess:' + await impronta(token), { id: c.id, scade: adesso() + SESSIONE })
+      return { token, stato: c.stato }
+    }
+
+    if (p === '/io' && m === 'GET') {
+      const c = await chiDalToken(q.token)
+      await segnaAccesso(c)
+      const u = await uso(c.id)
+      const squadra = (c.squadra ?? []).filter(m => m.stato !== 'rimosso')
+      return {
+        stato: c.membro?.stato === 'pausa' ? 'pausa' : c.stato, nome: c.membro?.nome ?? c.nome, azienda: c.azienda ?? '', mail: c.membro?.mail ?? c.mail,
+        ruolo: c.ruolo, io: c.membro?.id ?? null, titolare: c.nome,
+        squadra: c.ruolo === 'titolare' ? squadra : squadra.map(m => ({ id: m.id, nome: m.nome, ruolo: m.ruolo })),
+        limite: c.limite ?? LIMITE, usate: u.richieste, spazio: await spazioUsato(c), spazioMax: SPAZIO
+      }
+    }
+    if (p === '/esci' && m === 'POST') { if (q.token) await kv.togli('sess:' + await impronta(q.token)); return { ok: true } }
+
+    if (p === '/dati') {
+      const c = await chiDalToken(q.token); deveEssereAttivo(c)
+      const d = (await kv.leggi('dati:' + c.id)) ?? { dati: null, versione: 0 }
+      const vista = () => ({ ...d, dati: d.dati && vistaPer(d.dati, c.ruolo, c.membro?.id) })
+      if (m === 'GET') return vista()
+      if (m === 'PUT') {
+        if (typeof corpo.dati !== 'object' || corpo.dati === null) no(400, 'Dati non validi.')
+        if (JSON.stringify(corpo.dati).length > MAX_DATI) no(413, 'I dati sono troppi per l\'alpha.')
+        if (corpo.versione !== d.versione) return { conflitto: true, ...vista() }
+        const n = { dati: fondi(d.dati, corpo.dati, c.ruolo, c.membro?.id), versione: d.versione + 1, salvato: ora().toISOString() }
+        await kv.scrivi('dati:' + c.id, n)
+        return { versione: n.versione }
+      }
+    }
+
+    if (p === '/ia' && m === 'POST') return usaCarta(await chiDalToken(q.token), corpo.carta, corpo.input)
+
+    if (p.startsWith('/file')) {
+      const c = await chiDalToken(q.token); deveEssereAttivo(c)
+      if (c.ruolo === 'collaboratore') no(403, 'I file li vedono il titolare e i responsabili.')
+      if (p === '/file' && m === 'GET') {
+        const cart = dentro(c, q.query.get('cartella') ?? '')
+        const voci = await file.elenca(cart)
+        return { cartella: fuori(c, cart + '/').replace(/\/$/, ''), voci: voci.filter(v => v.nome !== '.cartella'), spazio: await spazioUsato(c), spazioMax: SPAZIO }
+      }
+      if (p === '/file/carica' && m === 'POST') {
+        const dove = dentro(c, q.query.get('percorso'))
+        const byte = q.corpo
+        if (!(byte instanceof Uint8Array)) no(400, 'Manca il file.')
+        if (byte.length > MAX_FILE) no(413, 'Il file supera 10 MB.')
+        if ((await spazioUsato(c)) + byte.length > SPAZIO) no(413, 'Lo spazio dell\'alpha (200 MB) è pieno.')
+        await file.carica(dove, byte, q.intestazioni?.['content-type'] || 'application/octet-stream')
+        return { ok: true, spazio: await aggiungiSpazio(c, byte.length) }
+      }
+      if (p === '/file/scarica' && m === 'GET') { try { return { file: await file.scarica(dentro(c, q.query.get('percorso'))) } } catch (e) { if (e?.stato === 404) no(404, 'Il file non c\'è più.'); throw e } }
+      if (p === '/file/cartella' && m === 'POST') { await file.carica(dentro(c, corpo.percorso) + '/.cartella', new Uint8Array(0), 'text/plain'); return { ok: true } }
+      if (p === '/file/sposta' && m === 'POST') {
+        const da = dentro(c, corpo.da), a = dentro(c, corpo.a)
+        if (da === c.id || a === c.id) no(400, 'Percorso non valido.')
+        await file.sposta(da, a)
+        return { ok: true }
+      }
+      if (p === '/file/elimina' && m === 'POST') {
+        const tolti = await file.togli(dentro(c, corpo.percorso))
+        return { ok: true, spazio: await aggiungiSpazio(c, -tolti) }
+      }
+    }
+
+    // ── la squadra: la gestisce solo il titolare ──
+    if (p.startsWith('/squadra/') && m === 'POST') {
+      const c = await chiDalToken(q.token); deveEssereAttivo(c); soloTitolare(c)
+      c.squadra = (c.squadra ?? []).filter(x => x.stato !== 'rimosso')
+      if (p === '/squadra/invito') {
+        const mail = pulito(corpo.mail, 200).toLowerCase(), nome = pulito(corpo.nome, 80), ruolo = corpo.ruolo
+        if (!nome) no(400, 'Scrivi il nome della persona.')
+        if (!mailBuona(mail)) no(400, 'Scrivi una mail valida.')
+        if (!RUOLI.includes(ruolo)) no(400, 'Scegli il ruolo: responsabile o collaboratore.')
+        if (mail === c.mail || c.squadra.some(x => x.mail === mail)) no(409, 'Questa persona è già nella squadra.')
+        if (c.squadra.length >= MAX_SQUADRA) no(409, `Nell'alpha la squadra arriva a ${MAX_SQUADRA} persone.`)
+        const membro = { id: casuale(6), nome, mail, ruolo, codice: codiceInvito('SQ-'), stato: 'invitato', creato: ora().toISOString(), accessi: 0 }
+        c.squadra.push(membro); await salvaCliente(c)
+        return { membro }
+      }
+      const x = c.squadra.find(y => y.id === String(corpo.id ?? '')); if (!x) no(404, 'Persona non trovata.')
+      if (p === '/squadra/ruolo') { if (!RUOLI.includes(corpo.ruolo)) no(400, 'Ruolo non valido.'); x.ruolo = corpo.ruolo; await salvaCliente(c); return { ok: true } }
+      if (p === '/squadra/stato') {
+        if (!['attivo', 'pausa', 'rimosso'].includes(corpo.stato)) no(400, 'Stato non valido.')
+        if (corpo.stato === 'rimosso') { c.squadra = c.squadra.filter(y => y.id !== x.id); for (const s of await kv.lista('sess:')) if (s.v.membro === x.id) await kv.togli(s.k) } else x.stato = corpo.stato
+        await salvaCliente(c); return { ok: true }
+      }
+    }
+
+    // ── amministratore ──
+    if (p === '/admin/stato' && m === 'GET') return { reclamato: Boolean(await kv.leggi('admin')) }
+    if (p === '/admin/reclama' && m === 'POST') {
+      if (await kv.leggi('admin')) no(409, 'La parola d\'accesso di Alpha è già stata scelta.')
+      const parola = String(corpo.parola ?? '')
+      if (parola.length < 10) no(400, 'Scegli una parola d\'accesso di almeno 10 caratteri.')
+      const sale = casuale(16)
+      await kv.scrivi('admin', { sale, hash: await pbkdf2(parola, sale), creato: ora().toISOString() })
+      return nuovaSessioneAdmin()
+    }
+    if (p === '/admin/entra' && m === 'POST') {
+      const a = await kv.leggi('admin'); if (!a) no(409, 'Prima scegli la parola d\'accesso.')
+      if (!uguali(await pbkdf2(String(corpo.parola ?? ''), a.sale), a.hash)) { await new Promise(r => setTimeout(r, 600)); no(403, 'Parola d\'accesso sbagliata.') }
+      return nuovaSessioneAdmin()
+    }
+    if (p.startsWith('/admin/')) {
+      await admin(q.token)
+      if (p === '/admin/clienti' && m === 'GET') {
+        const ms = q.query.get('mese') || mese(ora())
+        const lista = await clienti()
+        return {
+          mese: ms, modello: MODELLO, carte: Object.fromEntries(Object.entries(CARTE).map(([k, v]) => [k, v.nome])),
+          clienti: await Promise.all(lista.filter(c => c.stato !== 'rimosso').map(async c => ({ ...c, limite: c.limite ?? LIMITE, uso: await uso(c.id, ms), spazio: await spazioUsato(c) })))
+        }
+      }
+      if (p === '/admin/invito' && m === 'POST') {
+        const mail = pulito(corpo.mail, 200).toLowerCase(), nome = pulito(corpo.nome, 80)
+        if (!nome) no(400, 'Scrivi il nome del cliente.')
+        if (!mailBuona(mail)) no(400, 'Scrivi una mail valida.')
+        if ((await clienti()).some(c => c.mail === mail && c.stato !== 'rimosso')) no(409, 'Questa mail ha già un invito.')
+        const c = { id: casuale(9), nome, azienda: pulito(corpo.azienda, 80), mail, codice: codiceInvito(), stato: 'invitato', creato: ora().toISOString(), accessi: 0, limite: LIMITE }
+        await salvaCliente(c)
+        return { cliente: c }
+      }
+      if (p === '/admin/stato' && m === 'POST') {
+        const c = await cliente(String(corpo.id ?? '')); if (!c) no(404, 'Cliente non trovato.')
+        const stato = corpo.stato
+        if (!['attivo', 'pausa', 'rifiutato', 'rimosso'].includes(stato)) no(400, 'Stato non valido.')
+        c.stato = stato; c[stato === 'attivo' ? 'approvato' : 'cambiato'] = ora().toISOString()
+        await salvaCliente(c)
+        if (stato === 'rimosso') { // via le sessioni: al prossimo giro il cliente è fuori. I suoi dati restano finché non si cancellano
+          for (const s of await kv.lista('sess:')) if (s.v.id === c.id) await kv.togli(s.k)
+        }
+        return { ok: true }
+      }
+      if (p === '/admin/limite' && m === 'POST') {
+        const c = await cliente(String(corpo.id ?? '')); if (!c) no(404, 'Cliente non trovato.')
+        const n = Math.round(Number(corpo.limite))
+        if (!(n >= 0 && n <= 100_000)) no(400, 'Limite non valido.')
+        c.limite = n; await salvaCliente(c)
+        return { ok: true }
+      }
+      // cancella davvero i dati e i file di un cliente rimosso (diritto all'oblio, documento privacy di Sava)
+      if (p === '/admin/cancella' && m === 'POST') {
+        const c = await cliente(String(corpo.id ?? '')); if (!c) no(404, 'Cliente non trovato.')
+        if (c.stato !== 'rimosso') no(409, 'Prima rimuovi il cliente.')
+        await file.togli(c.id)
+        for (const k of ['dati:' + c.id, 'spazio:' + c.id, 'cli:' + c.id]) await kv.togli(k)
+        for (const u of await kv.lista(`uso:${c.id}:`)) await kv.togli(u.k)
+        return { ok: true }
+      }
+    }
+    no(404, 'Non c\'è.')
+  }
+
+  return {
+    async risposta (q) {
+      try { return { stato: 200, corpo: await gestisci(q) } } catch (e) {
+        if (e instanceof Errore) return { stato: e.stato, corpo: { errore: e.message } }
+        console.error(e)
+        const testo = e?.status === 529 || e?.status === 429 ? 'L\'IA è molto occupata in questo momento: riprova fra poco.' : 'Qualcosa non è andato: riprova fra poco.'
+        return { stato: 500, corpo: { errore: testo } }
+      }
+    }
+  }
+}
