@@ -71,12 +71,36 @@ h1 { margin: 0; font: 800 clamp(26px, 3.4vw, 36px)/1.1 Nunito, system-ui, sans-s
   .app .vai { grid-row: 1 / 3; grid-column: 3; margin: 0; }
   .app .vai em { display: none; }
 }
+/* «Installa sul tablet» (28-11 pomeriggio, Marco: «dammi la disposizione sul tablet di installare l'iconcina»): su Android il
+   prompt vero di Chrome; su iPad, che non lo permette, una tendina con i passi che scende dal tasto */
+.capo { flex-wrap: wrap; }
+.installa { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border: 0; border-radius: 999px; cursor: pointer;
+  font: 700 15px Nunito, system-ui, sans-serif; color: #fff; background: linear-gradient(90deg in oklch, var(--sf-1), var(--sf-2) 55%, var(--sf-3));
+  box-shadow: 0 10px 26px color-mix(in oklch, var(--sf-2) 40%, transparent); transition: transform .3s cubic-bezier(.2, .8, .2, 1); -webkit-tap-highlight-color: transparent; }
+.installa:active { transform: scale(.97); }
+.installa svg { width: 18px; height: 18px; }
+.installa[hidden] { display: none; }
+.tendina { overflow: hidden; display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s cubic-bezier(.2, .8, .2, 1), margin .5s; }
+.tendina.aperta { grid-template-rows: 1fr; margin-top: 18px; }
+.tendina > div { min-height: 0; }
+.passi { margin: 0; padding: 18px 20px; list-style: none; display: grid; gap: 14px; border-radius: 22px; background: var(--vetro); border: 1px solid rgb(255 255 255 / .08); counter-reset: passo; }
+.passi li { display: flex; align-items: center; gap: 14px; counter-increment: passo; }
+.passi li::before { content: counter(passo); flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 800 14px Nunito, system-ui, sans-serif;
+  background: linear-gradient(135deg, var(--sf-1), var(--sf-3)); color: #fff; }
+.passi .ico { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgb(255 255 255 / .1); }
+.passi .ico svg { width: 20px; height: 20px; }
+.passi b { font-weight: 700; }
+.passi .nota { color: var(--tenue); font-size: 14px; }
+.passi .nota::before { content: none; }
+@media (display-mode: standalone) { .installa, .tendina { display: none !important; } }
 </style>
 </head>
 <body>
 <div class="luci" aria-hidden="true"><i></i><i></i><i></i></div>
 <main class="card">
-  <div class="capo"><img src="mirion.svg" alt=""><h1>Mirion</h1></div>
+  <div class="capo"><img src="mirion.svg" alt=""><h1>Mirion</h1>
+    <button type="button" class="installa" id="installa" aria-expanded="false" aria-controls="tendina-installa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg><span>Installa sul tablet</span></button></div>
+  <div class="tendina" id="tendina-installa"><div><ol class="passi" id="passi"></ol></div></div>
   <p class="sotto">Le app per la palestra: il cliente segna pasti e allenamenti, il trainer lo segue, Mirion tiene insieme il lavoro. Qui con persone e numeri inventati: si può toccare tutto.</p>
   <nav class="app-griglia" aria-label="Le app">
     <a class="app" href="fit/#/diario"><img src="fit.svg" alt=""><b>Mirion Fit</b><span>L'app del cliente: diario, allenamento della scheda, peso e progressi.</span><span class="vai"><em>Apri</em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
@@ -89,5 +113,36 @@ h1 { margin: 0; font: 800 clamp(26px, 3.4vw, 36px)/1.1 Nunito, system-ui, sans-s
     <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Le date si spostano da sole: la demo è sempre aggiornata a oggi.</p>
   </div>
 </main>
+<script>
+/* «Installa sul tablet»: l'icona «Mirion Demo» sulla schermata Home (telefono/crea-demo.mjs) */
+(() => {
+  const tasto = document.getElementById('installa'), tendina = document.getElementById('tendina-installa'), passi = document.getElementById('passi')
+  const dentro = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+  if (dentro) { tasto.hidden = true; return } // già aperta dall'icona: niente da installare
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  const ico = (d) => `<span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`
+  const CONDIVIDI = '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>'
+  const PIU = '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>'
+  const MENU = '<circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/>'
+  const ICONA = '<rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 14l2-4 2 3 2-2"/>'
+  passi.innerHTML = ios ? `
+    <li>${ico(CONDIVIDI)}<span>Tocca <b>Condividi</b> in alto, nella barra di Safari</span></li>
+    <li>${ico(PIU)}<span>Scegli <b>Aggiungi alla schermata Home</b> (scorri in giù se non lo vedi)</span></li>
+    <li>${ico(ICONA)}<span>Tocca <b>Aggiungi</b>: l'icona «Mirion Demo» si apre a tutto schermo</span></li>
+    <li class="nota">Su iPad funziona solo da Safari, non da Chrome.</li>` : `
+    <li>${ico(MENU)}<span>Tocca il menu <b>⋮</b> in alto a destra in Chrome</span></li>
+    <li>${ico(PIU)}<span>Scegli <b>Installa app</b> o <b>Aggiungi a schermata Home</b></span></li>
+    <li>${ico(ICONA)}<span>Conferma: l'icona «Mirion Demo» si apre a tutto schermo</span></li>`
+  let richiesta = null // Chrome su Android: il suo prompt vero, quando lo offre
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); richiesta = e })
+  addEventListener('appinstalled', () => { tasto.hidden = true; tendina.classList.remove('aperta') })
+  tasto.addEventListener('click', async () => {
+    if (richiesta) { richiesta.prompt(); const r = await richiesta.userChoice.catch(() => null); richiesta = null; if (r?.outcome === 'accepted') tasto.hidden = true; return }
+    const aperta = tendina.classList.toggle('aperta'); tasto.setAttribute('aria-expanded', String(aperta))
+  })
+  // il service worker serve a Chrome per offrire l'installazione; non tiene copie, lascia passare tutto
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {})
+})()
+</script>
 </body>
 </html>
