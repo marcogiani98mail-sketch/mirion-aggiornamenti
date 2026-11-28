@@ -133,6 +133,86 @@ export const CARTE = {
     }
   },
 
+  // Oggi → «Incasella» (Marco, 28-11: «il cervello li legge, incasella i dati bene e già predisposti in base al cervello»): il
+  // cliente butta dentro quello che ha (mail, appunti, un vocale trascritto, il testo di una bolla) e l'IA, leggendo il Cervello
+  // dell'attività, propone dove va ogni cosa. Non salva niente: le proposte le approva il cliente una per una.
+  incasella: {
+    nome: 'Incasella',
+    max: 3000,
+    sistema: COMUNE + ' Ti do un testo buttato lì dal titolare di una piccola attività (mail, appunti, messaggi, bolle) e le caselle ' +
+      'di Mirion in cui può andare. Dividi il testo in cose da fare e proponi per ognuna la casella giusta, con i campi riempiti. ' +
+      'Caselle base: task (titolo, scadenza AAAA-MM-GG, chi), evento (titolo, giorno, ora HH:MM, luogo, chi), cliente (nome, mail, ' +
+      'telefono), movimento (tipo entrata o uscita, importo, descrizione, cliente, incassato sì/no), nota (titolo, testo). In più le ' +
+      'raccolte del suo settore, con i loro campi. «chi» è il nome di una persona della squadra, se il testo lo dice. Le date relative ' +
+      '(domani, lunedì) calcolale da oggi. Non inventare: un campo che non c\'è resta vuoto. Al massimo 20 proposte.',
+    schema: {
+      type: 'object', additionalProperties: false, required: ['proposte'],
+      properties: {
+        proposte: {
+          type: 'array',
+          items: {
+            type: 'object', additionalProperties: false, required: ['casella', 'campi', 'perche'],
+            properties: {
+              casella: { type: 'string', description: 'task, evento, cliente, movimento, nota, oppure l\'id di una raccolta' },
+              campi: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['nome', 'valore'], properties: { nome: { type: 'string' }, valore: { type: 'string' } } } },
+              perche: { type: 'string' }
+            }
+          }
+        }
+      }
+    },
+    // input: { testo, oggi, clienti: [nomi], squadra: [nomi], raccolte: [{ id, nome, campi: [nomi] }] } (+ cervello, aggiunto a tutte)
+    prepara (input) {
+      const testo = String(input?.testo ?? '').trim().slice(0, 6000)
+      if (!testo) return null
+      const lista = (x, n) => (Array.isArray(x) ? x : []).slice(0, n).map(v => String(v).slice(0, 80)).join(', ')
+      const racc = (Array.isArray(input.raccolte) ? input.raccolte : []).slice(0, 8).map(r => `- ${String(r.id).slice(0, 30)} («${String(r.nome).slice(0, 40)}»): ${lista(r.campi, 10)}`).join('\n')
+      return `Oggi è ${String(input.oggi ?? '').slice(0, 10)}.\nClienti già in Mirion: ${lista(input.clienti, 80) || 'nessuno'}\nSquadra: ${lista(input.squadra, 12) || 'solo il titolare'}\n` +
+        (racc ? `Raccolte del suo settore:\n${racc}\n` : '') + `Testo da incasellare:\n${testo}`
+    },
+    controlla (r, input) {
+      const ok = new Set(['task', 'evento', 'cliente', 'movimento', 'nota', ...(input.raccolte ?? []).map(x => String(x.id))])
+      return {
+        proposte: (r.proposte ?? []).filter(p => ok.has(p.casella)).slice(0, 20).map(p => ({
+          casella: p.casella, perche: String(p.perche ?? '').slice(0, 200),
+          campi: Object.fromEntries((p.campi ?? []).slice(0, 12).map(c => [String(c.nome).slice(0, 30), String(c.valore ?? '').slice(0, 400)]).filter(([, v]) => v))
+        }))
+      }
+    }
+  },
+
+  // Preventivi → «Collega i file»: l'IA legge i nomi dei file (mai il contenuto), riconosce cosa sono (richiesta del cliente, foto,
+  // preventivo firmato, fattura, contratto...) e a quale preventivo vanno. Si sposta e si collega solo quello che il cliente approva.
+  'collega-file': {
+    nome: 'Collega i file ai preventivi',
+    max: 3000,
+    sistema: COMUNE + ' Ti do i nomi di alcuni file e l\'elenco dei preventivi di una piccola attività. Per ogni file di cui sei ' +
+      'ragionevolmente sicuro dì cos\'è (tipo: richiesta, foto, preventivo, contratto, fattura, capitolato, documento) e a quale ' +
+      'preventivo va, usando il cliente e l\'oggetto. «preventivo» è l\'id dell\'elenco, oppure vuoto se non lo sai: non tirare a ' +
+      'indovinare. Al massimo 40 righe.',
+    schema: {
+      type: 'object', additionalProperties: false, required: ['collegamenti'],
+      properties: {
+        collegamenti: {
+          type: 'array',
+          items: { type: 'object', additionalProperties: false, required: ['file', 'preventivo', 'tipo', 'perche'], properties: { file: { type: 'string' }, preventivo: { type: 'string' }, tipo: { type: 'string', enum: ['richiesta', 'foto', 'preventivo', 'contratto', 'fattura', 'capitolato', 'documento'] }, perche: { type: 'string' } } }
+        }
+      }
+    },
+    // input: { file: [nomi], preventivi: [{ id, numero, oggetto, cliente }] }
+    prepara (input) {
+      const file = (Array.isArray(input?.file) ? input.file : []).slice(0, 200).map(x => String(x).slice(0, 160))
+      const pv = (Array.isArray(input?.preventivi) ? input.preventivi : []).slice(0, 100)
+      if (!file.length || !pv.length) return null
+      return 'Preventivi:\n' + pv.map(p => `- id ${String(p.id).slice(0, 30)}: n. ${String(p.numero ?? '').slice(0, 20)}, «${String(p.oggetto ?? '').slice(0, 80)}», cliente ${String(p.cliente ?? '—').slice(0, 80)}`).join('\n') +
+        '\n\nFile:\n' + file.map(f => '- ' + f).join('\n')
+    },
+    controlla (r, input) {
+      const file = new Set((input.file ?? []).map(String)), pv = new Set((input.preventivi ?? []).map(p => String(p.id)))
+      return { collegamenti: (r.collegamenti ?? []).filter(c => file.has(c.file)).slice(0, 40).map(c => ({ file: c.file, preventivo: pv.has(c.preventivo) ? c.preventivo : '', tipo: c.tipo, perche: String(c.perche ?? '').slice(0, 200) })) }
+    }
+  },
+
   // Conti → «Riassumi il mese»: i numeri li calcola il browser; l'IA li mette in 5 righe chiare e dice chi sollecitare.
   'riassumi-mese': {
     nome: 'Riassumi il mese',
@@ -159,8 +239,11 @@ export const CARTE = {
 export function richiestaCarta (nome, input) {
   const c = CARTE[nome]
   if (!c) return null
-  const testo = c.prepara(input)
+  let testo = c.prepara(input)
   if (!testo) return { vuota: true }
+  // il Cervello dell'attività (chi è, cosa fa, listino, tono, regole): lo manda il browser in breve e vale per tutte le card
+  const cervello = typeof input?.cervello === 'string' ? input.cervello.trim().slice(0, 2500) : ''
+  if (cervello) testo = `L'attività, dal suo Cervello:\n${cervello}\n\n${testo}`
   return {
     carta: c,
     richiesta: {

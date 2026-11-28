@@ -42,6 +42,66 @@ export function fileInMemoria () {
 }
 
 // l'IA finta: per «riordina-file» mette i PDF che sembrano fatture in Fatture/, i preventivi in Preventivi/, le foto in Foto/
+// «Incasella» finta: legge il testo riga per riga con qualche regola semplice (soldi → movimento, giorno/ora → evento, mail o
+// «nuovo cliente» → cliente, ospite/arriva → arrivi, cantiere → cantieri, ore di lavoro → rapportini, il resto → task)
+function incasellaFinta (tutto) {
+  const oggi = tutto.match(/Oggi è (\d{4}-\d{2}-\d{2})/)?.[1] ?? new Date().toISOString().slice(0, 10)
+  const squadra = (tutto.match(/Squadra: (.*)/)?.[1] ?? '').split(',').map(x => x.trim()).filter(x => x && x !== 'solo il titolare')
+  const clienti = (tutto.match(/Clienti già in Mirion: (.*)/)?.[1] ?? '').split(',').map(x => x.trim()).filter(x => x && x !== 'nessuno')
+  const raccolte = new Set([...tutto.matchAll(/^- ([a-z0-9-]+) \(«/gm)].map(m => m[1]))
+  const testo = tutto.split('Testo da incasellare:\n')[1] ?? ''
+  const giorno = (t) => {
+    const d = new Date(oggi + 'T12:00'); const l = t.toLowerCase()
+    if (/dopodomani/.test(l)) d.setDate(d.getDate() + 2); else if (/domani/.test(l)) d.setDate(d.getDate() + 1)
+    else { const g = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'].findIndex(x => l.includes(x) || l.includes(x.replace('ì', 'i'))); if (g >= 0) { d.setDate(d.getDate() + ((g - d.getDay() + 7) % 7 || 7)) } else { const m = l.match(/(\d{1,2})\/(\d{1,2})/); if (m) return `${oggi.slice(0, 4)}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; return '' } }
+    return d.toISOString().slice(0, 10)
+  }
+  const proposte = []
+  for (const riga of testo.split(/\n|(?<=[.;])\s+(?=[A-ZÀ-Ü])/).map(x => x.trim()).filter(x => x.length > 3)) {
+    const l = riga.toLowerCase()
+    const chi = squadra.find(n => l.includes(n.split(' ')[0].toLowerCase())) ?? ''
+    const cli = clienti.find(n => l.includes(n.toLowerCase().split(' ').at(-1))) ?? ''
+    const soldi = riga.match(/(\d+(?:[.,]\d+)?)\s*(?:€|euro)/i)?.[1]
+    const ora = riga.match(/\b(?:alle\s*)?(\d{1,2})[:.](\d{2})\b/) ?? riga.match(/\balle\s+(\d{1,2})\b/)
+    const mail = riga.match(/[\w.+-]+@[\w-]+\.[\w.]+/)?.[0]
+    const tel = riga.match(/\b3\d{2}\s?\d{3}\s?\d{3,4}\b/)?.[0]
+    const g = giorno(riga)
+    if (raccolte.has('arrivi') && /arriv|ospit|prenot|check-?in/.test(l)) {
+      const persone = riga.match(/(\d+)\s*(?:persone|ospiti|adulti)/)?.[1] ?? ''
+      const notti = Number(riga.match(/(\d+)\s*nott/)?.[1] ?? 0)
+      let partenza = ''; if (g && notti) { const d = new Date(g + 'T12:00'); d.setDate(d.getDate() + notti); partenza = d.toISOString().slice(0, 10) }
+      const ospite = riga.match(/(?:famiglia|sig\.?|signor[ae]?)\s+([A-ZÀ-Ü][\wà-ü]+)/)?.[0] ?? riga.match(/\b([A-Z][a-zà-ü]+ [A-Z][a-zà-ü]+)\b/)?.[1] ?? ''
+      const lingua = /ingles|english|uk|usa/.test(l) ? 'inglese' : /tedesc|deutsch/.test(l) ? 'tedesco' : /frances/.test(l) ? 'francese' : ''
+      proposte.push({ casella: 'arrivi', campi: [['ospite', ospite], ['arrivo', g], ['partenza', partenza], ['persone', persone], ['lingua', lingua]].filter(x => x[1]).map(([nome, valore]) => ({ nome, valore: String(valore) })), perche: 'È una prenotazione: va negli arrivi.' })
+      continue
+    }
+    if (raccolte.has('rapportini') && /\bore\b/.test(l) && /(lavor|fatto|montat|posat|finit)/.test(l)) {
+      proposte.push({ casella: 'rapportini', campi: [['cantiere', cli || riga.slice(0, 40)], ['giorno', g || oggi], ['ore', riga.match(/(\d+(?:[.,]\d)?)\s*ore/)?.[1] ?? ''], ['materiali', riga.match(/(?:usat[oi]|materiali?:?)\s+(.+)/i)?.[1] ?? '']].filter(x => x[1]).map(([nome, valore]) => ({ nome, valore })), perche: 'Ore di lavoro fatte: è un rapportino.' })
+      continue
+    }
+    if (mail || /nuovo cliente|nuova cliente/.test(l)) {
+      const nome = riga.match(/(?:cliente|si chiama|è)\s+([A-ZÀ-Ü][\wà-ü]+(?:\s+[A-ZÀ-Ü][\wà-ü]+)?)/)?.[1] ?? riga.split(/[,:]/)[0].replace(/nuov[oa] client[ei]/i, '').trim()
+      proposte.push({ casella: 'cliente', campi: [['nome', nome], ['mail', mail ?? ''], ['telefono', tel ?? '']].filter(x => x[1]).map(([nome, valore]) => ({ nome, valore })), perche: 'Una persona nuova con i suoi contatti.' })
+      continue
+    }
+    if (soldi && /(pagat|speso|fattura|bolla|acconto|incassat|bonifico|comprat)/.test(l)) {
+      const uscita = /(speso|comprat|bolla|fornitor|pagato io|abbiamo pagato)/.test(l)
+      proposte.push({ casella: 'movimento', campi: [['tipo', uscita ? 'uscita' : 'entrata'], ['importo', soldi.replace(',', '.')], ['descrizione', riga.replace(/\s+/g, ' ').slice(0, 80)], ['cliente', uscita ? '' : cli], ['incassato', uscita || /incassat|pagat|bonifico/.test(l) ? 'sì' : 'no']].filter(x => x[1]).map(([nome, valore]) => ({ nome, valore })), perche: uscita ? 'Una spesa: va nelle uscite.' : 'Soldi da un cliente: va nelle entrate.' })
+      continue
+    }
+    if (raccolte.has('cantieri') && /cantiere|lavori in|ristruttur/.test(l) && /nuovo|apri|inizia|parte/.test(l)) {
+      proposte.push({ casella: 'cantieri', campi: [['nome', riga.replace(/^.*?(cantiere|lavori)\s*/i, '').slice(0, 60)], ['cliente', cli], ['inizio', g], ['stato', 'aperto']].filter(x => x[1]).map(([nome, valore]) => ({ nome, valore })), perche: 'Un lavoro nuovo: apre un cantiere.' })
+      continue
+    }
+    if (ora || (/(appuntament|sopralluogo|riunion|incontr|visita|passa|consegna)/.test(l) && g)) {
+      proposte.push({ casella: 'evento', campi: [['titolo', riga.replace(/\s+/g, ' ').slice(0, 70)], ['giorno', g || oggi], ['ora', ora ? `${ora[1].padStart(2, '0')}:${ora[2] ?? '00'}` : ''], ['chi', chi]].filter(x => x[1]).map(([nome, valore]) => ({ nome, valore })), perche: 'Ha un giorno e un\'ora: va in calendario.' })
+      continue
+    }
+    proposte.push({ casella: 'task', campi: [['titolo', riga.replace(/\s+/g, ' ').replace(/^(ricordati di|ricorda di|devo|dobbiamo)\s+/i, '').slice(0, 90)], ['scadenza', g], ['chi', chi]].filter(x => x[1]).map(([nome, valore]) => ({ nome, valore })), perche: chi ? `Una cosa da fare per ${chi}.` : 'Una cosa da fare.' })
+  }
+  return proposte.slice(0, 20)
+}
+
 // risposte finte per le prove e per il server locale senza chiave: si riconosce la card dalla forma della risposta chiesta
 function fintaCarta (richiesta) {
   const chiavi = richiesta.output_config.format.schema.required.join(',')
@@ -56,6 +116,16 @@ function fintaCarta (richiesta) {
       { descrizione: 'Materiali (da confermare)', quantita: 1, unita: 'a corpo', prezzo: 0 }],
     note: 'Il prezzo dei materiali va completato. Escluso lo smaltimento.' })
   }
+  if (chiavi === 'collegamenti') {
+    const [pvT, fT] = testo.split('\n\nFile:\n')
+    const pv = pvT.split('\n').slice(1).map(l => ({ id: l.match(/id (\S+):/)?.[1], parole: (l.match(/«(.*)», cliente (.*)$/) ?? []).slice(1).join(' ').toLowerCase().split(/[^a-zà-ù0-9]+/).filter(w => w.length > 3 && !['famiglia', 'costruzioni', 'progetto'].includes(w)) }))
+    const tipo = n => /\.(jpe?g|png|heic|webp)$/i.test(n) || /foto|img/i.test(n) ? 'foto' : /fattur/i.test(n) ? 'fattura' : /contratt/i.test(n) ? 'contratto' : /preventiv/i.test(n) ? 'preventivo' : /capitolat|computo/i.test(n) ? 'capitolato' : /richiest|mail|messaggio|appunt|sopralluog/i.test(n) ? 'richiesta' : 'documento'
+    const collegamenti = fT.split('\n').map(l => l.replace(/^- /, '')).filter(Boolean).map(f => {
+      const n = f.toLowerCase(); const p = pv.find(x => x.parole.some(w => n.includes(w)))
+      return { file: f, preventivo: p?.id ?? '', tipo: tipo(f), perche: p ? `Il nome parla di ${p.parole.find(w => n.includes(w))}.` : 'Non capisco a quale preventivo va.' }
+    })
+    return r({ collegamenti })
+  }
   if (chiavi === 'risposte') return r({ risposte: [
     { titolo: 'Cortese', testo: 'Buongiorno, grazie per il messaggio. Le confermo che ci sentiamo [da completare] per fissare i dettagli. Resto a disposizione per qualsiasi domanda.' },
     { titolo: 'Più breve', testo: 'Grazie, ricevuto. Le scrivo entro [da completare] con la conferma.' }] })
@@ -63,6 +133,7 @@ function fintaCarta (richiesta) {
     const righe = testo.split('\n').filter(x => x.startsWith('- '))
     return r({ messaggi: righe.map(x => { const [, cliente, importo, desc] = x.match(/^- (.+?): ([\d.]+) euro per «(.+?)»/) ?? []; return { cliente, testo: `Buongiorno, le scrivo per ricordarle il pagamento di ${String(importo).replace('.', ',')} € per «${desc}». Se l'ha già fatto, non consideri questo messaggio. Per il bonifico: [IBAN]. Grazie e buona giornata.` } }).filter(m => m.cliente) })
   }
+  if (chiavi === 'proposte') return r({ proposte: incasellaFinta(testo) })
   if (chiavi === 'righe') return r({ righe: ['Questo mese sono entrati i pagamenti principali dei clienti.', 'Le uscite sono state contenute, la più grossa è il materiale.', 'Restano da incassare alcune fatture: conviene sollecitarle.', 'Il margine del mese è positivo.', 'Da fare: mandare i solleciti questa settimana.'] })
   return null
 }

@@ -50,33 +50,59 @@ const no = (stato, testo) => { throw new Errore(stato, testo) }
 
 // ── la squadra (Marco, 28-11: «le cose da squadra, con più alti e più bassi, con visualizzazioni diverse») ──────────────
 // Il cliente alpha è il titolare e vede tutto. Può invitare fino a 10 persone con un codice SQ-…, con due ruoli:
-//   responsabile: tutto tranne i Conti (movimenti e listino); può assegnare le task e usare le card IA del lavoro;
+//   responsabile: tutto tranne i Conti (movimenti e listino); il Cervello lo legge ma lo cambia solo il titolare; assegna le task e
+//     usa le card IA del lavoro;
 //   collaboratore: solo le task e gli appuntamenti assegnati a lui, e i contatti dei clienti (nome e telefono). Niente soldi,
 //   niente note, preventivi o file, niente IA.
 // Il filtro lo fa il server: al collaboratore i dati degli altri non arrivano proprio, e quello che rimanda si fonde con il resto
 // senza poter toccare le parti che non vede.
+// le note: chi l'ha scritta la vede sempre; «squadra» la vedono tutti, un id la vede quella persona, «titolare» il titolare;
+// «privata» solo chi l'ha scritta. Le note di prima (senza «condivisa») le vedono titolare e responsabili, come prima.
+export function notaVisibile (n, ruolo, mid) {
+  const autore = n?.da ?? null, io = ruolo === 'titolare' ? null : mid
+  if (autore === io) return true
+  const k = n?.condivisa
+  if (k === 'squadra') return true
+  if (k === 'privata') return false
+  if (k == null) return ruolo !== 'collaboratore'
+  if (ruolo === 'titolare') return true // il titolare vede le note condivise con lui o fra le persone della sua squadra
+  return k === mid
+}
 export function vistaPer (dati, ruolo, mid) {
   const d = dati ?? {}
-  if (ruolo === 'titolare') return d
+  const note = (d.note ?? []).filter(n => notaVisibile(n, ruolo, mid))
+  if (ruolo === 'titolare') return { ...d, note }
   const { tema, tuo, tuo2, luci, ...comune } = d
-  if (ruolo === 'responsabile') { const { movimenti, listino, ...r } = comune; return r }
+  if (ruolo === 'responsabile') { const { movimenti, listino, banca, ...r } = comune; return { ...r, note } }
   return {
     task: (d.task ?? []).filter(t => t.chi === mid),
     eventi: (d.eventi ?? []).filter(e => e.chi === mid),
-    clienti: (d.clienti ?? []).map(c => ({ id: c.id, nome: c.nome, telefono: c.telefono ?? '' }))
+    clienti: (d.clienti ?? []).map(c => ({ id: c.id, nome: c.nome, telefono: c.telefono ?? '' })),
+    note
   }
+}
+// le note che uno non vede restano com'erano; quelle nuove portano il suo nome
+function fondiNote (a, inviati, ruolo, mid) {
+  const io = ruolo === 'titolare' ? null : mid
+  const prima = a.note ?? []
+  const nascoste = prima.filter(n => !notaVisibile(n, ruolo, mid))
+  const viste = new Set(prima.filter(n => notaVisibile(n, ruolo, mid)).map(n => n.id))
+  const nuove = (Array.isArray(inviati.note) ? inviati.note : []).filter(n => n && typeof n === 'object' && !nascoste.some(x => x.id === n.id))
+    .map(n => viste.has(n.id) ? { ...n, da: prima.find(x => x.id === n.id).da } : { ...n, da: io })
+  return [...nascoste, ...nuove]
 }
 export function fondi (attuale, inviati, ruolo, mid) {
   const a = attuale ?? {}
-  if (ruolo === 'titolare') return inviati
+  if (ruolo === 'titolare') return { ...inviati, note: fondiNote(a, inviati, ruolo, mid) }
   if (ruolo === 'responsabile') {
     const n = { ...inviati }
-    for (const k of ['movimenti', 'listino', 'tema', 'tuo', 'tuo2', 'luci']) { if (k in a) n[k] = a[k]; else delete n[k] }
+    for (const k of ['movimenti', 'listino', 'banca', 'cervello', 'tema', 'tuo', 'tuo2', 'luci']) { if (k in a) n[k] = a[k]; else delete n[k] }
+    n.note = fondiNote(a, inviati, ruolo, mid)
     return n
   }
-  // collaboratore: cambia solo le sue task e i suoi appuntamenti (le nuove restano sue); tutto il resto resta com'era
+  // collaboratore: cambia solo le sue task, i suoi appuntamenti e le note che vede (le nuove restano sue); tutto il resto resta com'era
   const mie = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x === 'object').map(x => ({ ...x, chi: mid }))
-  return { ...a, task: [...(a.task ?? []).filter(t => t.chi !== mid), ...mie(inviati.task)], eventi: [...(a.eventi ?? []).filter(e => e.chi !== mid), ...mie(inviati.eventi)] }
+  return { ...a, task: [...(a.task ?? []).filter(t => t.chi !== mid), ...mie(inviati.task)], eventi: [...(a.eventi ?? []).filter(e => e.chi !== mid), ...mie(inviati.eventi)], note: fondiNote(a, inviati, ruolo, mid) }
 }
 
 export function creaAlpha ({ kv, file, ia, ora = () => new Date() }) {
@@ -237,7 +263,8 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date() }) {
 
     if (p.startsWith('/file')) {
       const c = await chiDalToken(q.token); deveEssereAttivo(c)
-      if (c.ruolo === 'collaboratore') no(403, 'I file li vedono il titolare e i responsabili.')
+      // il collaboratore tocca solo gli allegati delle note (cartella «Note/<id della nota>/»)
+      if (c.ruolo === 'collaboratore') { const pc = q.query.get('percorso') ?? ''; if (!['/file/carica', '/file/scarica'].includes(p) || !/^Note\/[A-Za-z0-9]+\/[^/]+$/.test(pc)) no(403, 'I file li vedono il titolare e i responsabili.') }
       if (p === '/file' && m === 'GET') {
         const cart = dentro(c, q.query.get('cartella') ?? '')
         const voci = await file.elenca(cart)

@@ -23,6 +23,12 @@ const PROPRIE = { // icone disegnate qui (viewBox 256), dove Phosphor in Mirion 
   palette: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M128,32a96,96,0,0,0,0,192c17.7,0,24-12,24-24s-8-20-8-32a20,20,0,0,1,20-20h28c22,0,36-16,36-40C228,64,184,32,128,32Z"/></g><circle cx="84" cy="100" r="13"/><circle cx="124" cy="72" r="13"/><circle cx="168" cy="92" r="13"/><circle cx="84" cy="148" r="13"/>',
   preventivo: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M56,32H200V224l-24-16-24,16-24-16-24,16-24-16-24,16Z"/><line x1="92" y1="88" x2="164" y2="88"/><line x1="92" y1="124" x2="164" y2="124"/><line x1="92" y1="160" x2="132" y2="160"/></g>',
   squadra: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><circle cx="128" cy="76" r="28"/><circle cx="56" cy="124" r="20"/><circle cx="200" cy="124" r="20"/><path d="M80,208a48,48,0,0,1,96,0"/><path d="M24,200a36,36,0,0,1,52-30"/><path d="M232,200a36,36,0,0,0-52-30"/></g>',
+  cervello: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M96,48a32,32,0,0,0-32,32v4a36,36,0,0,0-8,68,36,36,0,0,0,40,56,24,24,0,0,0,32-8V64A24,24,0,0,0,96,48Z"/><path d="M160,48a32,32,0,0,1,32,32v4a36,36,0,0,1,8,68,36,36,0,0,1-40,56,24,24,0,0,1-32-8"/><path d="M128,104h-20M128,152h-24M128,104h20M128,152h24"/></g>',
+  vassoio: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M32,152V200a8,8,0,0,0,8,8H216a8,8,0,0,0,8-8V152"/><path d="M32,152l32-96H192l32,96H176l-16,24H96L80,152Z"/></g>',
+  martello: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M152,104,56,200a17,17,0,0,1-24-24l96-96"/><path d="M128,80l32-32a40,40,0,0,1,56,0l8,8-40,8,16,16-24,24Z"/></g>',
+  letto: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M24,208V56"/><path d="M24,168H232v40"/><path d="M104,168V104h104a24,24,0,0,1,24,24v40"/><circle cx="64" cy="128" r="20"/></g>',
+  rapportino: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><rect x="48" y="40" width="160" height="184" rx="12"/><path d="M96,40V28h64V40"/><path d="M88,104h80M88,140h80M88,176h48"/></g>',
+  negozio: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M40,104V208H216V104"/><path d="M24,104,48,40H208l24,64Z"/><path d="M104,208V152h48v56"/></g>',
   messaggio: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M44,200l-12,28,40-16H208a16,16,0,0,0,16-16V64a16,16,0,0,0-16-16H48A16,16,0,0,0,32,64V180"/><line x1="84" y1="104" x2="172" y2="104"/><line x1="84" y1="140" x2="140" y2="140"/></g>',
   esci: '<path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"/>'
 }
@@ -161,21 +167,31 @@ const PAGINE = [
 const VEDE = {
   titolare: ['oggi', 'task', 'calendario', 'clienti', 'preventivi', 'conti', 'note', 'file', 'squadra'],
   responsabile: ['oggi', 'task', 'calendario', 'clienti', 'preventivi', 'note', 'file', 'squadra'],
-  collaboratore: ['oggi', 'task', 'calendario', 'clienti']
+  collaboratore: ['oggi', 'task', 'calendario', 'clienti', 'note']
 }
 const ruolo = () => IO?.ruolo ?? 'titolare'
-const pagineMie = () => PAGINE.filter(p => VEDE[ruolo()].includes(p.id))
-const pagina = () => { const h = location.hash.slice(1).split('?')[0]; return pagineMie().some(p => p.id === h) || h === 'impostazioni' ? h : 'oggi' }
+const pagineMie = () => {
+  const base = PAGINE.filter(p => VEDE[ruolo()].includes(p.id))
+  if (!CERVELLO_ON() || ruolo() === 'collaboratore') return base
+  // nella prova Mirion si veste per il settore scritto nel Cervello: le raccolte del settore vanno dopo Clienti, il Cervello in fondo
+  const mod = (SETTORI[DATI.cervello?.settore]?.moduli ?? []).map(m => ({ id: 'r-' + m.id, nome: m.nome, icona: m.icona }))
+  const i = base.findIndex(p => p.id === 'clienti') + 1
+  return [...base.slice(0, i), ...mod, ...base.slice(i), { id: 'automatico', nome: 'Automatico', icona: 'sparkle' }, { id: 'cervello', nome: 'Il mio Cervello', icona: 'cervello' }]
+}
+const pagina = () => { if (CERVELLO_ON() && ruolo() === 'titolare' && !DATI.cervello?.settore) return 'benvenuto'; const h = location.hash.slice(1).split('?')[0]; return pagineMie().some(p => p.id === h) || h === 'impostazioni' ? h : 'oggi' }
 const NOMI_RUOLO = { titolare: 'Titolare', responsabile: 'Responsabile', collaboratore: 'Collaboratore' }
 // la squadra vista da qui: il titolare (chi = null) e le persone invitate
 const persone = () => [{ id: null, nome: IO?.titolare || IO?.nome || 'Titolare', ruolo: 'titolare' }, ...(IO?.squadra ?? []).filter(m => m.stato !== 'rimosso')]
 const nomeChi = chi => chi ? (IO?.squadra ?? []).find(m => m.id === chi)?.nome ?? 'Non più in squadra' : (IO?.titolare || 'Titolare')
 const iniziali = n => String(n || '?').split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase()
 const tinta = id => ['var(--t)', 'var(--t2)', '#7cc4ff', '#8fdcb4', '#ffc37a', '#ff8fa3', '#9b8cff', '#6fd6b0'][[...String(id ?? 'tit')].reduce((s, c) => s + c.charCodeAt(0), 0) % 8]
-const avatar = (chi, piccolo = true) => el('span', { class: 'avatar' + (piccolo ? ' piccolo' : ''), title: nomeChi(chi), style: { background: tinta(chi) }, testo: iniziali(nomeChi(chi)) })
+const avatar = (chi, piccolo = true, apribile = true) => {
+  const vai = e => { e.stopPropagation(); e.preventDefault(); apri('persona', chi ?? 'titolare') }
+  return el('span', { class: 'avatar' + (piccolo ? ' piccolo' : '') + (apribile ? ' apribile' : ''), title: nomeChi(chi), style: { background: tinta(chi) }, testo: iniziali(nomeChi(chi)), role: apribile ? 'button' : null, tabindex: apribile ? 0 : null, 'aria-label': apribile ? 'Profilo di ' + nomeChi(chi) : null, onclick: apribile ? vai : null, onkeydown: apribile ? e => { if (e.key === 'Enter') vai(e) } : null })
+}
 const conSquadra = () => ruolo() !== 'collaboratore' && (IO?.squadra ?? []).length > 0
 function sceltaChi (attuale, fai, testo = 'Per chi') {
-  return tendina(el('button', { class: 'quieto', type: 'button' }, attuale === undefined ? ic('squadra') : avatar(attuale), attuale === undefined ? testo : nomeChi(attuale), ic('caret-down')),
+  return tendina(el('button', { class: 'quieto', type: 'button' }, attuale === undefined ? ic('squadra') : avatar(attuale, true, false), attuale === undefined ? testo : nomeChi(attuale), ic('caret-down')),
     () => persone().map(x => ({ testo: x.nome + (x.ruolo !== 'titolare' ? ' · ' + NOMI_RUOLO[x.ruolo].toLowerCase() : ''), scelta: x.id === attuale, fai: () => fai(x.id) })))
 }
 const radice = () => document.getElementById('radice')
@@ -183,7 +199,7 @@ const radice = () => document.getElementById('radice')
 function disegna () {
   applicaTema()
   const p = pagina()
-  const corpo = { oggi: pOggi, task: pTask, calendario: pCalendario, clienti: pClienti, preventivi: pPreventivi, conti: pConti, note: pNote, file: pFile, squadra: pSquadra, impostazioni: pImpostazioni }[p]()
+  const corpo = p.startsWith('r-') ? pRaccolta(p.slice(2)) : ({ oggi: pOggi, task: pTask, calendario: pCalendario, clienti: pClienti, preventivi: pPreventivi, conti: pConti, note: pNote, file: pFile, squadra: pSquadra, cervello: pCervello, automatico: pAutomatico, benvenuto: pBenvenuto, impostazioni: pImpostazioni }[p])()
   const vecchia = radice().querySelector('.pagina')
   const nuova = el('section', { class: 'card pagina', 'aria-label': p }, corpo)
   if (vecchia && vecchia.dataset.p === p) nuova.style.animation = 'none' // stessa pagina che si ridisegna: niente salto
@@ -196,17 +212,18 @@ function disegna () {
       pagineMie().map(x => el('a', { href: '#' + x.id, 'aria-current': x.id === p ? 'page' : null }, ic(x.icona), el('span', { testo: x.id === 'oggi' && ruolo() === 'collaboratore' ? 'La mia giornata' : x.nome }))),
       tendina(el('button', { class: 'voce-barra', type: 'button', 'aria-label': 'Personalizza i colori' }, ic('palette'), el('span', { testo: 'Colori' })), () => [pannelloColori()], { fisso: true }),
       el('a', { href: '#impostazioni', 'aria-current': p === 'impostazioni' ? 'page' : null }, ic('gear-six'), el('span', { testo: 'Impostazioni' }))),
-    nuova))
+    nuova), ...[schedaAperta()].filter(Boolean))
 }
 // la striscia della prova: entra come titolare, responsabile o collaboratore per vedere cosa vede ognuno, e ricomincia da capo
 function bannerProva () {
   const r = ruolo()
   const chip = (k, t) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(r === k), onclick: () => { if (r !== k) PROVA.entraCome(k) } }, t)
   return el('div', { class: 'striscia-prova', role: 'region', 'aria-label': 'Prova' },
-    el('span', { class: 'etichetta att', testo: 'Prova' }), el('span', { class: 'piccolo', testo: 'Dati inventati, IA simulata. Guarda come:' }),
-    el('div', { class: 'chips' }, chip('titolare', 'Titolare'), chip('responsabile', 'Responsabile'), chip('collaboratore', 'Collaboratore')),
+    el('span', { class: 'etichetta att', testo: 'Prova' }), el('span', { class: 'piccolo', testo: 'Dati inventati, IA simulata.' }),
+    PROVA.attivita ? el('div', { class: 'chips' }, [['rossi', 'Studio Rossi', 'martello'], ['glicine', 'B&B Il Glicine', 'letto'], ['voi', 'La vostra, da zero', 'plus']].map(([k, t, i]) => el('button', { class: 'chip chip-attivita', type: 'button', 'aria-pressed': String(PROVA.attivita() === k), onclick: () => { if (PROVA.attivita() !== k) PROVA.entraIn(k) } }, ic(i), ' ', t))) : null,
+    !PROVA.attivita || PROVA.attivita() === 'rossi' ? el('div', { class: 'chips' }, chip('titolare', 'Titolare'), chip('responsabile', 'Responsabile'), chip('collaboratore', 'Collaboratore')) : null,
     location.pathname.includes('/demo/') && window.top === window ? el('a', { class: 'quieto', href: '../', 'aria-label': 'Torna alle app della demo' }, ic('squares-four'), 'Le app') : null,
-    el('button', { class: 'quieto', type: 'button', onclick: async () => { if (await conferma({ titolo: 'Ricominciare la prova?', testo: 'Tolgo quello che hai cambiato e rimetto i dati di esempio di Studio Rossi.', si: 'Ricomincia' })) PROVA.ricomincia() } }, ic('arrow-counter-clockwise'), 'Ricomincia'))
+    el('button', { class: 'quieto', type: 'button', onclick: async () => { if (await conferma({ titolo: 'Ricominciare la prova?', testo: 'Tolgo quello che hai cambiato e rimetto i dati di esempio (Studio Rossi, B&B Il Glicine e la vostra da zero).', si: 'Ricomincia' })) PROVA.ricomincia() } }, ic('arrow-counter-clockwise'), 'Ricomincia'))
 }
 const testa = (titolo, sotto, ...destra) => el('header', { class: 'testa' }, el('div', {}, el('h1', { testo: titolo }), sotto ? el('div', { class: 'piccolo', testo: sotto }) : null), destra.length ? el('div', { class: 'riga' }, destra) : null)
 const sez = (titolo, ...figli) => el('div', { class: 'sez' }, el('h2', { class: 'sopra' }, titolo), figli)
@@ -214,6 +231,7 @@ const vuoto = t => el('p', { class: 'vuoto', testo: t })
 async function copia (testo) { try { await navigator.clipboard.writeText(testo); avviso('Copiato: incollalo dove vuoi.') } catch { avviso('Non riesco a copiare: seleziona il testo e copialo a mano.', 'no') } }
 // le card IA: il browser manda il nome della card e i suoi dati, il server aggiunge il prompt e conta l'uso
 async function chiediIA (carta, input) {
+  if (CERVELLO_ON() && DATI.cervello) input = { ...input, cervello: riassuntoCervello() }
   const r = await server('POST', '/ia', { carta, input })
   if (IO) { IO.usate = r.usate; IO.limite = r.limite }
   return r.risultato
@@ -241,6 +259,7 @@ function pOggi () {
   const m = conteggi(oggi.slice(0, 7))
   return [
     testa(`${saluto}${IO?.nome ? ', ' + IO.nome.split(' ')[0] : ''}`, dataBella(oggi, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · i tuoi dati, solo tuoi'),
+    CERVELLO_ON() ? [cartaLunedi(), cartaProposteAuto(), avvisoNovita(), avvisoCollegamenti(), cartaIncasella()] : null,
     el('div', { class: 'due' },
       el('div', {},
         sez('Da fare', task.length ? el('div', { class: 'elenco' }, task.map(rigaTask)) : vuoto('Niente in scadenza. Bel lavoro.')),
@@ -260,27 +279,26 @@ const numero = (t, v) => el('div', { class: 'numero' }, el('small', { testo: t }
 function rigaTask (t) {
   const oggi = oggiISO()
   return el('div', { class: 'voce-riga' + (t.fatta ? ' fatta' : '') },
-    el('button', { class: 'spunta', type: 'button', role: 'checkbox', 'aria-checked': String(Boolean(t.fatta)), 'aria-label': 'Fatta', onclick: () => cambia(d => { const x = d.task.find(y => y.id === t.id); x.fatta = !x.fatta; x.fattaIl = x.fatta ? new Date().toISOString() : null }) }, t.fatta ? ic('check') : null),
-    el('div', { class: 'testo' }, el('b', { testo: t.titolo }), t.scadenza ? el('small', { testo: (t.scadenza < oggi && !t.fatta ? 'scaduta · ' : '') + dataBella(t.scadenza) }) : null),
+    el('button', { class: 'spunta', type: 'button', role: 'checkbox', 'aria-checked': String(Boolean(t.fatta)), 'aria-label': 'Fatta', onclick: () => cambia(d => { const x = d.task.find(y => y.id === t.id); x.fatta = !x.fatta; x.fattaIl = x.fatta ? new Date().toISOString() : null; segna(x, x.fatta ? 'l\'ha fatta' : 'l\'ha riaperta') }) }, t.fatta ? ic('check') : null),
+    el('div', { class: 'testo apribile-riga', role: 'button', tabindex: 0, onclick: () => apri('task', t.id), onkeydown: e => { if (e.key === 'Enter') apri('task', t.id) } }, el('b', { testo: t.titolo }), t.scadenza ? el('small', { testo: (t.scadenza < oggi && !t.fatta ? 'scaduta · ' : '') + dataBella(t.scadenza) }) : null),
     conSquadra() ? sceltaChiPiccola(t) : null,
     el('div', { class: 'azioni' }, ruolo() === 'collaboratore' && t.da !== IO.io ? null : el('button', { class: 'quieto', type: 'button', 'aria-label': 'Elimina', onclick: async () => { if (await conferma({ titolo: 'Eliminare la task?', testo: t.titolo, si: 'Elimina', pericolo: true })) cambia(d => { d.task = d.task.filter(y => y.id !== t.id) }) } }, ic('trash'))))
 }
 let filtroTask = 'da-fare', filtroChi, chiNuova
 // l'avatar sulla task: toccandolo si passa a un'altra persona (titolare e responsabili)
 function sceltaChiPiccola (t) {
-  return tendina(el('button', { class: 'avatar-bot', type: 'button', 'aria-label': 'Assegnata a ' + nomeChi(t.chi ?? null) + ': cambia' }, avatar(t.chi ?? null)),
-    () => [el('div', { class: 'sopra', style: { padding: '6px 10px' }, testo: 'Passa a' }), ...persone().map(x => ({ testo: x.nome, scelta: x.id === (t.chi ?? null), fai: () => cambia(d => { d.task.find(y => y.id === t.id).chi = x.id }) }))], { destra: true })
+  return avatar(t.chi ?? null) // toccandolo si apre il profilo; per passarla a un altro si apre la task
 }
 function pTask () {
   const titolo = el('input', { class: 'casella', placeholder: 'Nuova task, poi Invio', 'aria-label': 'Nuova task', maxlength: 200 })
   const scad = el('input', { class: 'casella', type: 'date', 'aria-label': 'Scadenza', style: { flex: '0 0 170px' } })
-  const aggiungi = () => { const v = titolo.value.trim(); if (!v) return titolo.focus(); cambia(d => d.task.unshift({ id: id(), titolo: v, scadenza: scad.value || null, fatta: false, creata: new Date().toISOString(), chi: ruolo() === 'collaboratore' ? IO.io : (chiNuova ?? null), da: IO?.io ?? null })); setTimeout(() => radice().querySelector('.pagina input')?.focus()) }
+  const aggiungi = () => { const v = titolo.value.trim(); if (!v) return titolo.focus(); cambia(d => { const n = { id: id(), titolo: v, scadenza: scad.value || null, fatta: false, creata: new Date().toISOString(), chi: ruolo() === 'collaboratore' ? IO.io : (chiNuova ?? null), da: IO?.io ?? null }; segna(n, n.chi !== ioId() ? 'l\'ha creata per ' + nomeChi(n.chi) : 'l\'ha creata'); d.task.unshift(n) }); setTimeout(() => radice().querySelector('.pagina input')?.focus()) }
   titolo.addEventListener('keydown', e => { if (e.key === 'Enter') aggiungi() })
   const lista = DATI.task.filter(t => filtroTask === 'tutte' || (filtroTask === 'fatte' ? t.fatta : !t.fatta)).filter(t => filtroChi === undefined || (t.chi ?? null) === filtroChi)
     .sort((a, b) => (a.fatta - b.fatta) || (a.scadenza ?? '9').localeCompare(b.scadenza ?? '9'))
   const chip = (k, t) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(filtroTask === k), onclick: () => { filtroTask = k; disegna() } }, t)
   const aperte = DATI.task.filter(t => !t.fatta).length
-  const filtroP = conSquadra() ? tendina(el('button', { class: 'quieto', type: 'button' }, filtroChi === undefined ? ic('squadra') : avatar(filtroChi), filtroChi === undefined ? 'Tutta la squadra' : nomeChi(filtroChi), ic('caret-down')),
+  const filtroP = conSquadra() ? tendina(el('button', { class: 'quieto', type: 'button' }, filtroChi === undefined ? ic('squadra') : avatar(filtroChi, true, false), filtroChi === undefined ? 'Tutta la squadra' : nomeChi(filtroChi), ic('caret-down')),
     () => [{ testo: 'Tutta la squadra', scelta: filtroChi === undefined, fai: () => { filtroChi = undefined; disegna() } }, ...persone().map(x => ({ testo: x.nome, scelta: x.id === filtroChi, fai: () => { filtroChi = x.id; disegna() } }))], { destra: true }) : null
   return [testa(ruolo() === 'collaboratore' ? 'Le mie task' : 'Task', `${aperte} da fare` + (ruolo() === 'collaboratore' ? ` · te le assegna ${IO.titolare}` : ''), el('div', { class: 'chips' }, chip('da-fare', 'Da fare'), chip('fatte', 'Fatte'), chip('tutte', 'Tutte')), filtroP),
     el('div', { class: 'riga' }, titolo, scad, conSquadra() ? sceltaChi(chiNuova ?? null, x => { chiNuova = x; disegna() }) : null, el('button', { class: 'bot', type: 'button', onclick: aggiungi }, ic('plus'), 'Aggiungi')),
@@ -291,7 +309,7 @@ function pTask () {
 let settimanaDa = null, giornoScelto = null
 function rigaEvento (e) {
   return el('div', { class: 'voce-riga' }, el('span', { class: 'ora', testo: e.ora || 'tutto il giorno' }),
-    el('div', { class: 'testo' }, el('b', { testo: e.titolo }), e.luogo ? el('small', { testo: e.luogo }) : null),
+    el('div', { class: 'testo apribile-riga', role: 'button', tabindex: 0, onclick: () => apri('evento', e.id), onkeydown: v => { if (v.key === 'Enter') apri('evento', e.id) } }, el('b', { testo: e.titolo }), e.luogo ? el('small', { testo: e.luogo }) : null),
     conSquadra() ? el('span', { class: 'riga', style: { gap: '6px' } }, avatar(e.chi ?? null), el('small', { class: 'piccolo', testo: nomeChi(e.chi ?? null) })) : null,
     el('div', { class: 'azioni' }, ruolo() === 'collaboratore' ? null : el('button', { class: 'quieto', type: 'button', 'aria-label': 'Elimina', onclick: async () => { if (await conferma({ titolo: 'Togliere l\'appuntamento?', testo: e.titolo, si: 'Togli', pericolo: true })) cambia(d => { d.eventi = d.eventi.filter(y => y.id !== e.id) }) } }, ic('trash'))))
 }
@@ -304,7 +322,7 @@ function pCalendario () {
   const titolo = el('input', { class: 'casella', placeholder: 'Appuntamento', 'aria-label': 'Appuntamento', maxlength: 160 })
   const ora = el('input', { class: 'casella', type: 'time', 'aria-label': 'Ora', style: { flex: '0 0 130px' } })
   const luogo = el('input', { class: 'casella', placeholder: 'Dove (se serve)', 'aria-label': 'Dove', maxlength: 160 })
-  const aggiungi = () => { const v = titolo.value.trim(); if (!v) return titolo.focus(); cambia(d => d.eventi.push({ id: id(), titolo: v, giorno: giornoScelto, ora: ora.value || null, luogo: luogo.value.trim() || null, chi: ruolo() === 'collaboratore' ? IO.io : (chiNuova ?? null) })) }
+  const aggiungi = () => { const v = titolo.value.trim(); if (!v) return titolo.focus(); cambia(d => { const n = { id: id(), titolo: v, giorno: giornoScelto, ora: ora.value || null, luogo: luogo.value.trim() || null, chi: ruolo() === 'collaboratore' ? IO.io : (chiNuova ?? null), creato: new Date().toISOString(), da: ioId() }; segna(n, 'l\'ha aggiunto'); d.eventi.push(n) }) }
   titolo.addEventListener('keydown', e => { if (e.key === 'Enter') aggiungi() })
   const delGiorno = DATI.eventi.filter(e => e.giorno === giornoScelto).sort((a, b) => (a.ora ?? '').localeCompare(b.ora ?? ''))
   return [testa('Calendario', `settimana dal ${dataBella(giorni[0], { day: 'numeric', month: 'long' })}`,
@@ -313,10 +331,18 @@ function pCalendario () {
     el('button', { class: 'quieto', type: 'button', 'aria-label': 'Settimana dopo', onclick: () => sposta(1) }, ic('caret-right'))),
   el('div', { class: 'settimana' }, giorni.map(g => el('div', { class: 'giorno' + (g === oggi ? ' oggi' : '') + (g === giornoScelto ? ' scelto' : ''), role: 'button', tabindex: 0, onclick: () => { giornoScelto = g; disegna() }, onkeydown: e => { if (e.key === 'Enter') { giornoScelto = g; disegna() } } },
     el('header', {}, dataBella(g, { weekday: 'short' }), el('b', { testo: new Date(g + 'T12:00').getDate() })),
-    DATI.eventi.filter(e => e.giorno === g).sort((a, b) => (a.ora ?? '').localeCompare(b.ora ?? '')).map(e => el('div', { class: 'ev', style: conSquadra() ? { 'border-left': `3px solid ${tinta(e.chi ?? null)}` } : null, testo: (e.ora ? e.ora + ' ' : '') + e.titolo }))))),
+    (() => { // la casella resta della stessa altezza: se le cose sono tante, scorrono dentro
+      const ev = DATI.eventi.filter(e => e.giorno === g).sort((a, b) => (a.ora ?? '').localeCompare(b.ora ?? ''))
+      const tk = DATI.task.filter(t => t.scadenza === g)
+      const n = ev.length + tk.length
+      return [el('div', { class: 'giorno-lista' }, ev.map(e => el('button', { class: 'ev', type: 'button', style: conSquadra() ? { 'border-left': `3px solid ${tinta(e.chi ?? null)}` } : null, onclick: x => { x.stopPropagation(); apri('evento', e.id) }, testo: (e.ora ? e.ora + ' ' : '') + e.titolo })),
+        tk.map(t => el('button', { class: 'ev task' + (t.fatta ? ' fatta' : ''), type: 'button', style: conSquadra() ? { 'border-left': `3px solid ${tinta(t.chi ?? null)}` } : null, onclick: x => { x.stopPropagation(); apri('task', t.id) } }, ic(t.fatta ? 'check' : 'check-square'), ' ', t.titolo))),
+        n > 3 ? el('small', { class: 'giorno-conta', testo: n + ' cose' }) : null]
+    })()))),
   sez(dataBella(giornoScelto, { weekday: 'long', day: 'numeric', month: 'long' }),
     el('div', { class: 'riga' }, titolo, ora, luogo, conSquadra() ? sceltaChi(chiNuova ?? null, x => { chiNuova = x; disegna() }) : null, el('button', { class: 'bot', type: 'button', onclick: aggiungi }, ic('calendar-plus'), 'Aggiungi')),
-    delGiorno.length ? el('div', { class: 'elenco', style: { 'margin-top': '8px' } }, delGiorno.map(rigaEvento)) : vuoto('Niente in questo giorno.'))]
+    delGiorno.length ? el('div', { class: 'elenco', style: { 'margin-top': '8px' } }, delGiorno.map(rigaEvento)) : vuoto('Nessun appuntamento in questo giorno.'),
+    DATI.task.some(t => t.scadenza === giornoScelto) ? [el('h2', { class: 'sopra', style: { 'margin-top': '14px' }, testo: 'Task in scadenza' }), el('div', { class: 'elenco' }, DATI.task.filter(t => t.scadenza === giornoScelto).map(rigaTask))] : null)]
 }
 
 // Clienti
@@ -420,6 +446,7 @@ function pConti () {
     el('button', { class: 'quieto', type: 'button', onclick: () => riassumiMese(meseConti, nomeM), disabled: CONTI_IA?.attesa }, ic('sparkle'), 'Riassumi il mese'),
     c.daIncassare ? el('button', { class: 'bot', type: 'button', onclick: sollecita, disabled: CONTI_IA?.attesa }, ic('sparkle'), 'Sollecita chi non ha pagato') : null, sceltaMese),
     cartaConti(),
+    cartaBanca(),
     el('div', { class: 'tre' }, numero('Incassato nel mese', euro(c.entrate)), numero('Uscite nel mese', euro(c.uscite)), numero('Da incassare', euro(c.daIncassare))),
     sogliaForfettario(),
     sez('Nuovo movimento', el('div', { class: 'chips', style: { 'margin-bottom': '10px' } }, chip('entrata', 'Entrata'), chip('uscita', 'Uscita')),
@@ -428,7 +455,7 @@ function pConti () {
         ? [el('button', { class: 'bot', type: 'button', onclick: () => aggiungi(true) }, ic('check'), 'Incassata'), el('button', { class: 'quieto', type: 'button', onclick: () => aggiungi(false) }, ic('clock'), 'Da incassare')]
         : el('button', { class: 'bot', type: 'button', onclick: () => aggiungi(true) }, ic('plus'), 'Aggiungi uscita'))),
     sez('Movimenti', lista.length ? el('div', { class: 'elenco' }, lista.map(m => el('div', { class: 'voce-riga' },
-      el('div', { class: 'testo' }, el('b', { testo: m.descrizione || (m.tipo === 'entrata' ? 'Entrata' : 'Uscita') }), el('small', { testo: [dataBella(m.giorno), DATI.clienti.find(x => x.id === m.cliente)?.nome].filter(Boolean).join(' · ') })),
+      el('div', { class: 'testo' }, el('b', { testo: m.descrizione || (m.tipo === 'entrata' ? 'Entrata' : 'Uscita') }), el('small', { testo: [dataBella(m.giorno), DATI.clienti.find(x => x.id === m.cliente)?.nome, m.banca ? (m.incassatoIl ? 'pagata, vista in banca il ' + dataBella(m.incassatoIl) : 'dalla banca') : null].filter(Boolean).join(' · ') })),
       m.tipo === 'entrata' && !m.incassato ? el('button', { class: 'quieto', type: 'button', onclick: () => cambia(d => { d.movimenti.find(y => y.id === m.id).incassato = true }) }, ic('check'), 'Incassata') : null,
       el('span', { class: 'importo ' + m.tipo, testo: (m.tipo === 'uscita' ? '−' : '+') + euro(m.importo) }),
       el('button', { class: 'quieto', type: 'button', 'aria-label': 'Elimina', onclick: async () => { if (await conferma({ titolo: 'Eliminare il movimento?', testo: `${m.descrizione || m.tipo} · ${euro(m.importo)}`, si: 'Elimina', pericolo: true })) cambia(d => { d.movimenti = d.movimenti.filter(y => y.id !== m.id) }) } }, ic('trash'))))) : vuoto('Nessun movimento in questo mese.')),
@@ -506,7 +533,7 @@ async function scriviPreventivo () {
   if (!PV.richiesta.trim()) return avviso('Scrivi in due righe cosa ti hanno chiesto.', 'no')
   PV.attesa = true; disegna()
   try {
-    const r = await chiediIA('preventivo', { cliente: DATI.clienti.find(c => c.id === PV.cliente)?.nome, richiesta: PV.richiesta, listino: DATI.listino })
+    const r = await chiediIA('preventivo', { cliente: DATI.clienti.find(c => c.id === PV.cliente)?.nome, richiesta: PV.richiesta, listino: CERVELLO_ON() && DATI.cervello?.servizi?.length ? DATI.cervello.servizi.map(x => `${x.nome}: ${x.prezzo} €${x.unita ? '/' + x.unita : ''}`).join('\n') : DATI.listino })
     PV.nuovo = { id: id(), numero: prossimoNumero(), cliente: PV.cliente, giorno: oggiISO(), oggetto: r.oggetto, voci: r.voci, note: r.note, stato: 'bozza', daIA: true }
   } catch (e) { avviso(e.message, 'no') }
   PV.attesa = false; disegna()
@@ -527,7 +554,7 @@ function editorPv (p, { nuovo }) {
       el('button', { class: 'quieto', type: 'button', 'aria-label': 'Togli la voce', onclick: () => { p.voci.splice(i, 1); disegna() } }, ic('x')))))
   const salvaPv = (stato) => {
     if (!p.voci.length) return avviso('Aggiungi almeno una voce.', 'no')
-    cambia(d => { const i = d.preventivi.findIndex(x => x.id === p.id); const pulito = { ...p, stato: stato ?? p.stato, daIA: undefined }; if (i >= 0) d.preventivi[i] = pulito; else d.preventivi.unshift(pulito) })
+    cambia(d => { const i = d.preventivi.findIndex(x => x.id === p.id); const pulito = { ...p, stato: stato ?? p.stato, daIA: undefined }; segna(pulito, i >= 0 ? 'l\'ha modificato' : p.daIA ? 'l\'ha creato con l\'IA' : 'l\'ha creato'); if (i >= 0) d.preventivi[i] = pulito; else d.preventivi.unshift(pulito) })
     PV.nuovo = null; PV.aperto = null; PV.richiesta = ''; avviso('Preventivo salvato.'); disegna()
   }
   const nomeCli = DATI.clienti.find(c => c.id === p.cliente)?.nome
@@ -569,14 +596,16 @@ function pPreventivi () {
   const aperti = DATI.preventivi.filter(p => p.stato === 'inviato')
   return [testa('Preventivi', `${aperti.length} in attesa di risposta · ${euro(aperti.reduce((s, p) => s + totalePv(p), 0))}`,
     el('button', { class: 'quieto', type: 'button', onclick: () => { PV.nuovo = { id: id(), numero: prossimoNumero(), cliente: PV.cliente, giorno: oggiISO(), oggetto: '', voci: [{ descrizione: '', quantita: 1, unita: '', prezzo: 0 }], note: '', stato: 'bozza' }; PV.aperto = null; disegna() } }, ic('plus'), 'Preventivo da zero')),
+  ruolo() === 'collaboratore' ? null : el('div', { class: 'riga', style: { 'justify-content': 'flex-end', 'margin-bottom': '10px' } }, el('button', { class: 'quieto', type: 'button', disabled: CF.attesa, onclick: collegaFileIA }, ic('sparkle'), 'Collega i file con l\'IA')),
+  cartaCollegaFile(),
   carta,
   sez('I tuoi preventivi', lista.length ? el('div', { class: 'elenco' }, lista.map(p => {
     const [nomeStato, cls] = STATI_PV[p.stato] ?? STATI_PV.bozza
     const stato = tendina(el('button', { class: 'etichetta ' + cls, type: 'button', style: { border: 0, cursor: 'pointer' } }, nomeStato),
-      () => Object.entries(STATI_PV).map(([k, [t]]) => ({ testo: t, scelta: k === p.stato, fai: () => cambia(d => { d.preventivi.find(x => x.id === p.id).stato = k }) })), { destra: true })
+      () => Object.entries(STATI_PV).map(([k, [t]]) => ({ testo: t, scelta: k === p.stato, fai: () => cambia(d => { const x = d.preventivi.find(y => y.id === p.id); x.stato = k; segna(x, 'l\'ha segnato ' + STATI_PV[k][0].toLowerCase()) }) })), { destra: true })
     const giaNeiConti = DATI.movimenti.some(m => m.preventivo === p.id)
     return el('div', { class: 'voce-riga' }, el('div', { class: 'icona-tonda' }, ic('preventivo')),
-      el('div', { class: 'testo', style: { cursor: 'pointer' }, onclick: () => { PV.aperto = p.id; PV.nuovo = null; disegna(); window.scrollTo({ top: 0, behavior: 'smooth' }) } }, el('b', { testo: p.oggetto || 'Preventivo ' + p.numero }), el('small', { testo: ['n. ' + p.numero, dataBella(p.giorno), DATI.clienti.find(c => c.id === p.cliente)?.nome].filter(Boolean).join(' · ') })),
+      el('div', { class: 'testo apribile-riga', role: 'button', tabindex: 0, onclick: () => apri('preventivo', p.id), onkeydown: e => { if (e.key === 'Enter') apri('preventivo', p.id) } }, el('b', { testo: p.oggetto || 'Preventivo ' + p.numero }), el('small', { testo: ['n. ' + p.numero, dataBella(p.giorno), DATI.clienti.find(c => c.id === p.cliente)?.nome, (p.file ?? []).length ? `${p.file.length} file` : null].filter(Boolean).join(' · ') })),
       p.stato === 'accettato' && !giaNeiConti ? el('button', { class: 'quieto', type: 'button', onclick: () => { cambia(d => d.movimenti.push({ id: id(), tipo: 'entrata', importo: Math.round(totalePv(p) * 100) / 100, descrizione: `Preventivo ${p.numero}${p.oggetto ? ' · ' + p.oggetto : ''}`, giorno: oggiISO(), cliente: p.cliente, incassato: false, preventivo: p.id })); avviso('Messo nei Conti, da incassare.') } }, ic('conti'), 'Metti nei conti') : null,
       el('span', { class: 'importo', testo: euro(totalePv(p)) }), stato,
       el('div', { class: 'azioni' }, el('button', { class: 'quieto', type: 'button', 'aria-label': 'Copia il testo', onclick: () => copia(testoPv(p)) }, ic('copy')),
@@ -679,18 +708,365 @@ function pSquadra () {
 function pNote () {
   const scelta = location.hash.split('?')[1]
   const nota = DATI.note.find(n => n.id === scelta) ?? DATI.note.slice().sort((a, b) => b.modificata.localeCompare(a.modificata))[0] ?? null
-  const nuova = () => { const n = { id: id(), titolo: '', testo: '', modificata: new Date().toISOString() }; cambia(d => d.note.unshift(n)); location.hash = 'note?' + n.id }
+  const nuova = () => { const n = { id: id(), titolo: '', testo: '', modificata: new Date().toISOString(), da: ioId(), condivisa: ruolo() === 'titolare' ? undefined : 'privata' }; cambia(d => d.note.unshift(n)); location.hash = 'note?' + n.id }
+  const mia = n => (n.da ?? null) === ioId()
   let timer
   const scrivi = (campo, v) => { const n = DATI.note.find(x => x.id === nota.id); n[campo] = v; n.modificata = new Date().toISOString(); clearTimeout(timer); timer = setTimeout(salva, 300) }
   const lista = DATI.note.slice().sort((a, b) => b.modificata.localeCompare(a.modificata))
   return [testa('Note', `${DATI.note.length} note`, el('button', { class: 'bot', type: 'button', onclick: nuova }, ic('plus'), 'Nuova nota')),
     el('div', { class: 'note' },
-      el('div', { class: 'note-lista' }, lista.length ? lista.map(n => el('button', { type: 'button', 'aria-current': String(n.id === nota?.id), onclick: () => { location.hash = 'note?' + n.id } }, el('b', { testo: n.titolo || 'Senza titolo' }), el('small', { testo: dataBella(n.modificata.slice(0, 10)) }))) : vuoto('Nessuna nota.')),
+      el('div', { class: 'note-lista' }, lista.length ? lista.map(n => el('button', { type: 'button', 'aria-current': String(n.id === nota?.id), onclick: () => { location.hash = 'note?' + n.id } }, el('b', { testo: n.titolo || 'Senza titolo' }), el('small', {}, dataBella(n.modificata.slice(0, 10)), mia(n) ? '' : ' · da ' + nomeChi(n.da ?? null), n.condivisa && n.condivisa !== 'privata' ? el('span', { class: 'segno-condivisa' }, ic('squadra')) : null, (n.allegati ?? []).length ? el('span', { class: 'segno-condivisa' }, ic('paperclip')) : null))) : vuoto('Nessuna nota.')),
       nota ? el('div', { style: { display: 'grid', gap: '10px', 'align-content': 'start' } },
         el('input', { class: 'casella', placeholder: 'Titolo', value: nota.titolo, 'aria-label': 'Titolo', style: { 'font-weight': '800', 'font-size': '18px' }, oninput: e => scrivi('titolo', e.target.value), onchange: disegna }),
-        el('textarea', { class: 'casella', placeholder: 'Scrivi qui…', 'aria-label': 'Testo', style: { 'min-height': '50vh' }, oninput: e => scrivi('testo', e.target.value) }, nota.testo),
-        el('div', { class: 'riga', style: { 'justify-content': 'flex-end' } }, el('button', { class: 'quieto pericolo', type: 'button', onclick: async () => { if (await conferma({ titolo: 'Eliminare la nota?', testo: nota.titolo || 'Senza titolo', si: 'Elimina', pericolo: true })) { cambia(d => { d.note = d.note.filter(y => y.id !== nota.id) }); location.hash = 'note' } } }, ic('trash'), 'Elimina')))
+        el('div', { class: 'riga', style: { 'justify-content': 'space-between' } }, el('span', { class: 'piccolo' }, mia(nota) ? 'La tua nota' : 'Scritta da ' + nomeChi(nota.da ?? null)), mia(nota) || ruolo() === 'titolare' ? sceltaCondivisa(nota) : el('span', { class: 'etichetta', style: { background: 'var(--vetro2)' } }, ic(CONDIVISA(nota)[1]), ' ', CONDIVISA(nota)[0])),
+        el('textarea', { class: 'casella', placeholder: 'Scrivi qui…', 'aria-label': 'Testo', style: { 'min-height': '40vh' }, oninput: e => scrivi('testo', e.target.value) }, nota.testo),
+        allegatiNota(nota),
+        !mia(nota) && ruolo() !== 'titolare' ? null : el('div', { class: 'riga', style: { 'justify-content': 'flex-end' } }, el('button', { class: 'quieto pericolo', type: 'button', onclick: async () => { if (await conferma({ titolo: 'Eliminare la nota?', testo: nota.titolo || 'Senza titolo', si: 'Elimina', pericolo: true })) { cambia(d => { d.note = d.note.filter(y => y.id !== nota.id) }); location.hash = 'note' } } }, ic('trash'), 'Elimina')))
         : vuoto(DATI.note.length ? 'Scegli una nota a sinistra.' : 'Crea la prima nota.'))]
+}
+
+// ── Le schede che si aprono sopra la pagina (Marco, 28-11): il profilo di una persona toccando il suo avatar, la task, l'appuntamento
+// e il preventivo, ognuno con il suo storico. Si chiudono con la X, toccando fuori o con Esc.
+let SCHEDA = null
+const apri = (tipo, id) => { SCHEDA = { tipo, id }; disegna() }
+const chiudiScheda = () => { SCHEDA = null; disegna() }
+addEventListener('keydown', e => { if (e.key === 'Escape' && SCHEDA && !document.querySelector('.tendina, .velo:not(.scheda-velo)')) chiudiScheda() })
+function schedaAperta () {
+  if (!SCHEDA) return null
+  const f = { persona: schedaPersona, task: schedaTask, evento: schedaEvento, preventivo: schedaPreventivo }[SCHEDA.tipo]
+  const corpo = f?.(SCHEDA.id); if (!corpo) { SCHEDA = null; return null }
+  return el('div', { class: 'velo scheda-velo', onclick: e => { if (e.target.classList.contains('scheda-velo')) chiudiScheda() } },
+    el('div', { class: 'card scheda', role: 'dialog', 'aria-modal': 'true' }, el('button', { class: 'quieto chiudi-scheda', type: 'button', 'aria-label': 'Chiudi', onclick: chiudiScheda }, ic('x')), corpo))
+}
+// lo storico: chi ha fatto cosa e quando (le cose di prima hanno almeno «creata» e «fatta», ricavate dalle date)
+const ioId = () => IO?.io ?? null
+function segna (x, cosa) { (x.storia ??= []).push({ quando: new Date().toISOString(), chi: ioId(), cosa }); if (x.storia.length > 40) x.storia.splice(0, x.storia.length - 40) }
+function storiaDi (x) {
+  const s = [...(x.storia ?? [])]
+  if ((x.creata || x.creato) && !s.some(v => /^(creat|aggiunt)/.test(v.cosa))) s.push({ quando: x.creata || x.creato, chi: x.da ?? null, cosa: 'l\'ha creata' })
+  if (x.fatta && x.fattaIl && !s.some(v => v.cosa === 'l\'ha fatta')) s.push({ quando: x.fattaIl, chi: x.chi ?? null, cosa: 'l\'ha fatta' })
+  return s.sort((a, b) => b.quando.localeCompare(a.quando))
+}
+function quandoBello (iso) {
+  if (!iso) return ''
+  const d = new Date(iso), g = giornoISO(d), oggi = oggiISO(), ieri = giornoISO(new Date(Date.now() - 864e5))
+  const ora = iso.length > 10 ? ' alle ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : ''
+  return (g === oggi ? 'oggi' : g === ieri ? 'ieri' : dataBella(g)) + ora
+}
+const elencoStoria = x => { const s = storiaDi(x); return s.length ? el('div', { class: 'storia' }, s.map(v => el('div', { class: 'storia-voce' }, avatar(v.chi, true, false), el('div', {}, el('b', { testo: nomeChi(v.chi) }), ' ', v.cosa, el('small', { testo: quandoBello(v.quando) }))))) : vuoto('Ancora niente.') }
+const rigaMini = (icona, titolo, sotto, fai, extra) => el('button', { class: 'voce-mini', type: 'button', onclick: fai }, el('div', { class: 'icona-tonda' }, ic(icona)), el('div', { class: 'testo' }, el('b', { testo: titolo }), sotto ? el('small', { testo: sotto }) : null), extra ?? null)
+
+// il profilo: cosa sta facendo, i prossimi appuntamenti, cosa ha fatto e le ultime cose che ha toccato
+function schedaPersona (k) {
+  const chi = k === 'titolare' ? null : k
+  const p = persone().find(x => x.id === chi) ?? (chi === ioId() ? { id: chi, nome: IO.nome, ruolo: IO.ruolo } : null); if (!p) return null
+  const oggi = oggiISO(), setteFa = giornoISO(new Date(Date.now() - 7 * 864e5))
+  const sue = DATI.task.filter(t => (t.chi ?? null) === chi)
+  const aperte = sue.filter(t => !t.fatta).sort((a, b) => (a.scadenza ?? '9').localeCompare(b.scadenza ?? '9'))
+  const fatte = sue.filter(t => t.fatta).sort((a, b) => (b.fattaIl ?? '').localeCompare(a.fattaIl ?? ''))
+  const ev = DATI.eventi.filter(e => (e.chi ?? null) === chi && e.giorno >= oggi).sort((a, b) => (a.giorno + (a.ora ?? '')).localeCompare(b.giorno + (b.ora ?? ''))).slice(0, 5)
+  const ritardo = aperte.filter(t => t.scadenza && t.scadenza < oggi).length
+  const recente = [...DATI.task.map(x => ['task', x]), ...DATI.eventi.map(x => ['evento', x])].flatMap(([tipo, x]) => storiaDi(x).filter(v => (v.chi ?? null) === chi).map(v => ({ ...v, tipo, x }))).sort((a, b) => b.quando.localeCompare(a.quando)).slice(0, 8)
+  const m = (IO?.squadra ?? []).find(x => x.id === chi)
+  return [el('div', { class: 'profilo-cima' }, el('span', { class: 'avatar grande', style: { background: tinta(chi) }, testo: iniziali(p.nome) }),
+      el('div', {}, el('h2', { testo: p.nome }), el('div', { class: 'riga', style: { gap: '8px' } }, el('span', { class: 'etichetta grado-' + p.ruolo, testo: NOMI_RUOLO[p.ruolo] }), m?.stato === 'pausa' ? el('span', { class: 'etichetta att', testo: 'in pausa' }) : null, m?.ultimo ? el('small', { class: 'piccolo', testo: 'ultimo accesso ' + quandoBello(m.ultimo) }) : null))),
+    el('div', { class: 'tre' }, numero('Da fare', String(aperte.length)), numero('Fatte in 7 giorni', String(fatte.filter(t => (t.fattaIl ?? '') >= setteFa).length)), numero('In ritardo', String(ritardo))),
+    sez('Sta facendo', aperte.length ? el('div', { class: 'elenco' }, aperte.slice(0, 8).map(t => rigaMini('check-square', t.titolo, t.scadenza ? (t.scadenza < oggi ? 'scaduta · ' : 'entro ') + dataBella(t.scadenza) : 'senza scadenza', () => apri('task', t.id)))) : vuoto('Niente da fare adesso.')),
+    ev.length ? sez('Prossimi appuntamenti', el('div', { class: 'elenco' }, ev.map(e => rigaMini('calendar-dots', e.titolo, [e.giorno === oggi ? 'oggi' : dataBella(e.giorno), e.ora, e.luogo].filter(Boolean).join(' · '), () => apri('evento', e.id))))) : null,
+    sez('Ha fatto', fatte.length ? el('div', { class: 'elenco' }, fatte.slice(0, 6).map(t => rigaMini('check', t.titolo, t.fattaIl ? 'fatta ' + quandoBello(t.fattaIl) : 'fatta', () => apri('task', t.id)))) : vuoto('Ancora nessuna task fatta.')),
+    recente.length ? sez('Ultime cose', el('div', { class: 'storia' }, recente.map(v => el('div', { class: 'storia-voce' }, el('div', { class: 'icona-tonda piccola' }, ic(v.tipo === 'task' ? 'check-square' : 'calendar-dots')), el('div', {}, v.cosa + ' ', el('a', { href: '#', onclick: e => { e.preventDefault(); apri(v.tipo, v.x.id) }, testo: '«' + v.x.titolo + '»' }), el('small', { testo: quandoBello(v.quando) })))))) : null]
+}
+
+// la task aperta: titolo, scadenza, a chi è, le note e lo storico
+function schedaTask (tid) {
+  const t = DATI.task.find(x => x.id === tid); if (!t) return null
+  const puo = ruolo() !== 'collaboratore' || t.chi === ioId()
+  let timer; const tieniTask = (fn) => { fn(DATI.task.find(x => x.id === tid)); clearTimeout(timer); timer = setTimeout(salva, 400) }
+  const conStoria = (fn, cosa) => cambia(d => { const x = d.task.find(y => y.id === tid); fn(x); segna(x, cosa) })
+  return [el('div', { class: 'scheda-cima' }, el('button', { class: 'spunta grande', type: 'button', role: 'checkbox', 'aria-checked': String(Boolean(t.fatta)), 'aria-label': 'Fatta', disabled: !puo, onclick: () => conStoria(x => { x.fatta = !x.fatta; x.fattaIl = x.fatta ? new Date().toISOString() : null }, t.fatta ? 'l\'ha riaperta' : 'l\'ha fatta') }, t.fatta ? ic('check') : null),
+      el('div', { style: { flex: 1, 'min-width': 0 } }, el('span', { class: 'sopra', testo: t.fatta ? 'Task fatta' : 'Task' }), el('input', { class: 'casella titolo-scheda', value: t.titolo, disabled: !puo, 'aria-label': 'Titolo', oninput: e => tieniTask(x => { x.titolo = e.target.value }), onchange: () => conStoria(() => {}, 'ha cambiato il titolo') }))),
+    el('div', { class: 'scheda-campi' },
+      el('label', { class: 'campo' }, el('span', { testo: 'Scadenza' }), el('input', { class: 'casella', type: 'date', value: t.scadenza ?? '', disabled: !puo, onchange: e => conStoria(x => { x.scadenza = e.target.value || null }, e.target.value ? 'ha messo la scadenza a ' + dataBella(e.target.value) : 'ha tolto la scadenza') })),
+      el('div', { class: 'campo' }, el('span', { testo: 'È di' }), conSquadra() ? sceltaChi(t.chi ?? null, x => conStoria(y => { y.chi = x }, 'l\'ha passata a ' + nomeChi(x))) : el('div', { class: 'riga', style: { gap: '8px' } }, avatar(t.chi ?? null), nomeChi(t.chi ?? null))),
+      el('div', { class: 'campo' }, el('span', { testo: 'L\'ha creata' }), el('div', { class: 'riga', style: { gap: '8px' } }, avatar(t.da ?? null), el('span', { testo: `${nomeChi(t.da ?? null)}${t.creata ? ', ' + quandoBello(t.creata) : ''}` })))),
+    el('label', { class: 'campo' }, el('span', { testo: 'Note' }), el('textarea', { class: 'casella', disabled: !puo, placeholder: 'Dettagli, materiali, cosa serve…', oninput: e => tieniTask(x => { x.note = e.target.value }), onchange: () => conStoria(() => {}, 'ha scritto nelle note') }, t.note ?? '')),
+    sez('Storico', elencoStoria(t))]
+}
+function schedaEvento (eid) {
+  const e = DATI.eventi.find(x => x.id === eid); if (!e) return null
+  const puo = ruolo() !== 'collaboratore'
+  let timer; const tieniEv = fn => { fn(DATI.eventi.find(x => x.id === eid)); clearTimeout(timer); timer = setTimeout(salva, 400) }
+  const conStoria = (fn, cosa) => cambia(d => { const x = d.eventi.find(y => y.id === eid); fn(x); segna(x, cosa) })
+  return [el('div', { class: 'scheda-cima' }, el('div', { class: 'icona-tonda' }, ic('calendar-dots')),
+      el('div', { style: { flex: 1, 'min-width': 0 } }, el('span', { class: 'sopra', testo: 'Appuntamento' }), el('input', { class: 'casella titolo-scheda', value: e.titolo, disabled: !puo, 'aria-label': 'Titolo', oninput: v => tieniEv(x => { x.titolo = v.target.value }), onchange: () => conStoria(() => {}, 'ha cambiato il titolo') }))),
+    el('div', { class: 'scheda-campi' },
+      el('label', { class: 'campo' }, el('span', { testo: 'Giorno' }), el('input', { class: 'casella', type: 'date', value: e.giorno, disabled: !puo, onchange: v => v.target.value && conStoria(x => { x.giorno = v.target.value }, 'l\'ha spostato a ' + dataBella(v.target.value)) })),
+      el('label', { class: 'campo' }, el('span', { testo: 'Ora' }), el('input', { class: 'casella', type: 'time', value: e.ora ?? '', disabled: !puo, onchange: v => conStoria(x => { x.ora = v.target.value || null }, v.target.value ? 'ha messo l\'ora alle ' + v.target.value : 'l\'ha messo tutto il giorno') })),
+      el('div', { class: 'campo' }, el('span', { testo: 'Chi ci va' }), conSquadra() ? sceltaChi(e.chi ?? null, x => conStoria(y => { y.chi = x }, 'l\'ha passato a ' + nomeChi(x))) : el('div', { class: 'riga', style: { gap: '8px' } }, avatar(e.chi ?? null), nomeChi(e.chi ?? null)))),
+    el('label', { class: 'campo' }, el('span', { testo: 'Dove' }), el('input', { class: 'casella', value: e.luogo ?? '', disabled: !puo, oninput: v => tieniEv(x => { x.luogo = v.target.value || null }), onchange: () => conStoria(() => {}, 'ha cambiato il luogo') })),
+    el('label', { class: 'campo' }, el('span', { testo: 'Note' }), el('textarea', { class: 'casella', placeholder: 'Cosa portare, a chi chiedere…', disabled: ruolo() === 'collaboratore' && e.chi !== ioId(), oninput: v => tieniEv(x => { x.note = v.target.value }), onchange: () => conStoria(() => {}, 'ha scritto nelle note') }, e.note ?? '')),
+    sez('Storico', elencoStoria(e))]
+}
+
+// il preventivo aperto: voci, prezzi presi dal Cervello, file collegati (riconosciuti dall'IA) e storico
+const TIPI_FILE = { richiesta: ['Richiesta', 'messaggio'], foto: ['Foto', 'device-mobile'], preventivo: ['Preventivo', 'preventivo'], contratto: ['Contratto', 'file'], fattura: ['Fattura', 'conti'], capitolato: ['Capitolato', 'notebook'], documento: ['Documento', 'file'] }
+const cartellaPv = p => `Preventivi/${String(p.numero || p.id).replace(/[^\w-]+/g, '-')}`
+async function scaricaPercorso (percorso, nome) {
+  try { const blob = await (await server('GET', '/file/scarica?percorso=' + encodeURIComponent(percorso), undefined, { grezzo: true })).blob(); const u = URL.createObjectURL(blob); const a = el('a', { href: u, download: nome }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000) } catch (e) { avviso(e.message, 'no') }
+}
+async function allegaAlPreventivo (pid, files) {
+  const p = DATI.preventivi.find(x => x.id === pid); if (!p || !files?.length) return
+  const caricati = []
+  for (const f of files) {
+    if (f.size > 10 * 1024 * 1024) { avviso(`«${f.name}» supera 10 MB.`, 'no'); continue }
+    const percorso = `${cartellaPv(p)}/${f.name}`
+    try { await server('POST', '/file/carica?percorso=' + encodeURIComponent(percorso), f); caricati.push({ nome: f.name, percorso, byte: f.size }) } catch (e) { avviso(e.message, 'no') }
+  }
+  if (!caricati.length) return
+  let tipi = {}
+  try { const r = await chiediIA('collega-file', { file: caricati.map(x => x.nome), preventivi: [{ id: p.id, numero: p.numero, oggetto: p.oggetto, cliente: DATI.clienti.find(c => c.id === p.cliente)?.nome }] }); tipi = Object.fromEntries(r.collegamenti.map(c => [c.file, c.tipo])) } catch {}
+  cambia(d => { const x = d.preventivi.find(y => y.id === pid); for (const f of caricati) { (x.file ??= []).push({ ...f, tipo: tipi[f.nome] ?? 'documento', quando: new Date().toISOString() }); segna(x, `ha allegato «${f.nome}» (${(TIPI_FILE[tipi[f.nome]] ?? TIPI_FILE.documento)[0].toLowerCase()})`) } })
+  avviso(caricati.length === 1 ? 'File allegato: l\'IA l\'ha riconosciuto.' : `${caricati.length} file allegati.`)
+}
+function schedaPreventivo (pid) {
+  const p = DATI.preventivi.find(x => x.id === pid); if (!p) return null
+  const [nomeStato, cls] = STATI_PV[p.stato] ?? STATI_PV.bozza
+  const cli = DATI.clienti.find(c => c.id === p.cliente)
+  const servizi = CERVELLO_ON() ? DATI.cervello?.servizi ?? [] : []
+  const dalCervello = v => servizi.find(s => s.nome && v.descrizione.toLowerCase().includes(s.nome.toLowerCase().split(' ')[0]))
+  const scegli = el('input', { type: 'file', multiple: true, hidden: true, accept: 'image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv', onchange: e => allegaAlPreventivo(pid, [...e.target.files]) })
+  return [el('div', { class: 'scheda-cima' }, el('div', { class: 'icona-tonda' }, ic('preventivo')),
+      el('div', { style: { flex: 1, 'min-width': 0 } }, el('span', { class: 'sopra', testo: `Preventivo n. ${p.numero} · ${dataBella(p.giorno)}` }), el('h2', { testo: p.oggetto || 'Senza oggetto' }),
+        el('div', { class: 'riga', style: { gap: '8px', 'margin-top': '4px' } }, el('span', { class: 'etichetta ' + cls, testo: nomeStato }), cli ? el('span', { class: 'piccolo', testo: cli.nome }) : null, el('b', { class: 'totale-pv', testo: euro(totalePv(p)) })))),
+    el('div', { class: 'riga' }, el('button', { class: 'bot', type: 'button', onclick: () => { PV.aperto = p.id; PV.nuovo = null; SCHEDA = null; location.hash = 'preventivi'; disegna(); window.scrollTo({ top: 0, behavior: 'smooth' }) } }, ic('pencil-simple'), 'Modifica'),
+      el('button', { class: 'quieto', type: 'button', onclick: () => copia(testoPv(p)) }, ic('copy'), 'Copia il testo'),
+      tendina(el('button', { class: 'quieto', type: 'button' }, 'Cambia stato', ic('caret-down')), () => Object.entries(STATI_PV).map(([k, [t]]) => ({ testo: t, scelta: k === p.stato, fai: () => cambia(d => { const x = d.preventivi.find(y => y.id === pid); x.stato = k; segna(x, 'l\'ha segnato ' + t.toLowerCase()) }) })))),
+    sez('Voci', el('div', { class: 'elenco' }, p.voci.map(v => el('div', { class: 'voce-riga' }, el('div', { class: 'testo' }, el('b', { testo: v.descrizione || '—' }), el('small', { testo: `${String(v.quantita).replace('.', ',')} ${v.unita || ''} × ${euro(v.prezzo)}` })),
+      dalCervello(v) ? el('span', { class: 'etichetta', title: 'Prezzo del tuo Cervello: ' + euro(dalCervello(v).prezzo), style: { background: 'var(--vetro2)' } }, ic('cervello'), ' ', Number(dalCervello(v).prezzo) === Number(v.prezzo) ? 'dal Cervello' : 'Cervello: ' + euro(dalCervello(v).prezzo)) : null,
+      el('span', { class: 'importo', testo: euro(v.quantita * v.prezzo) })))),
+      p.note ? el('p', { class: 'piccolo', style: { margin: '8px 0 0' }, testo: p.note }) : null),
+    sez('File collegati', scegli,
+      (p.file ?? []).length ? el('div', { class: 'elenco' }, p.file.map(f => { const [t, i] = TIPI_FILE[f.tipo] ?? TIPI_FILE.documento; return rigaMini(i, f.nome, `${t} · ${quandoBello(f.quando)}`, () => scaricaPercorso(f.percorso, f.nome), el('span', { class: 'etichetta', style: { background: 'var(--vetro2)' }, testo: t })) })) : vuoto('Nessun file. Allega la richiesta, le foto del sopralluogo, il preventivo firmato: l\'IA riconosce cosa sono.'),
+      el('div', { class: 'riga', style: { 'margin-top': '10px' } }, el('button', { class: 'quieto', type: 'button', onclick: () => scegli.click() }, ic('upload-simple'), 'Allega file o foto'))),
+    sez('Storico', elencoStoria({ ...p, creata: p.giorno + 'T09:00:00.000Z', storia: p.storia }))]
+}
+// «Collega i file» nei Preventivi: l'IA guarda i file sparsi nello spazio di Mirion e propone a quale preventivo vanno
+const CF = { attesa: false, proposte: null }
+async function collegaFileIA () {
+  CF.attesa = true; disegna()
+  try {
+    const r0 = await server('GET', '/file?cartella=')
+    const nomi = r0.voci.filter(v => v.tipo === 'file').map(v => v.nome)
+    if (!nomi.length) { CF.attesa = false; disegna(); return avviso('Nello spazio dei File non ci sono file sparsi da collegare.') }
+    const r = await chiediIA('collega-file', { file: nomi, preventivi: DATI.preventivi.map(p => ({ id: p.id, numero: p.numero, oggetto: p.oggetto, cliente: DATI.clienti.find(c => c.id === p.cliente)?.nome })) })
+    CF.proposte = r.collegamenti.filter(c => c.preventivo).map(c => ({ ...c, si: true }))
+    if (!CF.proposte.length) { CF.proposte = null; avviso('Non ho trovato file che vanno con i tuoi preventivi.') }
+  } catch (e) { avviso(e.message, 'no') }
+  CF.attesa = false; disegna()
+}
+async function applicaCollegaFile () {
+  const scelte = CF.proposte.filter(c => c.si); let fatti = 0
+  for (const c of scelte) {
+    const p = DATI.preventivi.find(x => x.id === c.preventivo); const a = `${cartellaPv(p)}/${c.file}`
+    try { await server('POST', '/file/sposta', { da: c.file, a }); const x = DATI.preventivi.find(y => y.id === p.id); (x.file ??= []).push({ nome: c.file, percorso: a, tipo: c.tipo, quando: new Date().toISOString() }); segna(x, `ha collegato «${c.file}» (${(TIPI_FILE[c.tipo] ?? TIPI_FILE.documento)[0].toLowerCase()}, con l'IA)`); fatti++ } catch (e) { avviso(`«${c.file}»: ${e.message}`, 'no') }
+  }
+  salva(); CF.proposte = null; avviso(`Collegati ${fatti} file ai preventivi.`); disegna()
+}
+function cartaCollegaFile () {
+  if (CF.attesa) return cartaIA('Collega i file', null, attesaIA('L\'IA guarda i nomi dei file e i tuoi preventivi…'))
+  if (!CF.proposte) return null
+  return cartaIA('Collega i file ai preventivi', () => { CF.proposte = null; disegna() },
+    el('p', { class: 'piccolo', style: { margin: '0 0 8px' }, testo: 'Ogni file va nella cartella del suo preventivo e compare nella sua scheda. Togli la spunta a quello che non vuoi.' }),
+    CF.proposte.map(c => { const p = DATI.preventivi.find(x => x.id === c.preventivo); const [t, i] = TIPI_FILE[c.tipo] ?? TIPI_FILE.documento
+      return el('div', { class: 'proposta inc' }, el('button', { class: 'spunta', type: 'button', role: 'checkbox', 'aria-checked': String(c.si), 'aria-label': 'Collega', onclick: () => { c.si = !c.si; disegna() } }, c.si ? ic('check') : null),
+        el('div', {}, el('div', { class: 'riga', style: { gap: '8px' } }, el('span', { class: 'casella-dest' }, ic(i), t), el('b', { testo: c.file })), el('small', { class: 'piccolo', testo: `→ ${p.oggetto || 'preventivo ' + p.numero} · ${c.perche}` }))) }),
+    el('div', { class: 'riga', style: { 'justify-content': 'flex-end', 'margin-top': '12px' } }, el('button', { class: 'bot', type: 'button', disabled: !CF.proposte.some(c => c.si), onclick: applicaCollegaFile }, ic('check'), `Collega ${CF.proposte.filter(c => c.si).length} file`)), usoIA())
+}
+
+// ── la banca: l'estratto conto esportato dall'home banking (CSV) aggiorna i Conti; si ricarica quando si vuole e prende solo il nuovo
+const numeroBanca = s => { let t = String(s ?? '').replace(/[€\s]/g, ''); if (!t) return 0; if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); else t = t.replace(/,/g, ''); return Number(t) || 0 }
+const dataBanca = s => { const t = String(s ?? '').trim(); const m = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/); if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; return /^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(0, 10) : null }
+function importaBanca (testo, nomeFile = 'estratto conto') {
+  const righe = leggiCSV(testo.replace(/^﻿/, ''))
+  const iTesta = righe.findIndex(r => r.some(c => /^data/i.test(c.trim())))
+  if (iTesta < 0) return avviso('Non trovo la colonna «Data»: è l\'esportazione dei movimenti in CSV?', 'no')
+  const h = righe[iTesta].map(x => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim())
+  const col = (...n) => h.findIndex(x => n.some(y => x.startsWith(y)))
+  const iData = col('data contabile', 'data operazione', 'data'), iDesc = col('descrizione', 'causale', 'operazione', 'dettagli', 'motivo')
+  const iImp = col('importo', 'ammontare'), iDare = col('dare', 'addebiti', 'uscite', 'addebito'), iAvere = col('avere', 'accrediti', 'entrate', 'accredito')
+  if (iImp < 0 && iDare < 0 && iAvere < 0) return avviso('Non trovo la colonna dell\'importo (Importo, oppure Dare e Avere).', 'no')
+  let nuovi = 0, segnati = 0, gia = 0
+  cambia(d => {
+    for (const r of righe.slice(iTesta + 1)) {
+      const giorno = dataBanca(r[iData]); if (!giorno) continue
+      const imp = iImp >= 0 ? numeroBanca(r[iImp]) : numeroBanca(r[iAvere]) - Math.abs(numeroBanca(r[iDare]))
+      if (!imp) continue
+      const descrizione = String(r[iDesc] ?? '').trim().replace(/\s+/g, ' ').slice(0, 160)
+      const chiave = `${giorno}|${imp.toFixed(2)}|${descrizione.toLowerCase()}`
+      if (d.movimenti.some(m => m.banca === chiave)) { gia++; continue }
+      if (imp > 0) {
+        // un pagamento che arriva: se c'è una fattura da incassare con lo stesso importo (meglio se il nome del cliente è nella causale), la segna incassata
+        const aperte = d.movimenti.filter(m => m.tipo === 'entrata' && !m.incassato && Math.abs(m.importo - imp) < 0.01)
+        const nome = m => (d.clienti.find(c => c.id === m.cliente)?.nome ?? '').toLowerCase().split(/\s+/).filter(w => w.length > 3)
+        const m = aperte.find(x => nome(x).some(w => descrizione.toLowerCase().includes(w))) ?? (aperte.length === 1 ? aperte[0] : null)
+        if (m && (d.regole?.banca ?? true)) { m.incassato = true; m.incassatoIl = giorno; m.banca = chiave; segnati++; continue }
+      }
+      d.movimenti.push({ id: id(), tipo: imp > 0 ? 'entrata' : 'uscita', importo: Math.round(Math.abs(imp) * 100) / 100, descrizione, giorno, cliente: null, incassato: true, banca: chiave })
+      nuovi++
+    }
+    d.banca = { ultimo: new Date().toISOString(), file: nomeFile, nuovi, segnati, gia }
+  })
+  avviso(`Estratto conto letto: ${nuovi} movimenti nuovi, ${segnati} fatture segnate incassate${gia ? `, ${gia} già presenti` : ''}.`)
+}
+function esempioBanca () {
+  const g = n => { const d = new Date(Date.now() - n * 864e5); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` }
+  return `Data contabile;Data valuta;Descrizione;Importo\n${g(1)};${g(1)};BONIFICO A VOSTRO FAVORE DA FAMIGLIA BIANCHI SALDO FATT 38;480,00\n${g(1)};${g(1)};PAGAMENTO POS EDILNORD SRL BERGAMO;-85,40\n${g(2)};${g(2)};BONIFICO DA NERI GIULIA CONSULENZA COLORI;650,00\n${g(3)};${g(3)};ADDEBITO SDD TELEFONIA MOBILE;-29,90\n${g(4)};${g(4)};BONIFICO DA COLOMBO ANNA ACCONTO TINTEGGIATURA;200,00\n${g(5)};${g(5)};CARBURANTE DISTRIBUTORE A4;-62,00`
+}
+function cartaBanca () {
+  const b = DATI.banca
+  const scegli = el('input', { type: 'file', accept: '.csv,text/csv,.txt', hidden: true, onchange: async e => { const f = e.target.files[0]; if (f) importaBanca(await f.text(), f.name) } })
+  return el('div', { class: 'banca' }, scegli, el('div', { class: 'icona-tonda' }, ic('conti')),
+    el('div', { class: 'testo' }, el('b', { testo: 'La tua banca' }),
+      el('small', { testo: b ? `Ultimo estratto conto ${quandoBello(b.ultimo)}: ${b.nuovi} movimenti nuovi, ${b.segnati} fatture segnate incassate.` : 'Scarica i movimenti dall\'home banking (CSV, o Excel salvato come CSV) e caricali qui: Mirion aggiunge solo quelli nuovi e segna incassate le fatture pagate. Rifallo quando vuoi e si aggiorna.' })),
+    el('div', { class: 'riga', style: { gap: '6px' } }, el('button', { class: b ? 'quieto' : 'bot', type: 'button', onclick: () => scegli.click() }, ic('upload-simple'), b ? 'Aggiorna' : 'Carica l\'estratto conto'), PROVA ? el('button', { class: 'quieto', type: 'button', onclick: () => importaBanca(esempioBanca(), 'esempio banca.csv') }, 'Esempio') : null))
+}
+
+// ── note condivise e allegati
+const CONDIVISA = n => n.condivisa === 'squadra' ? ['Squadra', 'squadra'] : n.condivisa === 'privata' ? ['Solo io', 'lock'] : n.condivisa === 'titolare' ? [nomeChi(null), 'users-three'] : n.condivisa ? [nomeChi(n.condivisa), 'users-three'] : [ruolo() === 'collaboratore' ? 'Con te' : 'Titolare e responsabili', 'users-three']
+function sceltaCondivisa (n) {
+  const tutti = persone().filter(x => (x.id ?? null) !== ioId() && !(x.id == null && ruolo() === 'titolare'))
+  const cambiaC = (k, testo) => cambia(d => { const x = d.note.find(y => y.id === n.id); x.condivisa = k; x.modificata = new Date().toISOString(); avviso(testo) })
+  const [t, i] = CONDIVISA(n)
+  return tendina(el('button', { class: 'quieto', type: 'button' }, ic(i), t, ic('caret-down')), () => [
+    { testo: 'Solo io', icona: 'lock', scelta: n.condivisa === 'privata', fai: () => cambiaC('privata', 'Ora la nota la vedi solo tu.') },
+    { testo: 'Tutta la squadra', icona: 'squadra', scelta: n.condivisa === 'squadra', fai: () => cambiaC('squadra', 'Nota condivisa con tutta la squadra.') },
+    ...tutti.map(x => ({ testo: 'Solo con ' + x.nome, icona: 'users-three', scelta: n.condivisa === (x.id ?? 'titolare'), fai: () => cambiaC(x.id ?? 'titolare', 'Nota condivisa con ' + x.nome + '.') }))], { destra: true })
+}
+const ANTEPRIME = new Map()
+async function anteprima (percorso, img) { try { if (!ANTEPRIME.has(percorso)) ANTEPRIME.set(percorso, URL.createObjectURL(await (await server('GET', '/file/scarica?percorso=' + encodeURIComponent(percorso), undefined, { grezzo: true })).blob())); img.src = ANTEPRIME.get(percorso) } catch { img.remove() } }
+async function allegaAllaNota (nid, files) {
+  for (const f of files) {
+    if (f.size > 10 * 1024 * 1024) { avviso(`«${f.name}» supera 10 MB.`, 'no'); continue }
+    const nome = f.name.replace(/[\\/:*?"<>|]+/g, '-') || 'foto.jpg'; const percorso = `Note/${nid}/${nome}`
+    try { await server('POST', '/file/carica?percorso=' + encodeURIComponent(percorso), f); cambia(d => { const x = d.note.find(y => y.id === nid); (x.allegati ??= []).push({ nome, percorso, tipo: f.type, byte: f.size }); x.modificata = new Date().toISOString() }) } catch (e) { avviso(e.message, 'no') }
+  }
+}
+function allegatiNota (n) {
+  const scegli = el('input', { type: 'file', multiple: true, hidden: true, accept: 'image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt', onchange: e => allegaAllaNota(n.id, [...e.target.files]) })
+  return el('div', { class: 'allegati' }, scegli,
+    (n.allegati ?? []).map(a => /^image\//.test(a.tipo) || /\.(jpe?g|png|webp|gif|heic)$/i.test(a.nome)
+      ? el('button', { class: 'allegato foto', type: 'button', title: a.nome, onclick: () => scaricaPercorso(a.percorso, a.nome) }, (() => { const img = el('img', { alt: a.nome }); anteprima(a.percorso, img); return img })(), el('small', { testo: a.nome }))
+      : el('button', { class: 'allegato', type: 'button', onclick: () => scaricaPercorso(a.percorso, a.nome) }, ic('file'), el('small', { testo: a.nome }))),
+    el('button', { class: 'allegato aggiungi', type: 'button', onclick: () => scegli.click() }, ic('paperclip'), el('small', { testo: 'Allega file o foto' })))
+}
+
+// ── Automatico (Marco, 28-11: «rendere tutto più automatizzato possibile»): regole «se… allora» scelte da una lista, la casella unica,
+// i calendari collegati e il riassunto del lunedì. Mirion PROPONE in Oggi e il titolare approva: niente si fa da solo.
+const REGOLE = [
+  { id: 'pv-accettato', icona: 'preventivo', titolo: 'Preventivo accettato → si prepara il lavoro', cosa: 'Apre il cantiere o il lavoro, crea le task per la squadra e mette la fattura da emettere nei Conti.' },
+  { id: 'sollecito', icona: 'conti', titolo: 'Fattura non pagata da più di 7 giorni → sollecito pronto', cosa: 'Prepara i messaggi di sollecito con l\'IA: li leggi e li mandi tu.', soloTitolare: true },
+  { id: 'banca', icona: 'upload-simple', titolo: 'Pagamento visto in banca → fattura incassata', cosa: 'Quando carichi l\'estratto conto, abbina i bonifici alle fatture da incassare.', soloTitolare: true },
+  { id: 'ritardo', icona: 'clock', titolo: 'Task della squadra in ritardo → avviso', cosa: 'Ti dice quali task sono scadute e di chi sono, così le riassegni.' },
+  { id: 'pv-silenzio', icona: 'messaggio', titolo: 'Preventivo senza risposta da 10 giorni → «richiama il cliente»', cosa: 'Crea la task per richiamare, con scadenza oggi.' },
+  { id: 'partenze', icona: 'letto', titolo: 'Ospite in partenza → task pulizie', cosa: 'Crea la task delle pulizie per il giorno della partenza.', settore: 'bnb' },
+  { id: 'casella', icona: 'vassoio', titolo: 'Messaggio nella casella unica → Incasella', cosa: 'Quello che arriva alla mail o al WhatsApp di Mirion passa da Incasella per essere smistato.' },
+  { id: 'lunedi', icona: 'calendar-dots', titolo: 'Ogni lunedì → riassunto della settimana', cosa: 'Una card in Oggi con cosa ha fatto la squadra, i soldi e cosa arriva.' }
+]
+const regolaOn = rid => DATI.regole?.[rid] ?? true
+const fatta = k => Boolean(DATI.autoFatte?.[k])
+const settimanaDi = (d = new Date()) => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return giornoISO(x) }
+function registro (d, testo) { (d.autoLog ??= []).unshift({ quando: new Date().toISOString(), testo }); d.autoLog.splice(20) }
+function chiudiProposta (k, fai, testo) { cambia(d => { (d.autoFatte ??= {})[k] = new Date().toISOString(); if (fai) { fai(d); registro(d, testo) } }) }
+function proposteAuto () {
+  if (!CERVELLO_ON() || ruolo() === 'collaboratore') return []
+  const oggi = oggiISO(), L = [], tit = ruolo() === 'titolare'
+  const nomeCli = cid => DATI.clienti.find(c => c.id === cid)?.nome
+  const resp = (IO?.squadra ?? []).find(m => m.ruolo === 'responsabile' && m.stato !== 'pausa')?.id ?? null
+  const giorniDa = g => Math.round((new Date(oggi + 'T12:00') - new Date(g + 'T12:00')) / 864e5)
+  if (regolaOn('casella') && (DATI.arrivo ?? []).length) L.push({ k: 'arr:' + DATI.arrivo[0].quando, icona: 'vassoio', titolo: `${DATI.arrivo.length} ${DATI.arrivo.length === 1 ? 'messaggio arrivato' : 'messaggi arrivati'} nella casella unica`, testo: DATI.arrivo.map(a => `${a.da}: ${a.testo.split('\n')[0].slice(0, 60)}`).join(' · '), si: 'Smista con Incasella',
+    fai: () => { INC.testo = DATI.arrivo.map(a => `Da ${a.da}:\n${a.testo}`).join('\n\n'); INC.proposte = null; cambia(d => { d.arrivo = []; registro(d, 'Ha passato a Incasella i messaggi della casella unica') }); incasella() } })
+  if (regolaOn('pv-accettato')) for (const p of DATI.preventivi.filter(p => p.stato === 'accettato' && !p.lavoro && !fatta('pv:' + p.id))) {
+    const racc = ['cantieri', 'progetti', 'pratiche'].map(modulo).find(Boolean)
+    const conti = tit && !DATI.movimenti.some(m => m.preventivo === p.id)
+    L.push({ k: 'pv:' + p.id, icona: 'preventivo', titolo: `Preventivo accettato: ${p.oggetto || p.numero}`, testo: [racc ? `apro «${p.oggetto}» in ${racc.nome}` : null, `2 task per la squadra (materiali e inizio lavori)`, conti ? `fattura da emettere di ${euro(totalePv(p))} nei Conti` : null].filter(Boolean).join(' · '), si: 'Prepara il lavoro',
+      fai: d => {
+        const x = d.preventivi.find(y => y.id === p.id); x.lavoro = true; segna(x, 'Mirion ha preparato il lavoro (approvato)')
+        if (racc) { d.raccolte ??= {}; (d.raccolte[racc.id] ??= []).unshift({ id: id(), nome: p.oggetto || 'Lavoro ' + p.numero, cliente: p.cliente, indirizzo: '', inizio: oggi, stato: racc.campi.find(f => f.tipo === 'scelta')?.scelte[0] ?? '', creato: new Date().toISOString() }) }
+        const nt = (titolo, gg) => { const n = { id: id(), titolo, scadenza: giornoISO(new Date(Date.now() + gg * 864e5)), fatta: false, creata: new Date().toISOString(), chi: resp, da: ioId() }; segna(n, 'l\'ha creata con l\'automatico (preventivo accettato)'); d.task.unshift(n) }
+        nt(`Ordinare i materiali: ${p.oggetto || p.numero}`, 2); nt(`Fissare l'inizio lavori con ${nomeCli(p.cliente) ?? 'il cliente'}`, 1)
+        if (conti) d.movimenti.push({ id: id(), tipo: 'entrata', importo: Math.round(totalePv(p) * 100) / 100, descrizione: `Fattura da emettere · preventivo ${p.numero}`, giorno: oggi, cliente: p.cliente, incassato: false, preventivo: p.id })
+      }, testoLog: `Ha preparato il lavoro del preventivo ${p.numero}` })
+  }
+  if (regolaOn('pv-silenzio')) for (const p of DATI.preventivi.filter(p => p.stato === 'inviato' && giorniDa(p.giorno) >= 10 && !fatta('sil:' + p.id)))
+    L.push({ k: 'sil:' + p.id, icona: 'messaggio', titolo: `Nessuna risposta da ${giorniDa(p.giorno)} giorni: ${p.oggetto || p.numero}`, testo: `Creo la task «Richiamare ${nomeCli(p.cliente) ?? 'il cliente'}» per oggi.`, si: 'Crea la task',
+      fai: d => { const n = { id: id(), titolo: `Richiamare ${nomeCli(p.cliente) ?? 'il cliente'} per il preventivo ${p.numero}`, scadenza: oggi, fatta: false, creata: new Date().toISOString(), chi: null, da: ioId() }; segna(n, 'l\'ha creata con l\'automatico (preventivo senza risposta)'); d.task.unshift(n) }, testoLog: `Ha creato «richiama il cliente» per il preventivo ${p.numero}` })
+  if (tit && regolaOn('sollecito')) {
+    const vecchie = DATI.movimenti.filter(m => m.tipo === 'entrata' && !m.incassato && m.cliente && giorniDa(m.giorno) > 7)
+    if (vecchie.length && !fatta('sol:' + settimanaDi())) L.push({ k: 'sol:' + settimanaDi(), icona: 'conti', titolo: `${vecchie.length} ${vecchie.length === 1 ? 'fattura non pagata' : 'fatture non pagate'} da più di 7 giorni`, testo: `${euro(vecchie.reduce((s, m) => s + m.importo, 0))} da ${[...new Set(vecchie.map(m => nomeCli(m.cliente)))].join(', ')}. Preparo i solleciti con l'IA.`, si: 'Prepara i solleciti',
+      fai: () => { chiudiProposta('sol:' + settimanaDi(), d => {}, 'Ha preparato i solleciti'); location.hash = 'conti'; sollecita() }, diretto: true })
+  }
+  if (regolaOn('ritardo')) {
+    const tardi = DATI.task.filter(t => !t.fatta && t.scadenza && t.scadenza < oggi && t.chi)
+    if (tardi.length && !fatta('rit:' + oggi)) L.push({ k: 'rit:' + oggi, icona: 'clock', titolo: `${tardi.length} ${tardi.length === 1 ? 'task della squadra è' : 'task della squadra sono'} in ritardo`, testo: tardi.slice(0, 4).map(t => `${t.titolo} (${nomeChi(t.chi)})`).join(' · '), si: 'Vedile',
+      fai: () => { chiudiProposta('rit:' + oggi); filtroTask = 'da-fare'; filtroChi = undefined; location.hash = 'task' }, diretto: true })
+  }
+  if (regolaOn('partenze') && DATI.cervello?.settore === 'bnb') for (const a of (DATI.raccolte?.arrivi ?? []).filter(a => a.partenza && a.partenza >= oggi && giorniDa(a.partenza) >= -3 && !fatta('par:' + a.id)))
+    L.push({ k: 'par:' + a.id, icona: 'letto', titolo: `${a.ospite} parte ${a.partenza === oggi ? 'oggi' : dataBella(a.partenza)}`, testo: `Creo la task «Pulizie ${a.alloggio || ''}» per quel giorno.`, si: 'Crea la task',
+      fai: d => { const n = { id: id(), titolo: `Pulizie ${a.alloggio || ''} dopo ${a.ospite}`.replace(/\s+/g, ' '), scadenza: a.partenza, fatta: false, creata: new Date().toISOString(), chi: null, da: ioId() }; segna(n, 'l\'ha creata con l\'automatico (partenza ospite)'); d.task.unshift(n) }, testoLog: `Ha creato le pulizie dopo ${a.ospite}` })
+  return L
+}
+function cartaProposteAuto () {
+  const L = proposteAuto(); if (!L.length) return null
+  return el('div', { class: 'proposte auto' }, el('div', { class: 'riga', style: { 'justify-content': 'space-between', 'margin-bottom': '6px' } }, el('b', { class: 'riga', style: { gap: '8px' } }, ic('sparkle'), `Mirion propone (${L.length})`), el('a', { class: 'quieto', href: '#automatico', style: { 'text-decoration': 'none' } }, ic('sliders-horizontal'), 'Regole')),
+    L.map(x => el('div', { class: 'auto-voce' }, el('div', { class: 'icona-tonda' }, ic(x.icona)), el('div', { class: 'testo' }, el('b', { testo: x.titolo }), el('small', { testo: x.testo })),
+      el('div', { class: 'riga', style: { gap: '6px' } }, el('button', { class: 'quieto', type: 'button', onclick: () => chiudiProposta(x.k) }, 'Non ora'),
+        el('button', { class: 'bot', type: 'button', onclick: () => x.diretto ? x.fai() : (x.k.startsWith('arr:') ? x.fai() : (chiudiProposta(x.k, x.fai, x.testoLog), avviso('Fatto.'))) }, ic('check'), x.si)))))
+}
+// il riassunto del lunedì: i numeri li fa Mirion, nessuna chiamata all'IA
+function cartaLunedi () {
+  const k = 'lun:' + settimanaDi()
+  if (!CERVELLO_ON() || ruolo() !== 'titolare' || !regolaOn('lunedi') || fatta(k) || (new Date().getDay() !== 1 && !PROVA)) return null
+  const da = giornoISO(new Date(Date.now() - 7 * 864e5)), oggi = oggiISO(), fra7 = giornoISO(new Date(Date.now() + 7 * 864e5))
+  const fatte = DATI.task.filter(t => t.fatta && (t.fattaIl ?? '') >= da)
+  const perChi = persone().map(p => [p, fatte.filter(t => (t.chi ?? null) === p.id).length]).filter(([, n]) => n)
+  const inc = DATI.movimenti.filter(m => m.tipo === 'entrata' && m.incassato && (m.incassatoIl ?? m.giorno) >= da).reduce((s, m) => s + m.importo, 0)
+  const daInc = DATI.movimenti.filter(m => m.tipo === 'entrata' && !m.incassato).reduce((s, m) => s + m.importo, 0)
+  const pv = DATI.preventivi.filter(p => p.stato === 'inviato')
+  const ev = DATI.eventi.filter(e => e.giorno >= oggi && e.giorno <= fra7).length
+  return el('div', { class: 'proposte lunedi' }, el('div', { class: 'riga', style: { 'justify-content': 'space-between' } }, el('b', { class: 'riga', style: { gap: '8px' } }, ic('calendar-dots'), 'Il riassunto della settimana'), el('button', { class: 'quieto', type: 'button', 'aria-label': 'Chiudi', onclick: () => chiudiProposta(k) }, ic('x'))),
+    el('ul', { class: 'righe-ia' },
+      el('li', { testo: `La squadra ha chiuso ${fatte.length} task${perChi.length ? ': ' + perChi.map(([p, n]) => `${p.nome.split(' ')[0]} ${n}`).join(', ') : ''}.` }),
+      el('li', { testo: `Incassati ${euro(inc)} negli ultimi 7 giorni; da incassare ${euro(daInc)}.` }),
+      el('li', { testo: pv.length ? `${pv.length} preventivi aspettano risposta (${euro(pv.reduce((s, p) => s + totalePv(p), 0))}).` : 'Nessun preventivo in attesa.' }),
+      el('li', { testo: `${ev} appuntamenti nei prossimi 7 giorni, ${DATI.task.filter(t => !t.fatta && t.scadenza && t.scadenza <= fra7).length} task in scadenza.` })),
+    PROVA && new Date().getDay() !== 1 ? el('p', { class: 'piccolo', style: { margin: '6px 0 0' }, testo: 'Nella prova lo vedi sempre; di solito arriva il lunedì mattina.' }) : null)
+}
+// la pagina Automatico: casella unica, banca, calendari collegati, regole e cosa ha fatto Mirion
+const ESEMPI_ARRIVO = () => DATI.cervello?.settore === 'bnb'
+  ? [{ da: 'mail · booking@mail.it', testo: `Nuova prenotazione: Jan Novak, arrivo ${dataBella(giornoISO(new Date(Date.now() + 5 * 864e5)))}, 2 notti, 2 persone. Lingua: inglese.` }, { da: 'WhatsApp · Sophie', testo: 'Arriviamo verso le 18, possiamo lasciare le valigie prima?\nRicordati di comprare le capsule del caffè.' }]
+  : [{ da: 'mail · anna.colombo@mail.it', testo: 'Buongiorno, sono Anna Colombo (anna.colombo@mail.it). Vorrei un preventivo per tinteggiare il soggiorno, circa 40 mq. Potete passare giovedì alle 17?' }, { da: 'WhatsApp · Luca', testo: 'Domani alle 8 sono al cantiere Verdi, servono 3 sacchi di colla.\nPagato 95 € di silicone e stucco.' }]
+function pAutomatico () {
+  const tit = ruolo() === 'titolare'
+  const indirizzo = `${(DATI.cervello?.attivita || IO?.azienda || 'attivita').toLowerCase().replace(/[^a-z0-9]+/g, '')}@in.mirion.it`
+  const arriva = i => cambia(d => { const e = ESEMPI_ARRIVO()[i]; (d.arrivo ??= []).push({ ...e, quando: new Date().toISOString() }); avviso('Arrivato: lo trovi in Oggi, in «Mirion propone».') })
+  const calendari = [['google', 'Google Calendar', 'calendar-dots', 'Gli appuntamenti di Google entrano nel Calendario di Mirion, e viceversa.'], ...(DATI.cervello?.settore === 'bnb' ? [['ical', 'Booking e Airbnb (iCal)', 'letto', 'Le prenotazioni entrano in Arrivi; la partenza crea le pulizie.']] : [])]
+  const collegaCal = k => cambia(d => {
+    (d.calendari ??= {})[k] = new Date().toISOString(); const g = n => giornoISO(new Date(Date.now() + n * 864e5))
+    if (k === 'google') d.eventi.push({ id: id(), titolo: 'Dentista (da Google Calendar)', giorno: g(3), ora: '09:30', chi: null, creato: new Date().toISOString(), storia: [{ quando: new Date().toISOString(), chi: null, cosa: 'arrivato da Google Calendar' }] })
+    else { d.raccolte ??= {}; (d.raccolte.arrivi ??= []).unshift({ id: id(), ospite: 'Prenotazione Airbnb HM42', alloggio: 'Camera Ulivo', arrivo: g(1), partenza: g(2), persone: 2, lingua: '', creato: new Date().toISOString() }) }
+    registro(d, `Ha collegato ${k === 'google' ? 'Google Calendar' : 'Booking e Airbnb'} (simulato)`)
+  })
+  return [testa('Automatico', 'Mirion propone, tu approvi: niente parte da solo'),
+    sez('La casella unica', el('p', { class: 'piccolo', style: { margin: '0 0 10px' }, testo: 'Inoltri tutto a un solo indirizzo (o al WhatsApp di Mirion): richieste, conferme, bolle. Arriva in Oggi e Incasella lo smista leggendo il tuo Cervello.' }),
+      el('div', { class: 'riga' }, el('code', { class: 'indirizzo', testo: indirizzo }), el('button', { class: 'quieto', type: 'button', onclick: () => copia(indirizzo) }, ic('copy'), 'Copia'),
+        el('button', { class: 'quieto', type: 'button', onclick: () => arriva(0) }, ic('paper-plane-tilt'), 'Simula una mail'), el('button', { class: 'quieto', type: 'button', onclick: () => arriva(1) }, ic('messaggio'), 'Simula un WhatsApp')),
+      (DATI.arrivo ?? []).length ? el('p', { class: 'piccolo', style: { margin: '8px 0 0' }, testo: `${DATI.arrivo.length} in attesa di essere smistati in Oggi.` }) : null),
+    tit ? sez('La banca', cartaBanca()) : null,
+    sez('Calendari collegati', el('div', { class: 'collegamenti' }, calendari.map(([k, t, i, c]) => el('div', { class: 'collegamento' + (DATI.calendari?.[k] ? ' fatto' : '') }, el('div', { class: 'icona-tonda' }, ic(DATI.calendari?.[k] ? 'check' : i)), el('div', { class: 'testo' }, el('b', { testo: t }), el('small', { testo: c }), DATI.calendari?.[k] ? el('span', { class: 'etichetta ok', testo: 'collegato (simulato) ' + quandoBello(DATI.calendari[k]) }) : null),
+      DATI.calendari?.[k] ? null : el('button', { class: 'quieto', type: 'button', onclick: () => collegaCal(k) }, 'Collega (simulato)'))))),
+    sez('Le regole', el('div', { class: 'regole' }, REGOLE.filter(r => (!r.settore || r.settore === DATI.cervello?.settore) && (tit || !r.soloTitolare)).map(r => el('div', { class: 'regola' + (regolaOn(r.id) ? ' accesa' : '') }, el('div', { class: 'icona-tonda' }, ic(r.icona)), el('div', { class: 'testo' }, el('b', { testo: r.titolo }), el('small', { testo: r.cosa })),
+      el('button', { class: 'interruttore', type: 'button', role: 'switch', 'aria-checked': String(regolaOn(r.id)), 'aria-label': r.titolo, disabled: !tit, onclick: () => cambia(d => { (d.regole ??= {})[r.id] = !regolaOn(r.id) }) }, el('i')))))),
+    sez('Cosa ha fatto Mirion', (DATI.autoLog ?? []).length ? el('div', { class: 'storia' }, DATI.autoLog.slice(0, 10).map(v => el('div', { class: 'storia-voce' }, el('div', { class: 'icona-tonda piccola' }, ic('sparkle')), el('div', {}, v.testo, el('small', { testo: quandoBello(v.quando) }))))) : vuoto('Ancora niente: quando approvi una proposta, la trovi qui.'))]
 }
 
 // ── File: lo spazio in Mirion e una cartella del computer ─────────────────────
@@ -901,6 +1277,321 @@ function pannelloColori ({ largo = false } = {}) {
   }
   ridisegna()
   return box
+}
+
+// ── il Cervello dell'attività (Marco, 28-11: «il cervello li legge, incasella i dati bene e già predisposti in base al cervello
+// che lavora sotto, e che si modifica con le aggiunte al software»; per ora «la predisposizione solo per la demo») ─────────
+// Il Cervello è una scheda dell'attività dentro i suoi dati (DATI.cervello): settore, chi è, servizi e listino, tono, orari,
+// regole, note, e una sezione per ogni pezzo del settore. Le card IA lo ricevono in breve; Mirion sceglie le pagine dal settore;
+// quando il software impara una cosa nuova (CERVELLO_V sale), le sezioni nuove chiedono solo quello che manca.
+// Acceso solo nella prova (config.json { prova: true }).
+const CERVELLO_ON = () => Boolean(PROVA)
+const CERVELLO_V = 2
+const CAMPO = (k, t, tipo = 'testo', extra = {}) => ({ k, t, tipo, ...extra })
+const SETTORI = {
+  artigiani: {
+    nome: 'Artigiani e imprese di servizi', icona: 'martello', esempio: 'idraulici, elettricisti, imbianchini, ristrutturazioni',
+    domande: [CAMPO('zona', 'In che zona lavori?'), CAMPO('orario', 'Quanto chiedi all\'ora? (€)', 'numero')],
+    moduli: [
+      { id: 'cantieri', nome: 'Cantieri', icona: 'martello', titolo: 'nome', campi: [CAMPO('nome', 'Cantiere'), CAMPO('cliente', 'Cliente', 'cliente'), CAMPO('indirizzo', 'Indirizzo'), CAMPO('inizio', 'Inizio', 'data'), CAMPO('stato', 'Stato', 'scelta', { scelte: ['aperto', 'in corso', 'chiuso'] })] },
+      { id: 'rapportini', nome: 'Rapportini', icona: 'rapportino', da: 2, titolo: 'cantiere', campi: [CAMPO('cantiere', 'Cantiere'), CAMPO('giorno', 'Giorno', 'data'), CAMPO('ore', 'Ore', 'numero'), CAMPO('materiali', 'Materiali usati')] }
+    ],
+    sezioni: [{ id: 'rapportini', da: 2, titolo: 'Rapportini di fine lavoro', perche: 'Mirion ora prepara i rapportini da firmare a fine lavoro.', domande: [CAMPO('firma', 'Chi firma i rapportini?'), CAMPO('costo', 'Costo orario da scrivere nei rapportini (€)', 'numero')] }]
+  },
+  bnb: {
+    nome: 'B&B e case vacanza', icona: 'letto', esempio: 'B&B, affittacamere, case vacanza, property manager',
+    domande: [CAMPO('checkin', 'Da che ora si fa il check-in?'), CAMPO('lingue', 'In che lingue scrivi agli ospiti?'), CAMPO('imposta', 'Imposta di soggiorno a notte per persona (€)', 'numero')],
+    moduli: [
+      { id: 'arrivi', nome: 'Arrivi', icona: 'calendar-dots', titolo: 'ospite', campi: [CAMPO('ospite', 'Ospite'), CAMPO('alloggio', 'Alloggio'), CAMPO('arrivo', 'Arrivo', 'data'), CAMPO('partenza', 'Partenza', 'data'), CAMPO('persone', 'Persone', 'numero'), CAMPO('lingua', 'Lingua')] },
+      { id: 'alloggi', nome: 'Alloggi', icona: 'letto', titolo: 'nome', campi: [CAMPO('nome', 'Alloggio'), CAMPO('posti', 'Posti letto', 'numero'), CAMPO('indirizzo', 'Indirizzo'), CAMPO('wifi', 'Wi-Fi')] }
+    ],
+    sezioni: [{ id: 'recensioni', da: 2, titolo: 'Risposte alle recensioni', perche: 'Mirion ora aiuta a rispondere alle recensioni di Booking e Airbnb.', domande: [CAMPO('firma', 'Con che nome firmi le risposte?'), CAMPO('promessa', 'Una cosa che vuoi sempre ricordare agli ospiti')] }]
+  },
+  studio: {
+    nome: 'Studi e professionisti', icona: 'briefcase', esempio: 'geometri, consulenti, studi tecnici, agenti',
+    domande: [CAMPO('specialita', 'Di cosa ti occupi soprattutto?')],
+    moduli: [{ id: 'pratiche', nome: 'Pratiche', icona: 'folder-simple', titolo: 'nome', campi: [CAMPO('nome', 'Pratica'), CAMPO('cliente', 'Cliente', 'cliente'), CAMPO('scadenza', 'Scadenza', 'data'), CAMPO('stato', 'Stato', 'scelta', { scelte: ['aperta', 'in attesa documenti', 'chiusa'] })] }],
+    sezioni: []
+  },
+  negozio: {
+    nome: 'Negozi e ristorazione', icona: 'negozio', esempio: 'bar, negozi, piccoli ristoranti',
+    domande: [CAMPO('orari', 'Che orari fai?')],
+    moduli: [{ id: 'fornitori', nome: 'Fornitori', icona: 'negozio', titolo: 'nome', campi: [CAMPO('nome', 'Fornitore'), CAMPO('telefono', 'Telefono'), CAMPO('cosa', 'Cosa ti porta'), CAMPO('giorno', 'Giorno d\'ordine')] }],
+    sezioni: []
+  },
+  freelance: {
+    nome: 'Freelance e creativi', icona: 'sparkle', esempio: 'grafici, fotografi, social media manager',
+    domande: [CAMPO('strumenti', 'Con cosa lavori di solito?')],
+    moduli: [{ id: 'progetti', nome: 'Progetti', icona: 'squares-four', titolo: 'nome', campi: [CAMPO('nome', 'Progetto'), CAMPO('cliente', 'Cliente', 'cliente'), CAMPO('consegna', 'Consegna', 'data'), CAMPO('stato', 'Stato', 'scelta', { scelte: ['brief', 'in lavoro', 'consegnato'] })] }],
+    sezioni: []
+  }
+}
+const TONI = { cortese: 'Cortese e caldo', breve: 'Breve e diretto', formale: 'Formale' }
+// da dove arrivano i dati e dove stanno oggi (idea di Marco, 28-11): dalle risposte Mirion propone come portarli dentro in automatico
+const FONTI_DA = { mail: ['Mail', 'paper-plane-tilt'], whatsapp: ['WhatsApp e SMS', 'messaggio'], telefono: ['Telefonate', 'device-mobile'], booking: ['Booking, Airbnb, portali', 'calendar-dots'], sito: ['Modulo del sito', 'desktop'], persona: ['Di persona, al banco', 'negozio'] }
+const FONTI_DOVE = { excel: ['Excel o fogli Google', 'file'], carta: ['Quaderno, agenda, carta', 'notebook'], gestionale: ['Un altro gestionale', 'squares-four'], rubrica: ['Rubrica e note del telefono', 'device-mobile'], cartelle: ['Cartelle sul PC o su Drive', 'folder-simple'], testa: ['A memoria', 'cervello'] }
+// i collegamenti: «come» dice cosa succederà con l'API vera; nella prova «fai» lo simula con dati inventati
+function collegamenti (c = DATI.cervello) {
+  const da = c?.fonti?.da ?? [], dove = c?.fonti?.dove ?? [], bnb = c?.settore === 'bnb'
+  const prova = testo => () => { INC.testo = testo; INC.proposte = null; location.hash = 'oggi'; disegna(); avviso('Ho messo un esempio in Incasella: premi «Incasella».') }
+  const L = []
+  if (da.includes('mail')) L.push({ id: 'mail', icona: 'paper-plane-tilt', titolo: 'Le mail arrivano da sole in Incasella', cosa: `Inoltri (o imposti l'inoltro automatico) a ${(c.attivita || 'tua').toLowerCase().replace(/[^a-z0-9]+/g, '')}@in.mirion.it: l'IA legge e propone dove va ogni cosa.`, auto: 'automatico', fai: prova(bnb ? 'Da: booking@mail.it\nNuova prenotazione: Jan Novak, arrivo ' + dataBella(giornoISO(new Date(Date.now() + 5 * 864e5))) + ', 2 notti, 2 persone, camera Lavanda. Lingua: inglese.' : 'Da: anna.colombo@mail.it\nBuongiorno, sono Anna Colombo (anna.colombo@mail.it). Vorrei un preventivo per tinteggiare il soggiorno, circa 40 mq. Potete passare giovedì alle 17?'), bottone: 'Prova con una mail' })
+  if (da.includes('whatsapp') || da.includes('telefono')) L.push({ id: 'chat', icona: 'messaggio', titolo: 'WhatsApp e telefonate: incolla o detta', cosa: 'Copi la chat (o detti un vocale) in Incasella dal telefono. Con l\'API vera: il numero WhatsApp Business dell\'attività inoltra da solo.', auto: 'mezzo automatico', fai: prova(bnb ? 'Messaggio di Sophie: arriviamo verso le 18, possiamo lasciare le valigie prima? Grazie!\nRicordati di comprare le capsule del caffè.' : 'Chat con Luca: domani alle 8 sono al cantiere Verdi, servono 3 sacchi di colla.\nPagato 95 € di silicone e stucco.'), bottone: 'Prova con una chat' })
+  if (da.includes('booking')) L.push({ id: 'booking', icona: 'calendar-dots', titolo: 'Prenotazioni da Booking e Airbnb', cosa: 'Incolli il link del calendario (iCal) di ogni alloggio: gli arrivi entrano da soli in Arrivi e in Calendario.', auto: 'automatico', fai: () => cambia(d => { const g = n => giornoISO(new Date(Date.now() + n * 864e5)); d.raccolte ??= {}; (d.raccolte.arrivi ??= []).unshift({ id: id(), ospite: 'Prenotazione Booking 4471', alloggio: 'Camera Ulivo', arrivo: g(6), partenza: g(8), persone: 2, lingua: '', creato: new Date().toISOString() }); d.eventi.push({ id: id(), titolo: 'Check-in prenotazione Booking 4471', giorno: g(6), ora: '15:00' }); (d.cervello.collegati ??= {}).booking = oggiISO() }), bottone: 'Collega (simulato)' })
+  if (da.includes('sito')) L.push({ id: 'sito', icona: 'desktop', titolo: 'Il modulo del sito scrive in Mirion', cosa: 'Le richieste del modulo contatti diventano clienti nuovi e task «da richiamare».', auto: 'automatico', fai: prova('Richiesta dal sito: Giorgio Riva, giorgio.riva@mail.it, 347 222 1111. Chiede informazioni e un appuntamento la settimana prossima.'), bottone: 'Prova con una richiesta' })
+  if (dove.includes('excel') || dove.includes('gestionale')) L.push({ id: 'foglio', icona: 'upload-simple', titolo: dove.includes('gestionale') ? 'Porta dentro il vecchio gestionale' : 'Importa i tuoi fogli Excel', cosa: 'Salvi il foglio (o l\'esportazione del gestionale) in CSV e lo carichi: Mirion riconosce le colonne e mette clienti o righe del tuo settore al posto giusto. Si fa una volta sola.', auto: 'una volta', importa: true })
+  if (dove.includes('carta')) L.push({ id: 'carta', icona: 'notebook', titolo: 'Quaderno e bolle: una foto', cosa: 'Fotografi la pagina o la bolla e l\'IA la trascrive in Incasella. Nella prova: scrivi o detta le righe in Incasella.', auto: 'mezzo automatico', fai: prova('Dal quaderno: lunedì consegna piastrelle da Edilnord, bolla 118, 240 €.\nChiamare il signor Bianchi per il saldo.'), bottone: 'Prova con un appunto' })
+  if (dove.includes('cartelle')) L.push({ id: 'cartelle', icona: 'folder-simple', titolo: 'Le cartelle nella pagina File', cosa: 'Trascini le cartelle in File e l\'IA propone come riordinarle.', auto: 'una volta', fai: () => { location.hash = 'file' }, bottone: 'Apri File' })
+  if (dove.includes('rubrica')) L.push({ id: 'rubrica', icona: 'device-mobile', titolo: 'I contatti dal telefono', cosa: 'Esporti la rubrica (file .vcf o CSV) e la carichi: diventano i tuoi clienti.', auto: 'una volta', importa: true })
+  if (dove.includes('testa') || !L.length) L.push({ id: 'sera', icona: 'cervello', titolo: 'Due righe la sera', cosa: 'Quello che tieni a memoria lo scrivi o lo detti in Incasella a fine giornata: Mirion lo mette a posto.', auto: 'abitudine', fai: prova('Oggi: sentito Rossi, vuole il preventivo entro venerdì. Domani alle 9 dal commercialista.'), bottone: 'Prova' })
+  return L
+}
+// import CSV vero (anche nella prova): prima riga = nomi delle colonne
+function leggiCSV (testo) {
+  const sep = (testo.split('\n')[0].match(/;/g)?.length ?? 0) > (testo.split('\n')[0].match(/,/g)?.length ?? 0) ? ';' : ','
+  const righe = []; let r = [], v = '', q = false
+  for (let i = 0; i < testo.length; i++) { const ch = testo[i]
+    if (q) { if (ch === '"' && testo[i + 1] === '"') { v += '"'; i++ } else if (ch === '"') q = false; else v += ch }
+    else if (ch === '"') q = true; else if (ch === sep) { r.push(v); v = '' } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && testo[i + 1] === '\n') i++; r.push(v); if (r.some(x => x.trim())) righe.push(r); r = []; v = '' } else v += ch }
+  r.push(v); if (r.some(x => x.trim())) righe.push(r)
+  return righe
+}
+function importaCSV (testo) {
+  const righe = leggiCSV(testo); if (righe.length < 2) return avviso('Il file non ha righe da importare.', 'no')
+  const norm = x => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, '')
+  const testa = righe[0].map(norm)
+  const trova = (...nomi) => testa.findIndex(h => nomi.some(n => h.startsWith(n)))
+  const mods = SETTORI[DATI.cervello?.settore]?.moduli ?? []
+  const punti = m => m.campi.filter(f => testa.some(h => h.startsWith(norm(f.k)) || h.startsWith(norm(f.t)))).length
+  const mod = mods.map(m => [m, punti(m)]).sort((a, b) => b[1] - a[1])[0]
+  const iMail = trova('mail', 'email', 'posta'), iTel = trova('tel', 'cell', 'numero'), iNome = trova('nome', 'cliente', 'ragione', 'contatto', 'ospite')
+  const dati = righe.slice(1)
+  if (mod && mod[1] >= 2 && mod[1] > (iMail >= 0) + (iTel >= 0) + 1) {
+    const m = mod[0]
+    cambia(d => { d.raccolte ??= {}; d.raccolte[m.id] ??= []; for (const r of dati) { const x = { id: id(), creato: new Date().toISOString() }; for (const f of m.campi) { const i = testa.findIndex(h => h.startsWith(norm(f.k)) || h.startsWith(norm(f.t))); const val = i >= 0 ? (r[i] ?? '').trim() : ''; x[f.k] = f.tipo === 'cliente' ? (DATI.clienti.find(c => c.nome.toLowerCase() === val.toLowerCase())?.id ?? null) : f.tipo === 'numero' ? (Number(val.replace(',', '.')) || null) : f.tipo === 'data' ? (val.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/) ? val.replace(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/, (_, g, mm, a) => `${a}-${mm.padStart(2, '0')}-${g.padStart(2, '0')}`) : val) : val } d.raccolte[m.id].push(x) } (d.cervello.collegati ??= {}).foglio = oggiISO() })
+    return avviso(`Importate ${dati.length} righe in ${m.nome}.`)
+  }
+  if (iNome < 0) return avviso('Non trovo una colonna «nome»: rinomina la prima riga e riprova.', 'no')
+  cambia(d => { for (const r of dati) if ((r[iNome] ?? '').trim()) d.clienti.push({ id: id(), nome: r[iNome].trim(), mail: iMail >= 0 ? (r[iMail] ?? '').trim() : '', telefono: iTel >= 0 ? (r[iTel] ?? '').trim() : '', creato: new Date().toISOString() }); (d.cervello.collegati ??= {}).foglio = oggiISO() })
+  avviso(`Importati ${dati.length} clienti.`)
+}
+const ESEMPIO_CSV = { artigiani: 'Cantiere;Cliente;Indirizzo;Inizio;Stato\nTetto Gamba;Famiglia Bianchi;Via Monte 4;12/01/2027;aperto\nCappotto condominio Sole;Verdi Costruzioni;Via Sole 21;20/01/2027;aperto', bnb: 'Ospite;Alloggio;Arrivo;Partenza;Persone;Lingua\nKarin Weber;Camera Ulivo;14/12/2026;16/12/2026;2;tedesco\nTom Baker;Camera Lavanda;20/12/2026;23/12/2026;2;inglese', altro: 'Nome;Mail;Telefono\nAnna Colombo;anna.colombo@mail.it;333 444 5555\nGiorgio Riva;giorgio.riva@mail.it;347 222 1111\nStudio Ferri;info@studioferri.it;035 777 8888' }
+function cartaCollegamenti () {
+  const c = DATI.cervello; const tit = ruolo() === 'titolare'
+  const sceglie = (gruppo, voci) => el('div', { class: 'chips' }, Object.entries(voci).map(([k, [t, i]]) => el('button', { class: 'chip', type: 'button', disabled: !tit, 'aria-pressed': String(Boolean(c.fonti?.[gruppo]?.includes(k))), onclick: () => cambia(d => { d.cervello.fonti ??= { da: [], dove: [] }; const l = d.cervello.fonti[gruppo] ??= []; const i2 = l.indexOf(k); if (i2 >= 0) l.splice(i2, 1); else l.push(k) }) }, ic(i), ' ', t)))
+  const file = el('input', { type: 'file', accept: '.csv,text/csv', hidden: true, onchange: async e => { const f = e.target.files[0]; if (f) importaCSV(await f.text()) } })
+  return [el('span', { class: 'piccolo', testo: 'Da dove ti arrivano richieste, clienti e ordini?' }), sceglie('da', FONTI_DA),
+    el('span', { class: 'piccolo', testo: 'Dove li tieni adesso?' }), sceglie('dove', FONTI_DOVE),
+    el('span', { class: 'sopra', style: { 'margin-top': '6px' }, testo: 'Come li porta dentro Mirion' }),
+    el('div', { class: 'collegamenti' }, collegamenti().map(k => el('div', { class: 'collegamento' + (c.collegati?.[k.id] ? ' fatto' : '') },
+      el('div', { class: 'icona-tonda' }, ic(c.collegati?.[k.id] ? 'check' : k.icona)),
+      el('div', { class: 'testo' }, el('b', { testo: k.titolo }), el('small', { testo: k.cosa }), el('span', { class: 'etichetta ' + (k.auto === 'automatico' ? 'ok' : ''), testo: c.collegati?.[k.id] ? 'collegato (simulato)' : k.auto })),
+      tit ? (k.importa ? el('div', { class: 'riga', style: { gap: '6px' } }, file, el('button', { class: 'quieto', type: 'button', onclick: () => file.click() }, ic('upload-simple'), 'Carica CSV'), el('button', { class: 'quieto', type: 'button', onclick: () => importaCSV(ESEMPIO_CSV[c.settore] ?? ESEMPIO_CSV.altro) }, 'Esempio')) : el('button', { class: 'quieto', type: 'button', onclick: k.fai }, k.bottone)) : null))),
+    el('p', { class: 'piccolo', style: { margin: 0 }, testo: 'Nella prova i collegamenti sono simulati (l\'import CSV invece funziona davvero). Con l\'API vera: mail e calendari arrivano da soli, e niente si salva senza la tua approvazione.' })]
+}
+// quello che le card IA ricevono: poche righe, mai i dati dei clienti
+function riassuntoCervello () {
+  const c = DATI.cervello; if (!c) return ''
+  const st = SETTORI[c.settore]
+  const r = [`${c.attivita || IO?.azienda || ''}${st ? ' · ' + st.nome : ''}${c.descrizione ? ': ' + c.descrizione : ''}`]
+  if (c.servizi?.length) r.push('Servizi e prezzi: ' + c.servizi.map(x => `${x.nome} ${x.prezzo ? x.prezzo + ' €' + (x.unita ? '/' + x.unita : '') : ''}`.trim()).join('; '))
+  if (c.tono) r.push('Tono dei messaggi: ' + (TONI[c.tono] ?? c.tono).toLowerCase())
+  for (const d of st?.domande ?? []) if (c.risposte?.[d.k]) r.push(`${d.t.replace(/\?.*$/, '')}: ${c.risposte[d.k]}`)
+  for (const sz of st?.sezioni ?? []) for (const d of sz.domande) if (c.sezioni?.[sz.id]?.[d.k]) r.push(`${sz.titolo}, ${d.t.replace(/\?.*$/, '').toLowerCase()}: ${c.sezioni[sz.id][d.k]}`)
+  if (c.fonti?.da?.length) r.push('I dati arrivano da: ' + c.fonti.da.map(k => FONTI_DA[k]?.[0] ?? k).join(', ').toLowerCase())
+  if (c.regole?.length) r.push('Regole: ' + c.regole.join('; '))
+  if (c.note) r.push('Note: ' + c.note)
+  return r.join('\n')
+}
+const sezioniNuove = () => { const c = DATI.cervello; if (!c?.settore) return []; return (SETTORI[c.settore]?.sezioni ?? []).filter(sz => sz.da > (c.versione ?? 1) && !c.sezioni?.[sz.id]) }
+
+// l'avviso in Oggi: il software ha imparato una cosa nuova per il tuo lavoro
+function avvisoNovita () {
+  if (ruolo() !== 'titolare') return null
+  const nuove = sezioniNuove(); if (!nuove.length) return null
+  return el('a', { class: 'novita', href: '#cervello' }, el('div', { class: 'icona-tonda' }, ic('cervello')),
+    el('div', { class: 'testo' }, el('b', { testo: `Mirion ha imparato una cosa nuova: ${nuove.map(x => x.titolo.toLowerCase()).join(', ')}` }), el('small', { testo: `${nuove[0].perche} Completa ${nuove.reduce((s, x) => s + x.domande.length, 0)} cose nel tuo Cervello.` })),
+    el('span', { class: 'bot', testo: 'Completa' }))
+}
+
+function avvisoCollegamenti () {
+  const c = DATI.cervello; if (ruolo() !== 'titolare' || !c?.settore || Object.keys(c.collegati ?? {}).length) return null
+  const k = collegamenti(); if (!c.fonti?.da?.length && !c.fonti?.dove?.length) return null
+  return el('a', { class: 'novita', href: '#cervello', onclick: () => { cervelloAperto = 'fonti' } }, el('div', { class: 'icona-tonda' }, ic('upload-simple')),
+    el('div', { class: 'testo' }, el('b', { testo: `Porta dentro i tuoi dati: ${k.length} ${k.length === 1 ? 'collegamento pronto' : 'collegamenti pronti'}` }), el('small', { testo: k.map(x => x.titolo).join(' · ') })),
+    el('span', { class: 'bot', testo: 'Vedi' }))
+}
+// la card «Incasella»: butti dentro quello che hai, l'IA (leggendo il Cervello) propone dove va ogni cosa, tu approvi
+const INC = { testo: '', attesa: false, proposte: null }
+const NOMI_CASELLA = { task: ['Task', 'check-square'], evento: ['Calendario', 'calendar-dots'], cliente: ['Cliente nuovo', 'user-plus'], movimento: ['Conti', 'conti'], nota: ['Nota', 'notebook'] }
+const modulo = id => SETTORI[DATI.cervello?.settore]?.moduli.find(m => m.id === id)
+async function incasella () {
+  if (!INC.testo.trim()) return avviso('Incolla prima qualcosa: una mail, degli appunti, un messaggio.', 'no')
+  INC.attesa = true; disegna()
+  try {
+    const mod = SETTORI[DATI.cervello?.settore]?.moduli ?? []
+    const r = await chiediIA('incasella', { testo: INC.testo, oggi: oggiISO(), clienti: DATI.clienti.map(c => c.nome), squadra: (IO?.squadra ?? []).map(m => m.nome), raccolte: mod.map(m => ({ id: m.id, nome: m.nome, campi: m.campi.map(c => c.k) })) })
+    INC.proposte = r.proposte.map(p => ({ ...p, si: true }))
+    if (!INC.proposte.length) { INC.proposte = null; avviso('Non ho trovato niente da incasellare.') }
+  } catch (e) { avviso(e.message, 'no') }
+  INC.attesa = false; disegna()
+}
+function applicaIncasella () {
+  const scelte = INC.proposte.filter(p => p.si); if (!scelte.length) return
+  const chiDa = n => n ? (IO?.squadra ?? []).find(m => m.nome.toLowerCase().startsWith(n.toLowerCase().split(' ')[0]))?.id ?? null : null
+  const cliDa = n => n ? DATI.clienti.find(c => c.nome.toLowerCase().includes(n.toLowerCase()) || n.toLowerCase().includes(c.nome.toLowerCase().split(' ').at(-1)))?.id ?? null : null
+  const num = v => Number(String(v ?? '').replace(',', '.')) || 0
+  cambia(d => {
+    for (const p of scelte) {
+      const c = p.campi
+      if (p.casella === 'task') d.task.unshift({ id: id(), titolo: c.titolo || 'Da fare', scadenza: c.scadenza || null, fatta: false, creata: new Date().toISOString(), chi: chiDa(c.chi), da: IO?.io ?? null, storia: [{ quando: new Date().toISOString(), chi: ioId(), cosa: 'l\'ha creata da Incasella' }] })
+      else if (p.casella === 'evento') d.eventi.push({ id: id(), titolo: c.titolo || 'Appuntamento', giorno: c.giorno || oggiISO(), ora: c.ora || null, luogo: c.luogo || null, chi: chiDa(c.chi), creato: new Date().toISOString(), da: ioId(), storia: [{ quando: new Date().toISOString(), chi: ioId(), cosa: 'l\'ha aggiunto da Incasella' }] })
+      else if (p.casella === 'cliente') d.clienti.push({ id: id(), nome: c.nome || 'Cliente nuovo', mail: c.mail || '', telefono: c.telefono || '', creato: new Date().toISOString() })
+      else if (p.casella === 'movimento') d.movimenti.push({ id: id(), tipo: c.tipo === 'uscita' ? 'uscita' : 'entrata', importo: num(c.importo), descrizione: c.descrizione || '', giorno: oggiISO(), cliente: c.tipo === 'uscita' ? null : cliDa(c.cliente), incassato: c.tipo === 'uscita' || /^s/i.test(c.incassato || '') })
+      else if (p.casella === 'nota') d.note.unshift({ id: id(), titolo: c.titolo || 'Nota', testo: c.testo || '', modificata: new Date().toISOString() })
+      else if (modulo(p.casella)) { d.raccolte ??= {}; (d.raccolte[p.casella] ??= []).unshift({ id: id(), ...Object.fromEntries(modulo(p.casella).campi.map(f => [f.k, f.tipo === 'cliente' ? cliDa(c[f.k]) : f.tipo === 'numero' ? (c[f.k] ? num(c[f.k]) : null) : (c[f.k] ?? '')])), creato: new Date().toISOString() }) }
+    }
+  })
+  avviso(`Messe a posto ${scelte.length} cose.`); INC.proposte = null; INC.testo = ''; disegna()
+}
+function cartaIncasella () {
+  if (ruolo() === 'collaboratore') return null
+  if (INC.attesa) return cartaIA('Incasella', null, attesaIA('L\'IA legge il tuo Cervello e mette ogni cosa al suo posto…'))
+  if (INC.proposte) {
+    const valore = (p, k) => { const v = p.campi[k]; const f = modulo(p.casella)?.campi.find(x => x.k === k); return f?.tipo === 'data' || /giorno|scadenza|arrivo|partenza|inizio|consegna/.test(k) ? dataBella(v) || v : k === 'importo' ? euro(Number(v)) : v }
+    return cartaIA('Incasella: ecco dove va ogni cosa', () => { INC.proposte = null; disegna() },
+      el('p', { class: 'piccolo', style: { margin: '0 0 8px' }, testo: 'Togli la spunta a quello che non vuoi. Niente si salva finché non premi «Metti a posto».' }),
+      INC.proposte.map(p => {
+        const [nome, icona] = NOMI_CASELLA[p.casella] ?? [modulo(p.casella)?.nome ?? p.casella, modulo(p.casella)?.icona ?? 'squares-four']
+        return el('div', { class: 'proposta inc' },
+          el('button', { class: 'spunta', type: 'button', role: 'checkbox', 'aria-checked': String(p.si), 'aria-label': 'Tieni', onclick: () => { p.si = !p.si; disegna() } }, p.si ? ic('check') : null),
+          el('div', {}, el('div', { class: 'riga', style: { gap: '8px' } }, el('span', { class: 'casella-dest' }, ic(icona), nome), el('small', { class: 'piccolo', testo: p.perche })),
+            el('div', { class: 'campi-inc' }, Object.keys(p.campi).map(k => el('span', {}, el('small', { testo: k }), el('b', { testo: valore(p, k) }))))))
+      }),
+      el('div', { class: 'riga', style: { 'justify-content': 'flex-end', 'margin-top': '12px' } },
+        el('button', { class: 'quieto', type: 'button', onclick: () => { INC.proposte = null; disegna() } }, ic('pencil-simple'), 'Cambia il testo'),
+        el('button', { class: 'bot', type: 'button', disabled: !INC.proposte.some(p => p.si), onclick: applicaIncasella }, ic('check'), `Metti a posto ${INC.proposte.filter(p => p.si).length} cose`)), usoIA())
+  }
+  return cartaIA('Incasella', null,
+    el('p', { class: 'piccolo', style: { margin: '0 0 8px' }, testo: 'Butta qui quello che hai: una mail, appunti, un vocale trascritto, il testo di una bolla. L\'IA legge il tuo Cervello e propone dove va ogni cosa.' }),
+    areaTesto(INC.testo, { placeholder: DATI.cervello?.settore === 'bnb' ? 'Es.: Prenotazione famiglia Weber, arrivo venerdì 2 notti 3 persone, tedeschi. Ricordati di comprare le capsule del caffè. Pagata la lavanderia 85 €.' : 'Es.: Domani alle 9 sopralluogo da Bianchi con Giulia. Pagato 120 € di colla (bolla 33). Ricordati di ordinare le piastrelle per Luca entro venerdì.', 'aria-label': 'Testo da incasellare', style: { 'min-height': '90px' } }, v => { INC.testo = v }),
+    el('div', { class: 'riga', style: { 'justify-content': 'flex-end', 'margin-top': '10px' } }, el('button', { class: 'bot', type: 'button', onclick: incasella }, ic('vassoio'), 'Incasella')))
+}
+
+// le raccolte del settore (Cantieri, Arrivi, Pratiche…): una pagina sola che si disegna dai campi del settore
+const RACC = {}
+function pRaccolta (mid) {
+  const m = modulo(mid); if (!m) return [testa('Non c\'è'), vuoto('Questa pagina non c\'è per il tuo settore.')]
+  const righe = DATI.raccolte?.[mid] ?? []
+  const nuova = RACC[mid] ??= {}
+  const casella = f => {
+    if (f.tipo === 'cliente') return tendina(el('button', { class: 'quieto', type: 'button' }, ic('users-three'), DATI.clienti.find(c => c.id === nuova[f.k])?.nome || f.t, ic('caret-down')), () => DATI.clienti.map(c => ({ testo: c.nome, scelta: c.id === nuova[f.k], fai: () => { nuova[f.k] = c.id; disegna() } })))
+    if (f.tipo === 'scelta') return tendina(el('button', { class: 'quieto', type: 'button' }, nuova[f.k] || f.t, ic('caret-down')), () => f.scelte.map(x => ({ testo: x, scelta: x === nuova[f.k], fai: () => { nuova[f.k] = x; disegna() } })))
+    return el('input', { class: 'casella', type: f.tipo === 'data' ? 'date' : 'text', inputmode: f.tipo === 'numero' ? 'decimal' : null, placeholder: f.t, 'aria-label': f.t, value: nuova[f.k] ?? '', oninput: e => { nuova[f.k] = e.target.value }, style: f.tipo === 'data' ? { flex: '0 0 170px' } : null })
+  }
+  const aggiungi = () => {
+    if (!String(nuova[m.titolo] ?? '').trim()) return avviso(`Scrivi almeno «${m.campi.find(f => f.k === m.titolo).t}».`, 'no')
+    const r = { id: id(), creato: new Date().toISOString() }
+    for (const f of m.campi) r[f.k] = f.tipo === 'numero' ? (nuova[f.k] ? Number(String(nuova[f.k]).replace(',', '.')) : null) : (nuova[f.k] ?? (f.tipo === 'scelta' ? f.scelte[0] : ''))
+    RACC[mid] = {}; cambia(d => { d.raccolte ??= {}; (d.raccolte[mid] ??= []).unshift(r) })
+  }
+  const mostra = (f, v) => f.tipo === 'cliente' ? DATI.clienti.find(c => c.id === v)?.nome : f.tipo === 'data' ? dataBella(v) : v
+  const stato = m.campi.find(f => f.tipo === 'scelta')
+  const st = SETTORI[DATI.cervello.settore]
+  return [testa(m.nome, `${righe.length} in tutto · pagina del settore ${st.nome.toLowerCase()}, dal tuo Cervello`),
+    m.da > (DATI.cervello.versione ?? 1) ? el('p', { class: 'piccolo novita-mini' }, ic('sparkle'), ' Pagina nuova: Mirion l\'ha aggiunta per il tuo settore.') : null,
+    el('div', { class: 'riga' }, m.campi.map(casella), el('button', { class: 'bot', type: 'button', onclick: aggiungi }, ic('plus'), 'Aggiungi')),
+    el('div', { class: 'sez' }, righe.length ? el('div', { class: 'elenco' }, righe.map(r => el('div', { class: 'voce-riga' }, el('div', { class: 'icona-tonda' }, ic(m.icona)),
+      el('div', { class: 'testo' }, el('b', { testo: mostra(m.campi.find(f => f.k === m.titolo), r[m.titolo]) || '—' }), el('small', { testo: m.campi.filter(f => f.k !== m.titolo && f !== stato && r[f.k] != null && r[f.k] !== '').map(f => `${f.t.toLowerCase()} ${mostra(f, r[f.k])}`).join(' · ') })),
+      stato ? tendina(el('button', { class: 'etichetta ' + (r[stato.k] === stato.scelte.at(-1) ? 'ok' : r[stato.k] === stato.scelte[0] ? '' : 'att'), type: 'button', style: { border: 0, cursor: 'pointer', background: r[stato.k] === stato.scelte[0] ? 'var(--vetro2)' : null } }, r[stato.k] || stato.scelte[0]), () => stato.scelte.map(x => ({ testo: x, scelta: x === r[stato.k], fai: () => cambia(d => { d.raccolte[mid].find(y => y.id === r.id)[stato.k] = x }) })), { destra: true }) : null,
+      el('div', { class: 'azioni' }, el('button', { class: 'quieto', type: 'button', 'aria-label': 'Elimina', onclick: async () => { if (await conferma({ titolo: 'Eliminare?', testo: String(mostra(m.campi.find(f => f.k === m.titolo), r[m.titolo]) ?? ''), si: 'Elimina', pericolo: true })) cambia(d => { d.raccolte[mid] = d.raccolte[mid].filter(y => y.id !== r.id) }) } }, ic('trash'))))))
+      : vuoto(`Ancora niente. Aggiungi qui sopra, o butta il testo in «Incasella» nella pagina Oggi.`))]
+}
+
+// Il mio Cervello: la scheda dell'attività, a sezioni; il titolare la cambia, il responsabile la legge
+let cervelloAperto = null
+function pCervello () {
+  const c = DATI.cervello ?? {}; const st = SETTORI[c.settore]
+  const tit = ruolo() === 'titolare'
+  const nuove = sezioniNuove()
+  const scrivi = (fn) => { fn(DATI.cervello); clearTimeout(scrivi.t); scrivi.t = setTimeout(salva, 400) }
+  const campo = (f, valore, salvaIn) => el('label', { class: 'campo' }, el('span', { testo: f.t }), el('input', { class: 'casella', value: valore ?? '', disabled: !tit, inputmode: f.tipo === 'numero' ? 'decimal' : null, oninput: e => scrivi(cv => salvaIn(cv, e.target.value)) }))
+  const sezione = (idS, titolo, icona, sotto, ...dentro) => {
+    const aperta = cervelloAperto === idS
+    return el('div', { class: 'sez-cervello' + (aperta ? ' aperta' : '') },
+      el('button', { class: 'sez-cervello-cima', type: 'button', 'aria-expanded': String(aperta), onclick: () => { cervelloAperto = aperta ? null : idS; disegna() } }, el('div', { class: 'icona-tonda' }, ic(icona)), el('div', { class: 'testo' }, el('b', { testo: titolo }), el('small', { testo: sotto })), ic(aperta ? 'caret-up' : 'caret-down')),
+      aperta ? el('div', { class: 'sez-cervello-corpo' }, dentro) : null)
+  }
+  const servizi = c.servizi ?? []
+  const riempite = [c.attivita, c.descrizione, servizi.length, c.tono, c.fonti?.da?.length, ...(st?.domande ?? []).map(d => c.risposte?.[d.k]), c.regole?.length].filter(Boolean).length
+  const totale = 7 + (st?.domande.length ?? 0)
+  return [testa('Il mio Cervello', tit ? 'quello che Mirion e l\'IA sanno della tua attività: cambialo quando vuoi' : `il Cervello di ${IO.titolare}: lo cambia solo il titolare`),
+    el('div', { class: 'cervello-cima' },
+      el('div', { class: 'anello', style: { '--pc': Math.round(riempite / totale * 100) } }, el('b', { testo: Math.round(riempite / totale * 100) + '%' }), el('small', { testo: 'completo' })),
+      el('div', {}, el('h2', { testo: c.attivita || IO?.azienda }), el('div', { class: 'riga', style: { gap: '8px', 'margin-top': '6px' } }, el('span', { class: 'etichetta grado-titolare' }, st?.nome ?? 'Settore da scegliere'), el('span', { class: 'piccolo', testo: `versione ${c.versione ?? 1} · Mirion è alla ${CERVELLO_V}` })),
+        el('p', { class: 'piccolo', style: { margin: '8px 0 0' }, testo: 'Da qui Mirion sceglie le pagine del tuo settore e le card IA prendono listino, tono e regole. All\'IA arriva solo questa scheda, mai i dati dei tuoi clienti.' }))),
+    nuove.map(sz => el('div', { class: 'novita' }, el('div', { class: 'icona-tonda' }, ic('sparkle')),
+      el('div', { class: 'testo' }, el('b', { testo: 'Novità: ' + sz.titolo }), el('small', { testo: sz.perche }),
+        tit ? el('div', { class: 'domande-novita' }, sz.domande.map(d => campo(d, c.sezioni?.[sz.id]?.[d.k], (cv, v) => { cv.sezioni ??= {}; (cv.sezioni[sz.id] ??= {})[d.k] = v })),
+          el('button', { class: 'bot', type: 'button', onclick: () => cambia(d => { d.cervello.sezioni ??= {}; d.cervello.sezioni[sz.id] ??= {}; if (!sezioniNuove().length || sezioniNuove().every(x => d.cervello.sezioni[x.id])) d.cervello.versione = CERVELLO_V }) }, ic('check'), 'Fatto')) : null))),
+    el('div', { class: 'sezioni-cervello' },
+      sezione('chi', 'Chi sono', 'house', c.descrizione || 'nome, cosa fai, il settore',
+        campo(CAMPO('a', 'Nome dell\'attività'), c.attivita, (cv, v) => { cv.attivita = v }),
+        campo(CAMPO('d', 'Cosa fai, in una riga'), c.descrizione, (cv, v) => { cv.descrizione = v }),
+        el('span', { class: 'piccolo', testo: 'Settore' }),
+        el('div', { class: 'chips' }, Object.entries(SETTORI).map(([k, x]) => el('button', { class: 'chip', type: 'button', disabled: !tit, 'aria-pressed': String(c.settore === k), onclick: () => cambia(d => { d.cervello.settore = k }) }, ic(x.icona), ' ', x.nome)))),
+      sezione('servizi', 'Servizi e listino', 'conti', servizi.length ? servizi.map(x => x.nome).join(', ') : 'quello che vendi e a quanto',
+        servizi.map((x, i) => el('div', { class: 'riga servizio' }, el('input', { class: 'casella', value: x.nome, disabled: !tit, 'aria-label': 'Servizio', oninput: e => scrivi(cv => { cv.servizi[i].nome = e.target.value }) }), el('input', { class: 'casella', value: x.prezzo ?? '', disabled: !tit, inputmode: 'decimal', 'aria-label': 'Prezzo €', style: { flex: '0 0 100px' }, oninput: e => scrivi(cv => { cv.servizi[i].prezzo = Number(e.target.value.replace(',', '.')) || 0 }) }), el('input', { class: 'casella', value: x.unita ?? '', disabled: !tit, placeholder: 'ora, mq…', 'aria-label': 'Unità', style: { flex: '0 0 110px' }, oninput: e => scrivi(cv => { cv.servizi[i].unita = e.target.value }) }), tit ? el('button', { class: 'quieto', type: 'button', 'aria-label': 'Togli', onclick: () => cambia(d => { d.cervello.servizi.splice(i, 1) }) }, ic('x')) : null)),
+        tit ? el('button', { class: 'quieto', type: 'button', onclick: () => cambia(d => { (d.cervello.servizi ??= []).push({ nome: '', prezzo: 0, unita: '' }) }) }, ic('plus'), 'Aggiungi servizio') : null),
+      sezione('tono', 'Come scrivi ai clienti', 'messaggio', TONI[c.tono] ?? 'il tono dei messaggi',
+        el('div', { class: 'chips' }, Object.entries(TONI).map(([k, t]) => el('button', { class: 'chip', type: 'button', disabled: !tit, 'aria-pressed': String(c.tono === k), onclick: () => cambia(d => { d.cervello.tono = k }) }, t)))),
+      sezione('fonti', 'I tuoi dati: da dove arrivano', 'upload-simple', c.fonti?.da?.length ? [...c.fonti.da.map(k => FONTI_DA[k]?.[0]), ...(c.fonti.dove ?? []).map(k => FONTI_DOVE[k]?.[0])].filter(Boolean).join(', ') : 'mail, WhatsApp, Excel, quaderno… e come portarli dentro', cartaCollegamenti()),
+      st ? sezione('settore', 'Il tuo lavoro', st.icona, st.domande.map(d => c.risposte?.[d.k]).filter(Boolean).join(' · ') || 'le cose del tuo settore',
+        st.domande.map(d => campo(d, c.risposte?.[d.k], (cv, v) => { (cv.risposte ??= {})[d.k] = v })),
+        (st.sezioni ?? []).filter(sz => c.sezioni?.[sz.id]).map(sz => [el('span', { class: 'sopra', testo: sz.titolo }), sz.domande.map(d => campo(d, c.sezioni[sz.id][d.k], (cv, v) => { cv.sezioni[sz.id][d.k] = v }))])) : null,
+      sezione('regole', 'Le tue regole', 'check-square', c.regole?.length ? `${c.regole.length} regole` : 'quello che Mirion e l\'IA devono rispettare',
+        (c.regole ?? []).map((r, i) => el('div', { class: 'riga servizio' }, el('input', { class: 'casella', value: r, disabled: !tit, 'aria-label': 'Regola', oninput: e => scrivi(cv => { cv.regole[i] = e.target.value }) }), tit ? el('button', { class: 'quieto', type: 'button', 'aria-label': 'Togli', onclick: () => cambia(d => { d.cervello.regole.splice(i, 1) }) }, ic('x')) : null)),
+        tit ? el('button', { class: 'quieto', type: 'button', onclick: () => cambia(d => { (d.cervello.regole ??= []).push('') }) }, ic('plus'), 'Aggiungi regola') : null),
+      sezione('note', 'Note per l\'IA', 'notebook', c.note ? c.note.slice(0, 60) : 'tutto il resto che conviene sapere',
+        el('textarea', { class: 'casella', disabled: !tit, 'aria-label': 'Note', oninput: e => scrivi(cv => { cv.note = e.target.value }) }, c.note ?? ''))),
+    sez('Quello che arriva all\'IA', el('pre', { class: 'riassunto-cervello', testo: riassuntoCervello() || '—' }))]
+}
+
+// la prima apertura: 5 domande per preparare Mirion al tuo lavoro
+const BENV = { passo: 0, settore: null, attivita: '', descrizione: '', servizi: [{ nome: '', prezzo: '', unita: '' }], tono: 'cortese', risposte: {}, fonti: { da: [], dove: [] } }
+function pBenvenuto () {
+  const passi = ['Il tuo lavoro', 'Chi sei', 'Cosa vendi', 'Come scrivi', 'I tuoi dati', 'Le ultime cose']
+  const avanti = () => { BENV.passo++; disegna() }, indietro = () => { BENV.passo--; disegna() }
+  const st = SETTORI[BENV.settore]
+  const casella = (ph, val, fn, extra = {}) => el('input', { class: 'casella', placeholder: ph, value: val ?? '', oninput: e => fn(e.target.value), ...extra })
+  let corpo
+  if (BENV.passo === 0) corpo = [el('h2', { testo: 'Che lavoro fai?' }), el('p', { class: 'piccolo', testo: 'Mirion si prepara da solo: pagine, caselle e card IA giuste per te.' }),
+    el('div', { class: 'settori' }, Object.entries(SETTORI).map(([k, x]) => el('button', { class: 'settore', type: 'button', 'aria-pressed': String(BENV.settore === k), onclick: () => { BENV.settore = k; disegna() } }, el('div', { class: 'icona-tonda' }, ic(x.icona)), el('b', { testo: x.nome }), el('small', { testo: x.esempio }), el('small', { class: 'moduli-settore', testo: 'Pagine: ' + x.moduli.map(m => m.nome).join(', ') }))))]
+  else if (BENV.passo === 1) corpo = [el('h2', { testo: 'Come si chiama la tua attività?' }), casella('Es. Idraulica Bianchi', BENV.attivita || IO?.azienda, v => { BENV.attivita = v }), casella('Cosa fai, in una riga', BENV.descrizione, v => { BENV.descrizione = v })]
+  else if (BENV.passo === 2) corpo = [el('h2', { testo: 'Cosa vendi, e a quanto?' }), el('p', { class: 'piccolo', testo: 'Anche solo due o tre voci: servono al preventivo dell\'IA.' }),
+    BENV.servizi.map((x, i) => el('div', { class: 'riga servizio' }, casella('Servizio', x.nome, v => { x.nome = v }), casella('€', x.prezzo, v => { x.prezzo = v }, { inputmode: 'decimal', style: { flex: '0 0 90px' } }), casella('ora, mq…', x.unita, v => { x.unita = v }, { style: { flex: '0 0 110px' } }))),
+    el('button', { class: 'quieto', type: 'button', onclick: () => { BENV.servizi.push({ nome: '', prezzo: '', unita: '' }); disegna() } }, ic('plus'), 'Un altro')]
+  else if (BENV.passo === 3) corpo = [el('h2', { testo: 'Come scrivi ai tuoi clienti?' }), el('div', { class: 'chips' }, Object.entries(TONI).map(([k, t]) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(BENV.tono === k), onclick: () => { BENV.tono = k; disegna() } }, t)))]
+  else if (BENV.passo === 4) {
+    const sceglie = (gruppo, voci) => el('div', { class: 'chips' }, Object.entries(voci).map(([k, [t, i]]) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(BENV.fonti[gruppo].includes(k)), onclick: () => { const l = BENV.fonti[gruppo]; const j = l.indexOf(k); if (j >= 0) l.splice(j, 1); else l.push(k); disegna() } }, ic(i), ' ', t)))
+    const k = collegamenti({ settore: BENV.settore, attivita: BENV.attivita, fonti: BENV.fonti })
+    corpo = [el('h2', { testo: 'Da dove arrivano i tuoi dati, e dove li tieni?' }), el('p', { class: 'piccolo', testo: 'Così Mirion capisce cosa può portare dentro da solo e cosa ti basta incollare.' }),
+      el('span', { class: 'sopra', testo: 'Ti arrivano da' }), sceglie('da', FONTI_DA),
+      el('span', { class: 'sopra', testo: 'Adesso li tieni in' }), sceglie('dove', FONTI_DOVE),
+      BENV.fonti.da.length || BENV.fonti.dove.length ? el('div', { class: 'novita', style: { margin: '4px 0 0' } }, el('div', { class: 'icona-tonda' }, ic('sparkle')), el('div', { class: 'testo' }, el('b', { testo: `Mirion ti preparerà ${k.length} ${k.length === 1 ? 'collegamento' : 'collegamenti'}` }), el('small', { testo: k.map(x => x.titolo).join(' · ') }))) : null]
+  }
+  else corpo = [el('h2', { testo: 'Le ultime cose sul tuo lavoro' }), (st?.domande ?? []).map(d => el('label', { class: 'campo' }, el('span', { testo: d.t }), casella('', BENV.risposte[d.k], v => { BENV.risposte[d.k] = v })))]
+  const fine = BENV.passo === passi.length - 1
+  return [el('div', { class: 'benvenuto' },
+    el('div', {}, el('span', { class: 'etichetta att', testo: 'Installazione guidata' }), el('p', { class: 'piccolo', style: { margin: '8px 0 0' }, testo: 'Le domande da fare insieme in azienda, il primo giorno. Si cambia tutto dopo, da «Il mio Cervello».' })),
+    el('div', { class: 'passi' }, passi.map((p, i) => el('span', { class: i < BENV.passo ? 'fatto' : i === BENV.passo ? 'ora' : '' }, el('i', { testo: i < BENV.passo ? '' : String(i + 1) }, i < BENV.passo ? ic('check') : null), p))),
+    el('div', { class: 'benvenuto-corpo entra' }, corpo),
+    el('div', { class: 'riga', style: { 'justify-content': 'space-between' } },
+      BENV.passo ? el('button', { class: 'quieto', type: 'button', onclick: indietro }, ic('caret-left'), 'Indietro') : el('span', {}),
+      el('button', { class: 'bot', type: 'button', disabled: !BENV.settore, onclick: fine ? () => {
+        cambia(d => { d.cervello = { versione: CERVELLO_V, settore: BENV.settore, attivita: BENV.attivita || IO?.azienda || '', descrizione: BENV.descrizione, servizi: BENV.servizi.filter(x => x.nome).map(x => ({ nome: x.nome, prezzo: Number(String(x.prezzo).replace(',', '.')) || 0, unita: x.unita })), tono: BENV.tono, risposte: BENV.risposte, fonti: BENV.fonti, regole: [], sezioni: {} }; d.raccolte ??= {} })
+        avviso('Mirion è pronto per il tuo lavoro.'); if (BENV.fonti.da.length || BENV.fonti.dove.length) { cervelloAperto = 'fonti'; location.hash = 'cervello' } else location.hash = 'oggi'
+      } : avanti }, fine ? [ic('sparkle'), 'Prepara Mirion'] : ['Avanti', ic('caret-right')])))]
 }
 
 // Impostazioni: nome, colori, uscire

@@ -63,7 +63,7 @@ export async function prepara () {
     svelta = true
     const e = await esempio(async (m, p, o) => (await chiamaGrezzo(m, p, o)).corpo)
     svelta = false
-    scrivi('chi', { titolare: e.tokenCliente, responsabile: e.tokenResponsabile, collaboratore: e.tokenCollaboratore, parola: e.parola })
+    scrivi('chi', { titolare: e.tokenCliente, responsabile: e.tokenResponsabile, collaboratore: e.tokenCollaboratore, glicine: e.tokenGlicine, voi: e.tokenVoi, parola: e.parola }); scrivi('dove', 'rossi')
     try { localStorage.setItem('alpha:token', JSON.stringify(e.tokenCliente)); localStorage.removeItem('alpha:copia') } catch {}
   }
 }
@@ -77,7 +77,16 @@ export const ruoli = () => leggi('chi')
 // entra come un'altra persona della squadra, per vedere cosa vede
 export function entraCome (ruolo) {
   const chi = leggi('chi'); if (!chi?.[ruolo]) return
+  scrivi('dove', 'rossi')
   try { localStorage.setItem('alpha:token', JSON.stringify(chi[ruolo])); localStorage.removeItem('alpha:copia'); localStorage.removeItem('alpha:colori') } catch {}
+  location.hash = 'oggi'; location.reload()
+}
+// le attività della prova: Studio Rossi (con la squadra), B&B Il Glicine (altro settore), la vostra da zero (Marco, 28-11: «testiamo su di noi»; parte dall'installazione guidata)
+export const attivita = () => leggi('dove') ?? 'rossi'
+export function entraIn (dove) {
+  const chi = leggi('chi'); const t = { rossi: chi?.titolare, glicine: chi?.glicine, voi: chi?.voi }[dove]; if (!t) return
+  scrivi('dove', dove)
+  try { localStorage.setItem('alpha:token', JSON.stringify(t)); localStorage.removeItem('alpha:copia'); localStorage.removeItem('alpha:colori') } catch {}
   location.hash = 'oggi'; location.reload()
 }
 export function ricomincia () {
