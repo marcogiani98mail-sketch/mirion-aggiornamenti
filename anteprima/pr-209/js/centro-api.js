@@ -141,6 +141,10 @@ export function socialDalVivo ({ punto = null } = {}) {
       ['scrivi', 'sparkle', 'Scrivi un post', () => pannelloScrivi(meta, collegato, claude)],
       ['whatsapp', 'device-mobile', 'WhatsApp', () => meta.whatsapp ? whatsapp() : el('p', { class: 'sopra', testo: 'WhatsApp non è ancora collegato: in Collegamenti scrivi l’ID del numero di telefono (nell’app Meta: WhatsApp → Configurazione API).' })],
       ['numeri', 'target', 'Numeri', () => pannelloNumeri(r, tiktok, collegato)],
+      // quello che stava nelle card singole di ogni API, ora tolte (Marco, 29-11: «le singole card togliele», «dashboard integrata»)
+      ['youtube', 'arrow-square-out', 'YouTube', () => cartaViva('youtube')],
+      ['tiktok', 'target', 'TikTok', () => cartaViva('tiktok')],
+      ['linkedin', 'briefcase', 'LinkedIn', () => cartaViva('linkedin')],
       ['collega', 'sliders-horizontal', 'Collegamenti', () => centroControllo({ solo: SOCIAL })]]
     box.replaceChildren(el('div', { class: 'est-box social-vivo-cruscotto' }, stato, filaTendine(tendine, !collegato || !claude ? 'collega' : commenti.length ? 'commenti' : null)))
   }

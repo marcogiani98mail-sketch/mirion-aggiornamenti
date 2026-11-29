@@ -99,9 +99,11 @@ function scrivaniaDiVista (k, contenuti) {
   if (CATALOGO[k]) for (const c of carteDi(k)) ids.add(`p.${k}.${c}`)
   for (const [id, x] of Object.entries(SEPARATE)) if (x.chiave === k) ids.add(id); else ids.delete(id) // le card spostate in un'altra scrivania
   if (k === 'da-guardare') for (const c of Object.keys(CARTE_BANK)) ids.add('p.bank.' + c)
-  if (k === 'fase-2') for (const id of FASE_2_SOCIAL) ids.add(id)
+  // in Fase 2 solo la dashboard integrata «Adesso» (Marco, 29-11: «le singole card togliele», «dashboard integrata»): le card
+  // singole di Mirion Social escono, anche da chi le aveva già messe; le loro funzioni sono nelle tendine di Social, dentro Adesso
+  if (k === 'fase-2') for (const id of [...ids]) if (id.startsWith('p.social.')) ids.delete(id)
   for (const id of ELIMINATE) ids.delete(id)
-  lay.riquadri = lay.riquadri.filter(r => !ELIMINATE.has(r.id) && !(SEPARATE[r.id] && SEPARATE[r.id].chiave !== k))
+  lay.riquadri = lay.riquadri.filter(r => !ELIMINATE.has(r.id) && !(SEPARATE[r.id] && SEPARATE[r.id].chiave !== k) && !(k === 'fase-2' && r.id.startsWith('p.social.')))
   for (const id of ids) if (!lay.riquadri.some(r => r.id === id)) lay.riquadri.push({ id, larghezza: /\.principale$|^adesso$/.test(id) ? 12 : 6, altezza: null, piccolo: false, nascosto: false, gruppo: null, colore: null })
   return lay
 }
@@ -162,7 +164,7 @@ function disegna () {
   const selettori = () => iconeCard(Object.fromEntries(Object.entries(contenuti).filter(([id]) => !tolte.has(id) && visibile(id))), disegna, { cartelle: id => cartellaDi(id, disegna), apriScrivania, vista })
   if (vista) {
     // la scrivania del selettore: tutte le sue card, accese; ogni cambio si ricorda qui
-    const k = vista, lay = scrivaniaDiVista(k, { ...contenuti, ...Object.fromEntries([...(CATALOGO[k] ? carteDi(k).map(c => `p.${k}.${c}`) : []), ...(k === 'da-guardare' ? Object.keys(CARTE_BANK).map(c => 'p.bank.' + c) : []), ...(k === 'fase-2' ? FASE_2_SOCIAL : [])].map(id => [id, () => software.cartaPerScrivania(id, ricarica)])) })
+    const k = vista, lay = scrivaniaDiVista(k, { ...contenuti, ...Object.fromEntries([...(CATALOGO[k] ? carteDi(k).map(c => `p.${k}.${c}`) : []), ...(k === 'da-guardare' ? Object.keys(CARTE_BANK).map(c => 'p.bank.' + c) : [])].map(id => [id, () => software.cartaPerScrivania(id, ricarica)])) })
     for (const r of lay.riquadri) if (/^p\./.test(r.id) && !contenuti[r.id]) contenuti[r.id] = () => software.cartaPerScrivania(r.id, ricarica)
     ricordaVista(k, lay)
     const rifaiVista = () => { ricordaVista(k, lay); disegna() }
@@ -310,7 +312,6 @@ function cervelloSotto (s) {
   return true
 }
 const SCRIVANIE_VISIBILI = new Set(['fase-2', 'fit']) // le scrivanie che si vedono adesso (29-11); le altre si aggiungono con le loro API
-const FASE_2_SOCIAL = carteDi('social').filter(c => c !== 'api').map(c => `p.social.${c}`)
 const DA_GUARDARE = { chiave: 'da-guardare', nome: 'Da guardare e implementare', icona: 'eye' }
 export function cartellaDi (id, ridisegna) {
   const m = /^p\.([^.]+)\.(.+)$/.exec(id)
@@ -451,7 +452,9 @@ function banner (s, ricarica) {
     const attesa = el('div', { class: 'banner-adesso' }, iconeAlto(true), el('h2', { testo: 'Adesso' }), el('p', { class: 'sopra', testo: 'Leggo Mirion Social dal Cervello…' }), giorniPiccoli.listaGiorno)
     const punto = el('nav', { class: 'il-punto', 'aria-label': 'I numeri di Mirion Social' })
     let sottoPunto = el('div', { hidden: true })
-    const carte = el('div', { class: 'banner-social-carte' }, ...Object.keys(CATALOGO.social?.carte ?? {}).map(c => cartaEstensione('social', c)))
+    // niente card singole sotto (Marco, 29-11: «le singole card togliele», «dashboard integrata»): resta solo la dashboard di Social,
+    // con le tendine (centro-api.js), dove ci sono anche le cose che prima stavano nelle card di ogni API
+    const carte = el('div', { class: 'banner-social-carte' })
     import('./centro-api.js').then(m => carte.prepend(m.socialDalVivo({ punto }))) // Mirion Social che funziona: stato, tendine, dati veri di Meta e Claude (29-11)
     datiCervello().then(d => {
       const { centro: c } = centroDi('social', d, () => rimetti(s, ricarica))
