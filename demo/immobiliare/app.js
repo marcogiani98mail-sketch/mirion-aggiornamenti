@@ -164,6 +164,36 @@ function bottoneIA (etichetta, testo, dove, titolo) {
 }
 
 // ---------- la cornice: striscia della demo ----------
+// «Spiegazioni» (Marco, 29-11: «la demo in caso gliela mando fai la spuntina dove gli viene spiegato cosa fanno le cose»):
+// accese di base, così chi apre la demo da solo capisce ogni pagina; si spengono dalla striscia in alto
+const SPIEGA = {
+  voi: ['Come lavorate oggi, fase per fase, e cosa fa Mirion al vostro posto.', 'L\'abbiamo ricostruito dal vostro sito e dai social: si corregge insieme il primo giorno.'],
+  oggi: ['La prima pagina della giornata: i numeri, le visite di oggi e le cose che Mirion propone di fare, già pronte da approvare.', 'Con i collegamenti accesi i numeri arrivano da soli da portali, mail, WhatsApp e agenda.'],
+  richieste: ['Tutte le richieste in una casella: portali, sito, WhatsApp, Instagram, telefono. Per ognuna Mirion prepara la risposta con gli immobili giusti.', 'Le richieste dei portali e del sito si leggono dalla vostra mail; WhatsApp e Instagram dai loro collegamenti. La risposta la manda sempre una persona.'],
+  immobili: ['Il vostro portafoglio: stato, mandato, prezzo, dove è pubblicato e quanti clienti in rubrica sono adatti.', 'Si importa dal vostro gestionale annunci: la pubblicazione sui portali resta lì.'],
+  immobile: ['La scheda di un immobile: annuncio, report per il proprietario e valutazione scritti dall\'IA, clienti adatti, documenti, cartello per la vetrina.', 'Le bozze dell\'IA le controlla sempre l\'agente prima di usarle.'],
+  agenda: ['Le visite, le valutazioni e i rogiti della settimana, per agente.', 'È il calendario Google di ogni agente: una visita prenotata dall\'area clienti compare qui da sola.'],
+  clienti: ['La rubrica: chi cerca, chi vende, chi sta comprando, con le preferenze e chi va richiamato.', 'Ogni richiesta nuova diventa un cliente, senza ricopiarla.'],
+  trattative: ['Le trattative dalla proposta al rogito, con i documenti e gli adempimenti (antiriciclaggio, privacy, fattura).', 'Mirion tiene la lista e le scadenze; le verifiche le fate voi.'],
+  brevi: ['Gli affitti brevi: arrivi, partenze, pulizie e messaggi agli ospiti.', 'I calendari arrivano da Booking e Airbnb con il loro link iCal.'],
+  social: ['Il calendario dei contenuti legato agli immobili: video, drone, reel, e quali portano richieste.', 'Con Instagram, Facebook e YouTube collegati si vedono i numeri veri.'],
+  squadra: ['Chi fa cosa: impegni, immobili e provvigioni di ogni persona.', 'Ognuno vede il suo lavoro; il titolare vede tutto. Prova i ruoli dalla striscia in alto.'],
+  conti: ['Provvigioni incassate e in arrivo, spese e quanto costa ogni richiesta per canale.', 'Solo il titolare vede questa pagina.'],
+  collegamenti: ['Qui la demo diventa la vostra Mirion: si collegano i vostri account e si importano i vostri dati.', 'Le password le inserite voi; le chiavi restano sul server, mai nel browser.'],
+  cerca: ['L\'area dei vostri clienti, dal telefono: chi cerca casa trova gli immobili, li salva e prenota la visita.', 'Con il vostro nome e il vostro logo. La visita prenotata arriva nell\'agenda dell\'agente.'],
+  casa: ['La scheda che vede il cliente: foto, video, dati e il tasto per prenotare la visita scegliendo il giorno.', null],
+  preferiti: ['Le case che il cliente ha salvato: Mirion gli scrive se cambia il prezzo.', null],
+  visite: ['Gli appuntamenti del cliente, con il promemoria il giorno prima.', null],
+  pratica: ['Chi sta comprando segue la pratica passo per passo fino al rogito, con i documenti che mancano.', 'Meno telefonate per chiedere «a che punto siamo».'],
+  vendo: ['Chi vende vede visite, commenti dei visitatori e numeri del suo annuncio: la «comunicazione continua» del vostro metodo.', null],
+  valuta: ['La richiesta di valutazione online: diventa un cliente venditore nelle vostre Richieste.', null],
+  messaggi: ['I messaggi con l\'agenzia, nello stesso posto della pratica.', 'Con WhatsApp collegato arrivano anche lì.']
+}
+const spiegaAccese = () => S.spiega !== false
+function spiegazione (pag) {
+  const x = SPIEGA[pag]; if (!x || !spiegaAccese()) return null
+  return h('div', { class: 'spiega' }, h('span', { class: 'tondo' }, ic('book-open-text')), h('div', {}, h('b', {}, 'Cosa fa questa pagina'), h('p', {}, x[0]), x[1] ? h('small', {}, x[1]) : null))
+}
 function striscia (lato) {
   return h('div', { class: 'striscia-prova' },
     h('span', { class: 'pill t' }, 'Demo'), h('b', { class: 'marchio' }, 'Mirion per agenzie immobiliari'), 
@@ -171,6 +201,7 @@ function striscia (lato) {
     h('a', { class: 'chip', href: '#c/cerca', 'aria-pressed': String(lato === 'c') }, ic('casa'), ' Area clienti'),
     lato === 'g' ? [h('span', { class: 'piccolo' }, 'Chi sei'), Object.entries(RUOLI).map(([k, x]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String((S.ruolo ?? 'titolare') === k), onclick: () => { cambia(s => { s.ruolo = k }); avviso(`${x.nome}: ${agente(x.chi).nome}. ${k === 'titolare' ? 'Vede tutto.' : k === 'responsabile' ? 'Vede tutto il lavoro, non i conti.' : 'Vede solo i suoi immobili, clienti e visite.'}`) } }, x.nome))] : null,
     h('span', { class: 'piccolo' }, 'Tema'), Object.entries(TEMI).map(([k, x]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String((S.tema ?? 'mirion') === k), onclick: () => { cambia(s => { s.tema = k }); avviso(k === 'unocase' ? 'Tema Uno Case: logo e colori loro.' : 'Tema Mirion.') } }, x.nome)),
+    h('button', { class: 'chip', type: 'button', 'aria-pressed': String(spiegaAccese()), onclick: () => cambia(s => { s.spiega = !spiegaAccese() }) }, ic('book-open-text'), ' Spiegazioni'),
     h('a', { class: 'quieto', href: '#' }, ic('squares-four'), 'Inizio'),
     h('button', { class: 'quieto', type: 'button', onclick: () => { S = inizio(); salva(); avviso('Demo come all\'inizio.'); disegna() } }, ic('arrow-counter-clockwise'), 'Ricomincia'))
 }
@@ -209,7 +240,7 @@ function gestionale (pag, arg) {
     h('div', { class: 'chi' }, logo(), h('div', {}, h('b', {}, tema().agenzia), h('small', {}, ruolo().vede ? `${agente(ruolo().chi).nome} · ${ruolo().nome.toLowerCase()}` : 'Mirion Alpha · agenzia'))),
     VOCI.filter(([id]) => puoVedere(id)).map(([id, nome, i]) => h('a', { href: '#g/' + id, 'aria-current': (pag === id || (pag === 'immobile' && id === 'immobili')) ? 'page' : null }, ic(i), h('span', {}, nome), id === 'richieste' && nuove ? h('span', { class: 'pill t', style: { marginLeft: 'auto', padding: '1px 8px' } }, nuove) : null)))
   const P = { voi: pVoi, oggi: pOggi, richieste: pRichieste, immobili: pImmobili, immobile: pImmobile, agenda: pAgenda, clienti: pClienti, trattative: pTrattative, brevi: pBrevi, social: pSocial, squadra: pSquadra, conti: pConti, collegamenti: pCollegamenti }
-  return h('div', {}, striscia('g'), h('div', { class: 'app' }, barra, h('section', { class: 'pagina card' }, (puoVedere(pag) && P[pag] ? P[pag] : pOggi)(arg))))
+  return h('div', {}, striscia('g'), h('div', { class: 'app' }, barra, h('section', { class: 'pagina card' }, spiegazione(puoVedere(pag) && P[pag] ? pag : 'oggi'), (puoVedere(pag) && P[pag] ? P[pag] : pOggi)(arg))))
 }
 
 function pOggi () {
@@ -548,7 +579,7 @@ function clienti (pag, arg) {
   const tendina = h('div', { class: 'chips chi-sei' }, Object.entries(PROFILI).map(([k, n]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(S.profilo === k), onclick: () => { S.profilo = k; salva(); location.hash = 'c/' + (k === 'proprietario' ? 'vendo' : k === 'pratica' ? 'pratica' : 'cerca') } }, n)))
   return h('div', {}, striscia('c'), h('div', { class: 'cliente-app' },
     h('div', { class: 'cliente-testa' }, logo(), h('div', {}, h('b', {}, tema().agenzia), h('small', {}, tema().motto)), tendina),
-    h('section', { class: 'card pagina', style: { minHeight: 'auto' } }, (P[pag] ?? cCerca)(arg)),
+    h('section', { class: 'card pagina', style: { minHeight: 'auto' } }, spiegazione(P[pag] ? pag : 'cerca'), (P[pag] ?? cCerca)(arg)),
     h('nav', { class: 'schede-c', 'aria-label': 'Area clienti' }, schede.map(([id, n, i]) => h('a', { href: '#c/' + id, 'aria-current': pag === id || (pag === 'casa' && id === 'cerca') ? 'page' : null }, ic(i), n)))))
 }
 function cCerca () {
