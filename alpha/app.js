@@ -44,8 +44,25 @@ const oggiISO = () => giornoISO(new Date())
 const giornoISO = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 const dataBella = (iso, opz = { weekday: 'short', day: 'numeric', month: 'short' }) => iso ? new Date(iso + 'T12:00').toLocaleDateString('it-IT', opz) : ''
 const peso = b => b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'
-const leggi = (k, d = null) => { try { return JSON.parse(localStorage.getItem('alpha:' + k)) ?? d } catch { return d } }
-const tieni = (k, v) => { try { v == null ? localStorage.removeItem('alpha:' + k) : localStorage.setItem('alpha:' + k, JSON.stringify(v)) } catch {} }
+// «Mirion Alpha · la vostra» (demo/alpha-noi/) tiene le sue chiavi, separate dalle anteprime della prova (demo/alpha/)
+const NOI = /\/alpha-noi\//.test(location.pathname), PRE = NOI ? 'alpha-noi:' : 'alpha:'
+// «Mirion Beta» dentro Mirion (Marco, 28-11 sera: «crea una card per ogni sezione su Mirion … portami tutto in card»): ogni card di
+// Mirion apre questa app con ?carta=<sezione>: si vede solo quella sezione, senza barra né striscia; i link interni restano dentro la
+// card, con «torna» alla sua sezione. Le card si parlano con Mirion (postMessage) per dire le sezioni che ci sono e quando sono pronte
+const CARTA = new URLSearchParams(location.search).get('carta')
+// dentro la scrivania di Mirion (Marco, 28-11 sera: «card stile Mirion ovviamente, e le integri in Mirion, la piattaforma principale»):
+// con ?stile=mirion la card prende i colori, le lettere e gli angoli di Mirion, e il fondo trasparente della sua card
+const STILE_MIRION = new URLSearchParams(location.search).get('stile') === 'mirion'
+if (STILE_MIRION) { document.documentElement.classList.add('stile-mirion'); document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600;700&display=swap' })) }
+// la card principale di una macro estensione (Marco, 28-11 sera: «per ogni categoria una card principale come quella delle task …
+// tutte quante in un'unica card principale»): ?carta=macro&sezioni=conti,analisi&nome=Mirion Bank. In cima i numeri delle sue sezioni,
+// le schede per passare da una all'altra, sotto la sezione scelta: tutto in una card sola, come «Adesso» in Mirion Task
+const MACRO = CARTA === 'macro' ? { nome: new URLSearchParams(location.search).get('nome') || 'Mirion', sezioni: (new URLSearchParams(location.search).get('sezioni') || 'oggi').split(',').filter(Boolean) } : null
+if (MACRO && !MACRO.sezioni.includes(location.hash.slice(1).split('?')[0])) history.replaceState(null, '', '#' + MACRO.sezioni[0])
+else if (CARTA && !location.hash) history.replaceState(null, '', '#' + CARTA)
+const aMirion = m => { try { if (window.parent !== window) window.parent.postMessage({ mirionBeta: true, ...m }, '*') } catch {} }
+const leggi = (k, d = null) => { try { return JSON.parse(localStorage.getItem(PRE + k)) ?? d } catch { return d } }
+const tieni = (k, v) => { try { v == null ? localStorage.removeItem(PRE + k) : localStorage.setItem(PRE + k, JSON.stringify(v)) } catch {} }
 
 function avviso (testo, tipo = '') {
   if (ZITTO && tipo !== 'no') return
@@ -93,7 +110,7 @@ async function configura () {
   const r = await fetch('config.json', { cache: 'no-store' }).catch(() => null)
   const d = r?.ok ? await r.json() : null
   // { "prova": true }: il server gira qui nel browser (prova.js), con i dati inventati e l'IA finta, senza Supabase né API
-  if (d?.prova) { schermataStato('Preparo la prova', 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js'); await PROVA.prepara(); PROVA.usaIAVera?.(d.api); API = 'prova'; return API }
+  if (d?.prova) { schermataStato(NOI ? 'Apro Mirion Alpha' : 'Preparo la prova', NOI ? 'La vostra attività, con i vostri dati. Un attimo…' : 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js'); await PROVA.prepara(); PROVA.usaIAVera?.(d.api); API = 'prova'; return API }
   API = d?.api || null
   return API
 }
@@ -147,6 +164,7 @@ function applicaTema () {
   const C = colori()
   const [t, t2, fondo] = C.tema === 'tuo' ? [C.tuo, C.tuo2 || `color-mix(in srgb, ${C.tuo} 60%, white)`, scuro(C.tuo)] : TEMI[C.tema] ?? TEMI.prugna
   const s = document.documentElement.style
+  if (STILE_MIRION) { s.setProperty('--t', '#8a6cef'); s.setProperty('--t2', '#c4b5fd'); s.setProperty('--fondo', '#151829'); s.setProperty('--luci', '0'); return }
   s.setProperty('--t', t); s.setProperty('--t2', t2); s.setProperty('--fondo', fondo)
   s.setProperty('--luci', { spente: '0', morbide: '1', forti: '1.6' }[C.luci] ?? '1')
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', fondo)
@@ -199,6 +217,27 @@ function sceltaChi (attuale, fai, testo = 'Per chi') {
 }
 const radice = () => document.getElementById('radice')
 
+// i numeri in cima alla card principale, sezione per sezione: [numero, cosa, icona, da guardare, dove porta]
+function numeriDi (sez) {
+  try {
+    const oggi = oggiISO(), euro = v => Math.round(v).toLocaleString('it-IT') + ' €'
+    const aperte = DATI.task.filter(t => !t.fatta), scad = aperte.filter(t => t.scadenza && t.scadenza < oggi)
+    const daIncassare = DATI.movimenti.filter(m => m.tipo === 'entrata' && !m.incassato).reduce((s, m) => s + (+m.importo || 0), 0)
+    const mese = oggi.slice(0, 7), delMese = DATI.movimenti.filter(m => String(m.giorno ?? '').startsWith(mese))
+    const saldo = delMese.reduce((s, m) => s + (m.tipo === 'entrata' ? 1 : -1) * (+m.importo || 0), 0)
+    return ({
+      oggi: [[DATI.eventi.filter(e => e.giorno === oggi).length, 'appuntamenti oggi', 'calendar-dots', false, 'oggi']],
+      task: [[scad.length, 'task scadute', 'check', scad.length > 0, 'task'], [aperte.length, 'da fare', 'check', false, 'task']],
+      calendario: [[DATI.eventi.filter(e => e.giorno >= oggi).length, 'in arrivo', 'calendar-dots', false, 'calendario']],
+      clienti: [[DATI.clienti.length, 'clienti', 'squadra', false, 'clienti']],
+      preventivi: [[DATI.preventivi.filter(p => p.stato === 'inviato').length, 'preventivi in attesa', 'preventivo', false, 'preventivi']],
+      conti: [[euro(daIncassare), 'da incassare', 'conti', daIncassare > 0, 'conti']],
+      analisi: [[euro(saldo), 'saldo del mese', 'conti', saldo < 0, 'analisi']],
+      note: [[DATI.note.length, 'note', 'notebook', false, 'note']],
+      squadra: [[(IO?.squadra ?? []).length, 'nella squadra', 'squadra', false, 'squadra']],
+    })[sez] ?? []
+  } catch { return [] }
+}
 function disegna () {
   applicaTema()
   const p = pagina()
@@ -209,6 +248,28 @@ function disegna () {
   nuova.dataset.p = p
   const chi = IO?.azienda || IO?.titolare || IO?.nome || 'Mirion'
   const sotto = ruolo() === 'titolare' ? 'Mirion Alpha' : `${IO.nome} · ${NOMI_RUOLO[ruolo()].toLowerCase()}`
+  if (MACRO) {
+    const mie = MACRO.sezioni.map(id => [...pagineMie(), { id: 'impostazioni', nome: 'Profilo', icona: 'gear-six' }, { id: 'installazione', nome: 'Installazione', icona: 'cervello' }].find(x => x.id === id)).filter(Boolean)
+    const dentro = mie.some(x => x.id === p)
+    if (p === 'benvenuto' && !MACRO.sezioni.includes('installazione')) nuova.replaceChildren(el('div', { class: 'carta-attesa' }, ic('cervello'), el('b', { testo: 'Prima le domande del Cervello' }), el('small', { testo: 'Apri «Installazione» in Mirion Beta e rispondi: poi questa card si riempie da sola.' })))
+    const cima = el('div', { class: 'macro-cima' },
+      el('div', { class: 'macro-nome' }, el('small', { class: 'sopra', testo: new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) }), el('b', { testo: MACRO.nome })),
+      el('nav', { class: 'macro-schede', 'aria-label': 'Le sezioni di ' + MACRO.nome }, mie.map(x => el('a', { href: '#' + x.id, 'aria-current': x.id === p ? 'page' : null }, ic(x.icona), el('span', { testo: x.nome })))),
+      dentro || p === 'benvenuto' ? null : el('a', { class: 'quieto torna-carta', href: '#' + MACRO.sezioni[0] }, ic('arrow-left'), 'Torna a ' + (mie[0]?.nome ?? MACRO.nome)))
+    const numeri = el('div', { class: 'macro-numeri' }, MACRO.sezioni.flatMap(numeriDi).map(([n, t, icona, attenzione, dove]) =>
+      el('a', { class: 'macro-numero' + (attenzione ? ' attenzione' : ''), href: '#' + dove }, ic(icona), el('b', { testo: String(n) }), el('span', { testo: t }))))
+    radice().replaceChildren(el('div', { class: 'app in-carta in-macro' }, cima, numeri.childElementCount ? numeri : null, nuova), ...[schedaAperta()].filter(Boolean))
+    aMirion({ tipo: 'pagine', azienda: chi, settore: DATI?.cervello?.settore ?? null, pagine: pagineMie().map(x => ({ id: x.id, nome: x.nome, icona: x.icona })) })
+    return
+  }
+  if (CARTA) {
+    const casa = [...pagineMie(), { id: 'impostazioni', nome: 'Profilo' }, { id: 'installazione', nome: 'Installazione' }].find(x => x.id === CARTA)
+    const fuori = p !== CARTA && p !== 'benvenuto'
+    if (p === 'benvenuto' && CARTA !== 'installazione') nuova.replaceChildren(el('div', { class: 'carta-attesa' }, ic('cervello'), el('b', { testo: 'Prima le domande del Cervello' }), el('small', { testo: 'Apri la card «Installazione» e rispondi: poi questa sezione si riempie da sola.' })))
+    radice().replaceChildren(el('div', { class: 'app in-carta' }, fuori && casa ? el('a', { class: 'quieto torna-carta', href: '#' + CARTA }, ic('arrow-left'), 'Torna a ' + casa.nome) : null, nuova), ...[schedaAperta()].filter(Boolean))
+    aMirion({ tipo: 'pagine', azienda: chi, settore: DATI?.cervello?.settore ?? null, pagine: pagineMie().map(x => ({ id: x.id, nome: x.nome, icona: x.icona })) })
+    return
+  }
   radice().replaceChildren(PROVA ? bannerProva() : '', el('div', { class: 'app' },
     el('nav', { class: 'card barra', 'aria-label': 'Le pagine' },
       // il profilo in cima alla barra apre le impostazioni (Marco, 28-11: «mettile se uno clicca il profilo»)
@@ -221,14 +282,18 @@ function disegna () {
 function bannerProva () {
   const r = ruolo()
   const chip = (k, t) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(r === k), onclick: () => { if (r !== k) PROVA.entraCome(k) } }, t)
+  if (NOI) return el('div', { class: 'striscia-prova', role: 'region', 'aria-label': 'Mirion Alpha' },
+    el('span', { class: 'etichetta att', testo: 'Alpha' }), el('span', { class: 'piccolo', testo: 'Marco e Sava: i vostri dati veri, solo in questo browser' + (PROVA.statoIA?.() === 'vera' ? ' · IA vera (Claude Haiku).' : ' · IA simulata.') }),
+    el('button', { class: 'chip chip-info', type: 'button', 'aria-pressed': String(infoAccese()), 'aria-label': 'Spiegazioni', onclick: () => { tieni(CHIAVE_INFO, !infoAccese()); if (!infoAccese()) document.querySelectorAll('.info-i').forEach(x => x.remove()); disegna() } }, ic('book-open-text'), ' Spiegazioni'),
+    el('button', { class: 'chip chip-installa', type: 'button', 'aria-pressed': String(pagina() === 'installazione'), onclick: () => { location.hash = 'installazione' } }, ic('sparkle'), ' Installazione'))
   return el('div', { class: 'striscia-prova', role: 'region', 'aria-label': 'Prova' },
-    el('span', { class: 'etichetta att', testo: 'Prova' }), el('span', { class: 'piccolo', testo: PROVA.statoIA?.() === 'vera' ? 'Dati inventati, IA vera (Claude Haiku).' : 'Dati inventati, IA simulata.' }),
+    el('span', { class: 'etichetta att', testo: 'Prova' }), el('span', { class: 'piccolo', testo: (VERA() ? 'I tuoi dati veri, solo in questo browser' : 'Dati inventati') + (PROVA.statoIA?.() === 'vera' ? ', IA vera (Claude Haiku).' : ', IA simulata.') }),
     PROVA.attivita ? el('div', { class: 'chips' }, [['rossi', 'Studio Rossi', 'martello'], ['glicine', 'B&B Il Glicine', 'letto'], ['voi', 'La vostra, da zero', 'plus']].map(([k, t, i]) => el('button', { class: 'chip chip-attivita', type: 'button', 'aria-pressed': String(PROVA.attivita() === k), onclick: () => { if (PROVA.attivita() !== k) PROVA.entraIn(k) } }, ic(i), ' ', t))) : null,
-    el('button', { class: 'chip chip-info', type: 'button', 'aria-pressed': String(infoAccese()), 'aria-label': 'Spiegazioni', onclick: () => { tieni('info', !infoAccese()); if (!infoAccese()) document.querySelectorAll('.info-i').forEach(x => x.remove()); disegna() } }, ic('book-open-text'), ' Spiegazioni'),
+    el('button', { class: 'chip chip-info', type: 'button', 'aria-pressed': String(infoAccese()), 'aria-label': 'Spiegazioni', onclick: () => { tieni(CHIAVE_INFO, !infoAccese()); if (!infoAccese()) document.querySelectorAll('.info-i').forEach(x => x.remove()); disegna() } }, ic('book-open-text'), ' Spiegazioni'),
     el('button', { class: 'chip chip-installa', type: 'button', 'aria-pressed': String(pagina() === 'installazione'), onclick: () => { if (r !== 'titolare') PROVA.entraCome('titolare', 'installazione'); else location.hash = 'installazione' } }, ic('sparkle'), ' Installazione'),
     !PROVA.attivita || PROVA.attivita() === 'rossi' ? el('div', { class: 'chips' }, chip('titolare', 'Titolare'), chip('responsabile', 'Responsabile'), chip('collaboratore', 'Collaboratore')) : null,
     location.pathname.includes('/demo/') && window.top === window ? el('a', { class: 'quieto', href: '../', 'aria-label': 'Torna alle app della demo' }, ic('squares-four'), 'Le app') : null,
-    el('button', { class: 'quieto', type: 'button', onclick: async () => { if (await conferma({ titolo: 'Ricominciare la prova?', testo: 'Tolgo quello che hai cambiato e rimetto i dati di esempio (Studio Rossi, B&B Il Glicine e la vostra da zero).', si: 'Ricomincia' })) PROVA.ricomincia() } }, ic('arrow-counter-clockwise'), 'Ricomincia'))
+    el('button', { class: 'quieto', type: 'button', onclick: async () => { if (await conferma({ titolo: 'Ricominciare la prova?', testo: 'Tolgo quello che hai cambiato e rimetto i dati di esempio (Studio Rossi e B&B Il Glicine). Attenzione: si svuota anche «La vostra», con i tuoi dati veri. Prima salvane una copia da Installazione.', si: 'Ricomincia' })) PROVA.ricomincia() } }, ic('arrow-counter-clockwise'), 'Ricomincia'))
 }
 const testa = (titolo, sotto, ...destra) => el('header', { class: 'testa' }, el('div', {}, el('h1', { testo: titolo }), sotto ? el('div', { class: 'piccolo', testo: sotto }) : null), destra.length ? el('div', { class: 'riga' }, destra) : null)
 const sez = (titolo, ...figli) => el('div', { class: 'sez' }, el('h2', { class: 'sopra' }, titolo), figli)
@@ -1330,6 +1395,12 @@ const SETTORI = {
     domande: [CAMPO('strumenti', 'Con cosa lavori di solito?')],
     moduli: [{ id: 'progetti', nome: 'Progetti', icona: 'squares-four', titolo: 'nome', campi: [CAMPO('nome', 'Progetto'), CAMPO('cliente', 'Cliente', 'cliente'), CAMPO('consegna', 'Consegna', 'data'), CAMPO('stato', 'Stato', 'scelta', { scelte: ['brief', 'in lavoro', 'consegnato'] })] }],
     sezioni: []
+  },
+  altro: {
+    nome: 'Un\'altra attività', icona: 'squares-four', esempio: 'qualsiasi lavoro che non sta negli altri: Mirion parte dal nucleo',
+    domande: [CAMPO('cosa', 'In due parole, come lavori di solito?')],
+    moduli: [],
+    sezioni: []
   }
 }
 const TONI = { cortese: 'Cortese e caldo', breve: 'Breve e diretto', formale: 'Formale' }
@@ -1573,7 +1644,7 @@ function pBenvenuto () {
   const casella = (ph, val, fn, extra = {}) => el('input', { class: 'casella', placeholder: ph, value: val ?? '', oninput: e => fn(e.target.value), ...extra })
   let corpo
   if (BENV.passo === 0) corpo = [el('h2', { testo: 'Che lavoro fai?' }), el('p', { class: 'piccolo', testo: 'Mirion si prepara da solo: pagine, caselle e card IA giuste per te.' }),
-    el('div', { class: 'settori' }, Object.entries(SETTORI).map(([k, x]) => el('button', { class: 'settore', type: 'button', 'aria-pressed': String(BENV.settore === k), onclick: () => { BENV.settore = k; disegna() } }, el('div', { class: 'icona-tonda' }, ic(x.icona)), el('b', { testo: x.nome }), el('small', { testo: x.esempio }), el('small', { class: 'moduli-settore', testo: 'Pagine: ' + x.moduli.map(m => m.nome).join(', ') }))))]
+    el('div', { class: 'settori' }, Object.entries(SETTORI).map(([k, x]) => el('button', { class: 'settore', type: 'button', 'aria-pressed': String(BENV.settore === k), onclick: () => { BENV.settore = k; disegna() } }, el('div', { class: 'icona-tonda' }, ic(x.icona)), el('b', { testo: x.nome }), el('small', { testo: x.esempio }), el('small', { class: 'moduli-settore', testo: (x.moduli.length ? 'Pagine: ' + x.moduli.map(m => m.nome).join(', ') : 'Solo le pagine di base') }))))]
   else if (BENV.passo === 1) corpo = [el('h2', { testo: 'Come si chiama la tua attività?' }), casella('Es. Idraulica Bianchi', BENV.attivita || IO?.azienda, v => { BENV.attivita = v }), casella('Cosa fai, in una riga', BENV.descrizione, v => { BENV.descrizione = v })]
   else if (BENV.passo === 2) corpo = [el('h2', { testo: 'Cosa vendi, e a quanto?' }), el('p', { class: 'piccolo', testo: 'Anche solo due o tre voci: servono al preventivo dell\'IA.' }),
     BENV.servizi.map((x, i) => el('div', { class: 'riga servizio' }, casella('Servizio', x.nome, v => { x.nome = v }), casella('€', x.prezzo, v => { x.prezzo = v }, { inputmode: 'decimal', style: { flex: '0 0 90px' } }), casella('ora, mq…', x.unita, v => { x.unita = v }, { style: { flex: '0 0 110px' } }))),
@@ -1597,7 +1668,7 @@ function pBenvenuto () {
       BENV.passo ? el('button', { class: 'quieto', type: 'button', onclick: indietro }, ic('caret-left'), 'Indietro') : el('span', {}),
       el('button', { class: 'bot', type: 'button', disabled: !BENV.settore, onclick: fine ? () => {
         cambia(d => { d.cervello = { versione: CERVELLO_V, settore: BENV.settore, attivita: BENV.attivita || IO?.azienda || '', descrizione: BENV.descrizione, servizi: BENV.servizi.filter(x => x.nome).map(x => ({ nome: x.nome, prezzo: Number(String(x.prezzo).replace(',', '.')) || 0, unita: x.unita })), tono: BENV.tono, risposte: BENV.risposte, fonti: BENV.fonti, regole: [], sezioni: {} }; d.raccolte ??= {} })
-        avviso('Mirion è pronto per il tuo lavoro.'); if (PROVA && leggi('simula')) { nuovoBenv(); leggiLibreria() } else if (BENV.fonti.da.length || BENV.fonti.dove.length) { cervelloAperto = 'fonti'; location.hash = 'cervello' } else location.hash = 'oggi'
+        avviso('Mirion è pronto per il tuo lavoro.'); if (PROVA && leggi('simula') && !VERA()) { nuovoBenv(); leggiLibreria() } else if (VERA()) { nuovoBenv(); location.hash = 'installazione' } else if (BENV.fonti.da.length || BENV.fonti.dove.length) { cervelloAperto = 'fonti'; location.hash = 'cervello' } else location.hash = 'oggi'
       } : avanti }, fine ? [ic('sparkle'), 'Prepara Mirion'] : ['Avanti', ic('caret-right')])))]
 }
 
@@ -1738,8 +1809,8 @@ async function incasellaTesto (testo) {
 // il cuore della simulazione: cosa capisce Mirion di ogni file
 async function capisci (f, blob) {
   const est = f.nome.split('.').pop().toLowerCase()
-  if (['jpg', 'jpeg', 'png', 'heic'].includes(est)) return { esito: 'parziale', come: 'Messa in File, non letta.', fare: 'Nella prova le foto non si leggono. Con l\'API vera l\'IA legge la foto (Haiku vede le immagini) e propone la spesa in Incasella.' }
-  if (est === 'pdf') return { esito: 'parziale', come: 'Messo in File, non letto.', fare: 'Con l\'API vera l\'IA legge il PDF e ne tira fuori prezzi e scadenze. Intanto si apre da File.' }
+  if (['jpg', 'jpeg', 'png', 'heic'].includes(est)) return { esito: 'parziale', come: 'Messa in File, non letta.', fare: VERA() ? 'Per ora le foto restano in File. Il testo che conta (una spesa, una cosa da fare) scrivilo o dettalo in Incasella.' : 'Nella prova le foto non si leggono. Con l\'API vera l\'IA legge la foto (Haiku vede le immagini) e propone la spesa in Incasella.' }
+  if (est === 'pdf') return { esito: 'parziale', come: 'Messo in File, non letto.', fare: VERA() ? 'Per ora i PDF restano in File. Se è un elenco (fatture, preventivi), esportalo in CSV dal programma che l\'ha fatto.' : 'Con l\'API vera l\'IA legge il PDF e ne tira fuori prezzi e scadenze. Intanto si apre da File.' }
   if (!['csv', 'txt', 'ics', 'vcf'].includes(est)) return { esito: 'no', come: 'Formato che Mirion non conosce.', fare: 'Chiedere al cliente di esportare dal vecchio programma in CSV o Excel: quello Mirion lo legge.' }
   const testo = await blob.text()
   if (est === 'ics') { importaIcs(testo); return { come: 'Calendario iCal: date, ore e luoghi.' } }
@@ -1795,7 +1866,7 @@ function resoconto () {
   const s = DATI.simulazione; if (!s) return null
   const n = k => s.voci.filter(v => v.esito === k).length
   return el('div', { class: 'resoconto' },
-    el('div', { class: 'riga', style: { 'justify-content': 'space-between' } }, el('div', {}, el('h2', { class: 'sopra', testo: 'Cosa ha capito Mirion' }), el('small', { class: 'piccolo', testo: `${SIM?.PACCHI[s.pacco]?.attivita ?? ''} · ${quandoBello(s.quando)}` })),
+    el('div', { class: 'riga', style: { 'justify-content': 'space-between' } }, el('div', {}, el('h2', { class: 'sopra', testo: 'Cosa ha capito Mirion' }), el('small', { class: 'piccolo', testo: `${s.vera ? 'I tuoi file' : SIM?.PACCHI[s.pacco]?.attivita ?? ''} · ${quandoBello(s.quando)}` })),
       el('div', { class: 'riga', style: { gap: '6px' } }, el('span', { class: 'etichetta ok', testo: `${n('ok')} presi` }), el('span', { class: 'etichetta att', testo: `${n('parziale')} in parte` }), el('span', { class: 'etichetta no', testo: `${n('no')} non letti` }))),
     s.listino ? el('div', { class: 'novita', style: { margin: '10px 0' } }, el('div', { class: 'icona-tonda' }, ic('preventivo')), el('div', { class: 'testo' }, el('b', { testo: `Listino fatto da solo: ${s.listino} voci` }), el('small', { testo: 'Dai preventivi e dalle entrate del cliente. Lo trovi in Analisi e in Preventivi.' })), el('a', { class: 'quieto', href: '#analisi' }, 'Vedi')) : null,
     el('div', { class: 'elenco' }, s.voci.map(v => { const [t, cls, i] = ESITI[v.esito]; return el('div', { class: 'voce-riga esito-' + v.esito },
@@ -1815,6 +1886,7 @@ function schedaFileSim (nome) {
 }
 async function scaricaSim (f) { const b = await SIM.contenuto(f); const a = el('a', { href: URL.createObjectURL(b), download: f.nome }); document.body.append(a); a.click(); a.remove() }
 function pInstallazione () {
+  if (VERA()) return pInstallazioneVera()
   const pk = paccoScelto(), S = SIM
   if (!S) { simulazione().then(disegna); return [testa('Installazione', ''), attesaIA('Preparo la libreria…')] }
   const files = S.libreria(pk), P = S.PACCHI[pk]
@@ -1840,13 +1912,119 @@ function pInstallazione () {
         el('span', { class: 'etichetta', testo: f.tipo }),
         el('div', { class: 'azioni' }, el('button', { class: 'quieto', type: 'button', 'aria-label': 'Scarica ' + f.nome, onclick: () => scaricaSim(f) }, ic('download-simple')))))))]
 }
+// ── «La vostra» vera, sul tuo PC (Marco, 28-11 sera: «proviamola su di noi come se dovessimo usarla … se la installo a qualsiasi
+// attività deve funzionare, togli i preset … con l'installazione guidata dal mio PC per farla funzionare al meglio») ─────────────
+// Niente risposte già pronte e niente libreria inventata: le domande del Cervello, poi i file veri presi dal PC (scelti, trascinati
+// o un'intera cartella). Tutto resta in questo browser; l'IA vera riceve solo il testo che serve a una card (per esempio Incasella).
+const VERA = () => Boolean(PROVA) && PROVA.attivita?.() === 'voi'
+const MAX_LEGGI = 5 * 1024 * 1024, MAX_TIENI = 200 * 1024 // più grandi di così: non si leggono / si leggono ma non restano in File
+const ESPORTA = [
+  { k: 'rubrica', quando: () => true, titolo: 'I contatti', formato: '.vcf', icona: 'device-mobile', passi: ['Google: contacts.google.com → Esporta → vCard.', 'iPhone: iCloud.com → Contatti → seleziona tutti → Esporta vCard.', 'Android: Contatti → Impostazioni → Esporta → file .vcf.'], diventa: 'Clienti, con telefono e mail.' },
+  { k: 'calendario', quando: () => true, titolo: 'Il calendario', formato: '.ics', icona: 'calendar-dots', passi: ['Google Calendar: Impostazioni → Importa ed esporta → Esporta. Arriva uno zip: aprilo e porta qui il file .ics.', 'Outlook: File → Salva calendario → formato iCalendar.'], diventa: 'Gli appuntamenti nel Calendario.' },
+  { k: 'banca', quando: () => true, titolo: 'I movimenti della banca', formato: '.csv', icona: 'conti', passi: ['Home banking → Movimenti → scegli il periodo → Esporta in CSV (o in Excel, e poi salvalo come CSV).', 'Bastano gli ultimi 3-6 mesi.'], diventa: 'Conti: entrate e uscite, e le fatture pagate segnate incassate.' },
+  { k: 'excel', quando: f => f.dove.includes('excel') || f.dove.includes('gestionale'), titolo: 'I tuoi fogli Excel', formato: '.csv', icona: 'file', passi: ['Excel: File → Salva con nome → «CSV UTF-8».', 'Fogli Google: File → Scarica → CSV.', 'Un foglio per file, con i nomi delle colonne nella prima riga.'], diventa: 'Clienti, preventivi, fatture o le pagine del tuo settore, secondo le colonne.' },
+  { k: 'fatture', quando: () => true, titolo: 'Fatture e preventivi', formato: '.csv', icona: 'preventivo', passi: ['Dal programma delle fatture: elenco documenti → Esporta in CSV o Excel.', 'Servono le colonne numero, data, cliente, importo (e stato, se c\'è). Per i preventivi anche voce e prezzo.'], diventa: 'Conti e Preventivi, e da qui il listino fatto da solo.' },
+  { k: 'chat', quando: f => f.da.includes('whatsapp') || f.da.includes('mail'), titolo: 'Mail e chat importanti', formato: '.txt', icona: 'messaggio', passi: ['WhatsApp: apri la chat → ⋮ → Altro → Esporta chat → senza media.', 'Mail: copia il testo in un file .txt (o incollalo in Incasella, in Oggi).'], diventa: 'L\'IA lo legge con il Cervello e propone dove va ogni cosa.' },
+  { k: 'portali', quando: f => f.da.includes('booking'), titolo: 'Prenotazioni dai portali', formato: '.csv / .ics', icona: 'calendar-dots', passi: ['Airbnb: Prenotazioni → Esporta (CSV).', 'Booking e Airbnb: il link iCal del calendario dell\'annuncio → scarica il file .ics.'], diventa: 'Arrivi, ospiti ed entrate da incassare.' },
+  { k: 'carta', quando: f => f.dove.includes('carta'), titolo: 'Quaderno e carta', formato: 'foto', icona: 'notebook', passi: ['Fai una foto alle pagine che usi ancora: va in File.', 'Le cose da fare dettale in Incasella: l\'IA le mette a posto.'], diventa: 'File (la foto) e Incasella (il testo).' }
+]
+const ESTENSIONE = n => (n.split('.').pop() || '').toLowerCase()
+const TIPO_FILE = n => ({ csv: 'Excel', ics: 'Calendario', vcf: 'Rubrica', txt: 'Appunti', md: 'Appunti', eml: 'Mail', jpg: 'Foto', jpeg: 'Foto', png: 'Foto', heic: 'Foto', pdf: 'PDF', xlsx: 'Excel', xls: 'Excel' })[ESTENSIONE(n)] ?? 'Altro'
+async function leggiFileVeri (lista) {
+  if (INS.lettura || !lista.length) return
+  if (!DATI.cervello?.settore) return avviso('Prima rispondi alle domande del Cervello: decidono dove va ogni cosa.', 'no')
+  const files = lista.filter(f => !/(^|\/)(\.|~\$|thumbs\.db|desktop\.ini)/i.test(f.webkitRelativePath || f.name))
+  PROVA.spazioPieno?.()
+  INS.lettura = { fatti: 0, totale: files.length, ora: '' }; disegna()
+  const voci = [], gia = new Set(DATI.importati ?? []), fatti = []; ZITTO = true
+  try {
+    for (const f of files) {
+      const nome = f.webkitRelativePath || f.name, chiave = `${nome}|${f.size}`, tipo = TIPO_FILE(nome)
+      INS.lettura.ora = nome; disegna()
+      if (gia.has(chiave)) { voci.push({ file: nome, tipo, esito: 'ok', come: 'Già nelle caselle dall\'altra volta: non l\'ho reimportato.', fare: '', preso: [] }); INS.lettura.fatti++; continue }
+      if (f.size > MAX_LEGGI) { voci.push({ file: nome, tipo, esito: 'no', come: `Troppo grande (${Math.round(f.size / 1048576)} MB).`, fare: 'Esporta solo un periodo più corto, o dividi il foglio.', preso: [] }); INS.lettura.fatti++; continue }
+      const est = ESTENSIONE(nome)
+      const f2 = { nome: ['md', 'eml'].includes(est) ? nome + '.txt' : nome }
+      let r
+      if (['xlsx', 'xls', 'numbers', 'ods'].includes(est)) r = { esito: 'no', come: 'Foglio Excel nel formato originale.', fare: 'Aprilo e salvalo come «CSV UTF-8» (File → Salva con nome): quello Mirion lo legge.' }
+      else if (['doc', 'docx', 'odt', 'pages'].includes(est)) r = { esito: 'no', come: 'Documento di Word.', fare: 'Copia il testo che conta in Incasella (in Oggi) o in un file .txt.' }
+      const prima = conta()
+      if (!r) { try { r = await capisci(f2, f) } catch (e) { r = { esito: 'no', come: e.message } } }
+      if (f.size <= MAX_TIENI && r.esito !== 'no') { try { await server('POST', '/file/carica?percorso=' + encodeURIComponent('Dal PC/' + nome.split('/').pop()), f) } catch {} }
+      else if (r.esito === 'parziale') r = { ...r, come: 'Troppo grande per tenerlo in File nella prova: tienilo sul PC.' }
+      const preso = differenza(prima, conta()), esito = r.esito ?? (preso.length ? 'ok' : 'no')
+      if (esito === 'ok') fatti.push(chiave)
+      voci.push({ file: nome, tipo, esito, come: r.come, fare: r.fare ?? (preso.length ? '' : 'Controlla le colonne: la prima riga deve avere i nomi (cliente, data, importo…).'), preso })
+      INS.lettura.fatti++
+    }
+  } finally { ZITTO = false }
+  const lst = listinoDaiDati()
+  cambia(d => {
+    if (lst.length && !String(d.listino ?? '').trim()) { d.listino = testoListino(lst); if (d.cervello) d.cervello.servizi = serviziDa(lst) }
+    d.importati = [...gia, ...fatti]
+    d.simulazione = { quando: new Date().toISOString(), vera: true, voci, listino: lst.length }
+  })
+  INS.lettura = null; disegna()
+  if (PROVA.spazioPieno?.()) avviso('Lo spazio di questo browser è quasi pieno: salva una copia e porta file più piccoli.', 'no')
+}
+// una copia dei dati (senza i file) da tenere sul PC, e da riprendere se si svuota il browser
+function salvaCopia () {
+  const b = new Blob([JSON.stringify({ mirion: 'alpha-copia', quando: new Date().toISOString(), dati: DATI }, null, 1)], { type: 'application/json' })
+  const a = el('a', { href: URL.createObjectURL(b), download: `Mirion copia ${oggiISO()}.json` }); document.body.append(a); a.click(); a.remove()
+}
+function riprendiCopia () {
+  const inp = el('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' } })
+  inp.addEventListener('change', async () => {
+    try {
+      const j = JSON.parse(await inp.files[0].text()); if (j.mirion !== 'alpha-copia' || !j.dati) throw new Error('Questo file non è una copia di Mirion.')
+      if (!await conferma({ titolo: 'Riprendere questa copia?', testo: `Metto i dati della copia del ${quandoBello(j.quando)} al posto di quelli di adesso.`, si: 'Riprendi' })) return
+      cambia(d => { for (const k of Object.keys(d)) delete d[k]; Object.assign(d, VUOTI(), j.dati) }); avviso('Copia ripresa.'); disegna()
+    } catch (e) { avviso(e.message, 'no') } finally { inp.remove() }
+  })
+  document.body.append(inp); inp.click()
+}
+function sceltaFile (cartella) {
+  const inp = el('input', { type: 'file', multiple: true, style: { display: 'none' } }); if (cartella) inp.setAttribute('webkitdirectory', '')
+  inp.addEventListener('change', () => { leggiFileVeri([...inp.files]); inp.remove() })
+  document.body.append(inp); inp.click()
+}
+function pInstallazioneVera () {
+  const c = DATI.cervello, st = SETTORI[c?.settore], fonti = { da: c?.fonti?.da ?? [], dove: c?.fonti?.dove ?? [] }
+  const s = DATI.simulazione?.vera ? DATI.simulazione : null, pronto = Boolean(c?.settore)
+  const passo = (n, fatto, titolo, sotto, ...dentro) => el('div', { class: 'passo-vero' + (fatto ? ' fatto' : '') }, el('i', {}, fatto ? ic('check') : String(n)), el('div', { class: 'testo' }, el('b', { testo: titolo }), sotto ? el('small', { testo: sotto }) : null, ...dentro))
+  const zona = el('div', { class: 'zona-file' + (pronto ? '' : ' spenta'), ondragover: e => { e.preventDefault(); zona.classList.add('sopra-file') }, ondragleave: () => zona.classList.remove('sopra-file'), ondrop: e => { e.preventDefault(); zona.classList.remove('sopra-file'); leggiFileVeri([...e.dataTransfer.files]) } },
+    ic('upload-simple'), el('b', { testo: 'Trascina qui i file dal PC' }), el('small', { testo: 'CSV, calendario .ics, contatti .vcf, testo .txt, foto e PDF. Anche tanti insieme.' }),
+    el('div', { class: 'riga', style: { gap: '8px', 'justify-content': 'center' } },
+      el('button', { class: 'bot', type: 'button', disabled: !pronto || Boolean(INS.lettura), onclick: () => sceltaFile(false) }, ic('file'), 'Scegli i file'),
+      el('button', { class: 'quieto', type: 'button', disabled: !pronto || Boolean(INS.lettura), onclick: () => sceltaFile(true) }, ic('folder-simple'), 'Scegli una cartella')))
+  return [testa('Installazione sul tuo PC', 'La tua attività vera: le domande, poi i tuoi file. Tutto resta in questo browser; l\'IA (Claude Haiku) riceve solo il testo che serve a una card.'),
+    el('div', { class: 'passi-veri' },
+      passo(1, pronto, 'Il Cervello della tua attività', pronto ? `${c.attivita || IO?.azienda || 'La tua attività'} · ${st?.nome ?? ''}${fonti.da.length || fonti.dove.length ? ' · le tue fonti scelte' : ''}` : 'Settore, cosa vendi, come scrivi, da dove arrivano i dati. Decide pagine e caselle.',
+        el('div', { class: 'riga' }, el('button', { class: pronto ? 'quieto' : 'bot', type: 'button', onclick: () => { nuovoBenv(); location.hash = 'benvenuto' } }, ic('cervello'), pronto ? 'Rifai le domande' : 'Rispondi alle domande'))),
+      passo(2, Boolean(s), 'Prendi i file dal tuo PC', 'Segui solo quello che ti serve: ogni riquadro dice dove cliccare e cosa diventa in Mirion.',
+        el('div', { class: 'esporta' }, ESPORTA.filter(x => x.quando(fonti)).map(x => el('details', { class: 'esporta-voce' },
+          el('summary', {}, el('div', { class: 'icona-tonda' }, ic(x.icona)), el('b', { testo: x.titolo }), el('span', { class: 'etichetta', testo: x.formato })),
+          el('ol', {}, x.passi.map(p => el('li', { testo: p }))), el('small', { class: 'piccolo', testo: 'In Mirion diventa: ' + x.diventa })))),
+        el('small', { class: 'piccolo', testo: 'Non portare documenti d\'identità, dati sanitari o password: non servono.' })),
+      passo(3, Boolean(s), 'Portali in Mirion', pronto ? 'Mirion li legge con il Cervello e mette ogni cosa al suo posto, senza doppioni (puoi ripetere quando vuoi).' : 'Si accende dopo le domande del passo 1.', zona),
+      passo(4, false, 'Controlla insieme a me', 'Guarda il resoconto qui sotto e poi le pagine: se qualcosa è finito nel posto sbagliato, dimmelo e sistemiamo la regola.',
+        el('div', { class: 'chips' }, [['clienti', 'Clienti'], ['calendario', 'Calendario'], ['conti', 'Conti'], ['preventivi', 'Preventivi'], ['analisi', 'Analisi'], ['file', 'File']].map(([h, t]) => el('a', { class: 'chip', href: '#' + h }, t))))),
+    cartaLettura(), s ? resoconto() : null,
+    sez('I tuoi dati in questo browser',
+      el('p', { class: 'piccolo', testo: 'La prova salva tutto solo qui. Salva una copia ogni tanto: se il browser si svuota, o se premi «Ricomincia», la riprendi in un attimo.' }),
+      el('div', { class: 'riga', style: { gap: '8px', 'flex-wrap': 'wrap' } },
+        el('button', { class: 'bot', type: 'button', onclick: salvaCopia }, ic('download-simple'), 'Salva una copia'),
+        el('button', { class: 'quieto', type: 'button', onclick: riprendiCopia }, ic('upload-simple'), 'Riprendi da una copia'),
+        el('button', { class: 'quieto pericolo', type: 'button', onclick: async () => { if (await conferma({ titolo: 'Rifare da zero?', testo: 'Svuoto «La vostra» (dati e file) e ripartiamo dalle domande. Salva prima una copia se ti serve.', si: 'Rifai da zero' })) rifaiInstallazione() } }, ic('arrow-counter-clockwise'), 'Rifai da zero')))]
+}
+
 // nell'installazione guidata: il riquadro «insieme al cliente» del passo
 function guidaPasso () {
   if (!PROVA) return null
   const x = GUIDA[BENV.passo]; if (!x) return null
   return el('div', { class: 'guida-mini' }, el('span', { class: 'sopra', testo: 'Insieme al cliente' }),
     el('div', { class: 'fai' }, ic('check'), el('span', { testo: x.fai })), el('div', { class: 'evita' }, ic('x'), el('span', { testo: x.evita })),
-    SIM ? el('div', { class: 'riga', style: { 'justify-content': 'space-between', 'margin-top': '6px' } }, el('small', { class: 'piccolo', testo: `Simulazione: ${SIM.PACCHI[paccoScelto()].attivita}. Alla fine Mirion legge i suoi file.` }), el('button', { class: 'quieto', type: 'button', onclick: compilaComeCliente }, 'Compila come il cliente')) : null)
+    VERA() ? el('small', { class: 'piccolo', testo: 'Rispondi per la tua attività vera. Alla fine porti i tuoi file dal PC e Mirion ti dice cosa ha preso e cosa no.' }) : SIM ? el('div', { class: 'riga', style: { 'justify-content': 'space-between', 'margin-top': '6px' } }, el('small', { class: 'piccolo', testo: `Simulazione: ${SIM.PACCHI[paccoScelto()].attivita}. Alla fine Mirion legge i suoi file.` }), el('button', { class: 'quieto', type: 'button', onclick: compilaComeCliente }, 'Compila come il cliente')) : null)
 }
 
 // il listino che viene dai dati: le voci dei preventivi (pesano di più gli accettati) e, per chi affitta, il prezzo a notte delle entrate
@@ -1961,7 +2139,7 @@ const INFO_PAGINE = {
 const INFO = {
   'studio rossi': ['Entra nell\'attività di prova Studio Rossi (artigiani, con la squadra).', 'Ha dati suoi; non tocca il B&B né «La vostra».'],
   'b&b il glicine': ['Entra nel B&B di prova: un settore diverso, con Arrivi e Alloggi.', 'Mostra come Mirion si veste per settore dal Cervello.'],
-  'la vostra, da zero': ['Un\'attività vuota per provare l\'installazione su di voi.', 'Parte dall\'installazione guidata.'],
+  'la vostra, da zero': ['La vostra attività vera, senza niente di preparato: domande, poi i vostri file dal PC.', 'Installazione sul tuo PC. I dati restano in questo browser: salvane una copia.'],
   'installazione': ['Apre la casella dell\'installazione: passi, libreria e resoconto.', 'Analizza il Cervello e mette i file nelle caselle.'],
   'titolare': ['Guarda Mirion come il titolare: vede tutto.', 'Il filtro lo fa il server, come con i clienti veri.'],
   'responsabile': ['Guarda Mirion come un responsabile: tutto tranne i Conti.', 'Stesso filtro del server vero.'],
@@ -2070,7 +2248,9 @@ function spiega (b) {
   if (testo) return [`«${testo}»: fa l'azione scritta sul bottone.`, 'Spiegazione da completare: dimmi se serve o va cambiata.']
   return null
 }
-const infoAccese = () => Boolean(PROVA) && leggi('info', true) !== false
+// dentro Mirion le «i» partono spente (si accendono con «Spiegazioni» della pagina Mirion Beta)
+const CHIAVE_INFO = STILE_MIRION ? 'info-mirion' : 'info'
+const infoAccese = () => Boolean(PROVA) && (STILE_MIRION ? leggi(CHIAVE_INFO, false) === true : leggi(CHIAVE_INFO, true) !== false)
 function mostraInfo (dove, [cosa, collegato], titolo) {
   document.querySelector('.info-pop')?.remove()
   const r = dove.getBoundingClientRect()
@@ -2144,11 +2324,20 @@ async function avvia () {
   if (PROVA) {
     try { await simulazione() } catch {}
     // «Rifai l'installazione»: «La vostra, da zero» torna vuota, poi le domande e alla fine la lettura della libreria
-    if (PROVA.attivita() === 'voi' && ruolo() === 'titolare' && leggi('rifai')) { tieni('rifai', null); await azzeraVoi(); tieni('simula', paccoScelto()); location.hash = 'oggi' }
-    else if (PROVA.attivita() === 'voi' && !DATI.cervello?.settore && !DATI.simulazione) tieni('simula', paccoScelto())
+    // «La vostra, da zero» è vera (Marco, 28-11 sera: «proviamola su di noi come se dovessimo usarla»): niente preset né libreria
+    if (VERA() && ruolo() === 'titolare' && leggi('rifai')) { tieni('rifai', null); tieni('simula', null); await azzeraVoi(); location.hash = 'benvenuto' }
+    else if (VERA() && !leggi('voi-vera')) { tieni('voi-vera', true); tieni('simula', null); if (DATI.simulazione?.pacco || DATI.cervello?.settore) { await azzeraVoi(); location.hash = 'benvenuto' } }
   }
   disegna()
+  aMirion({ tipo: 'pronta', carta: CARTA })
 }
+// un'altra card (o un'altra finestra) ha scritto: si riprendono i dati, ma non mentre stai scrivendo qui
+let daRiprendere = false
+const riprendi = () => { if (IO?.stato !== 'attivo') return; if (document.activeElement?.matches('input,textarea,[contenteditable]')) { daRiprendere = true; return } daRiprendere = false; caricaDati().then(disegna).catch(() => {}) }
+window.addEventListener('alpha-altrove', riprendi)
+// da Mirion: accendere o spegnere le «i» in tutte le card insieme
+window.addEventListener('message', e => { if (e.data?.mirionBeta && e.data.tipo === 'info') { tieni(CHIAVE_INFO, Boolean(e.data.accese)); if (!e.data.accese) document.querySelectorAll('.info-i').forEach(x => x.remove()); if (IO?.stato === 'attivo') disegna() } })
+document.addEventListener('focusout', () => { if (daRiprendere) setTimeout(riprendi, 200) })
 
 window.addEventListener('hashchange', () => { if (IO?.stato === 'attivo') { document.querySelectorAll('.tendina').forEach(t => t.remove()); disegna(); window.scrollTo({ top: 0, behavior: 'smooth' }) } })
 // tornando sulla finestra si riprendono i dati (Mirion aperto su due computer)
