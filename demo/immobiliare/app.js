@@ -86,10 +86,25 @@ function inizio () {
 let S
 try { S = JSON.parse(localStorage.getItem(CHIAVE)) } catch {}
 if (!S || !S.immobili) S = inizio()
-const salva = () => { try { localStorage.setItem(CHIAVE, JSON.stringify(S)) } catch {} }
+let REALE = null // mentre si disegna con un ruolo, S è la sua vista e qui resta lo stato vero
+const salva = () => { try { localStorage.setItem(CHIAVE, JSON.stringify(REALE ?? S)) } catch {} }
 const cambia = fn => { fn(S); salva(); disegna() }
 const imm = id => S.immobili.find(x => x.id === id)
 const agente = id => D.AGENTI.find(a => a.id === id) ?? D.AGENTI[0]
+// i ruoli, come nella prova di Mirion Alpha (Marco, 29-11: «una versione titolare, collaboratore ecc come nelle altre»):
+// la titolare vede tutto; il responsabile tutto il lavoro ma non i conti; il collaboratore solo i suoi immobili, clienti e visite
+const RUOLI = {
+  titolare: { nome: 'Titolare', chi: 'a1', vede: null },
+  responsabile: { nome: 'Responsabile', chi: 'a4', vede: ['voi', 'oggi', 'richieste', 'immobili', 'agenda', 'clienti', 'trattative', 'brevi', 'social', 'squadra'] },
+  collaboratore: { nome: 'Collaboratore', chi: 'a2', vede: ['oggi', 'richieste', 'immobili', 'agenda', 'clienti', 'trattative', 'social'], solo: true }
+}
+const ruolo = () => RUOLI[S.ruolo] ?? RUOLI.titolare
+const puoVedere = pag => !ruolo().vede || ruolo().vede.includes(pag === 'immobile' ? 'immobili' : pag)
+function vistaRuolo (s) {
+  const r = RUOLI[s.ruolo] ?? RUOLI.titolare; if (!r.solo) return s
+  const mio = x => x.agente === r.chi, miei = new Set(s.immobili.filter(mio).map(i => i.id))
+  return { ...s, immobili: s.immobili.filter(mio), clienti: s.clienti.filter(mio), visite: s.visite.filter(mio), trattative: s.trattative.filter(t => miei.has(t.immobile)), richieste: s.richieste.filter(q => !q.immobile || miei.has(q.immobile)) }
+}
 let avvisoT
 function avviso (testo) { const a = document.getElementById('avviso'); a.textContent = testo; a.hidden = false; clearTimeout(avvisoT); avvisoT = setTimeout(() => { a.hidden = true }, 3400) }
 
@@ -138,7 +153,7 @@ function adatti (i) {
 
 // ---------- IA simulata: scrive piano, come la card vera ----------
 function cartaIA (testo, titolo = 'Mirion · IA') {
-  const box = h('div', { class: 'ia' }, h('div', { class: 'chi-ia' }, ic('sparkle'), titolo, h('span', { class: 'pill', style: { marginLeft: 'auto', textTransform: 'none', letterSpacing: 0 } }, 'Claude Haiku')))
+  const box = h('div', { class: 'ia' }, h('div', { class: 'chi-ia' }, ic('sparkle'), titolo, h('span', { class: 'pill', style: { marginLeft: 'auto', textTransform: 'none', letterSpacing: 0 } }, 'IA di Mirion')))
   const t = document.createTextNode(''); const cur = h('span', { class: 'cursore' }); box.append(t, cur)
   let k = 0; const passo = () => { k = Math.min(testo.length, k + 3 + Math.floor(Math.random() * 4)); t.data = testo.slice(0, k); if (k < testo.length) setTimeout(passo, 16); else cur.remove() }
   setTimeout(passo, 300)
@@ -154,6 +169,7 @@ function striscia (lato) {
     h('span', { class: 'pill t' }, 'Demo'), h('b', { class: 'marchio' }, 'Mirion per agenzie immobiliari'), 
     h('a', { class: 'chip', href: '#g/oggi', 'aria-pressed': String(lato === 'g') }, ic('dashboard'), ' Gestionale'),
     h('a', { class: 'chip', href: '#c/cerca', 'aria-pressed': String(lato === 'c') }, ic('casa'), ' Area clienti'),
+    lato === 'g' ? [h('span', { class: 'piccolo' }, 'Chi sei'), Object.entries(RUOLI).map(([k, x]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String((S.ruolo ?? 'titolare') === k), onclick: () => { cambia(s => { s.ruolo = k }); avviso(`${x.nome}: ${agente(x.chi).nome}. ${k === 'titolare' ? 'Vede tutto.' : k === 'responsabile' ? 'Vede tutto il lavoro, non i conti.' : 'Vede solo i suoi immobili, clienti e visite.'}`) } }, x.nome))] : null,
     h('span', { class: 'piccolo' }, 'Tema'), Object.entries(TEMI).map(([k, x]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String((S.tema ?? 'mirion') === k), onclick: () => { cambia(s => { s.tema = k }); avviso(k === 'unocase' ? 'Tema Uno Case: logo e colori loro.' : 'Tema Mirion.') } }, x.nome)),
     h('a', { class: 'quieto', href: '#' }, ic('squares-four'), 'Inizio'),
     h('button', { class: 'quieto', type: 'button', onclick: () => { S = inizio(); salva(); avviso('Demo come all\'inizio.'); disegna() } }, ic('arrow-counter-clockwise'), 'Ricomincia'))
@@ -175,7 +191,7 @@ function porta () {
         h('span', {}, 'Dal telefono, con il vostro nome sopra.'),
         h('ul', {}, h('li', {}, 'Chi cerca: trova casa, salva, prenota la visita'), h('li', {}, 'Chi compra: segue la pratica passo per passo'), h('li', {}, 'Chi vende: vede visite, commenti e numeri del suo annuncio'), h('li', {}, 'Valutazione della casa chiesta online')),
         h('span', { class: 'vai' }, 'Apri l\'area clienti', ic('arrow-right')))),
-    h('p', { class: 'nota' }, 'Collegata a Google, WhatsApp Business, Instagram e Facebook, YouTube, portali immobiliari, Booking e Airbnb, sito dell\'agenzia. L\'IA delle card è Claude.'))))
+    h('p', { class: 'nota' }, 'Collegata a Google, WhatsApp Business, Instagram e Facebook, YouTube, portali immobiliari, Booking e Airbnb, sito dell\'agenzia.'))))
 }
 
 // ======================================================================
@@ -190,10 +206,10 @@ function gestionale (pag, arg) {
   document.body.classList.remove('lato-clienti')
   const nuove = S.richieste.filter(r => r.stato === 'nuova').length
   const barra = h('nav', { class: 'barra card', 'aria-label': 'Sezioni' },
-    h('div', { class: 'chi' }, logo(), h('div', {}, h('b', {}, tema().agenzia), h('small', {}, 'Mirion Alpha · agenzia'))),
-    VOCI.map(([id, nome, i]) => h('a', { href: '#g/' + id, 'aria-current': (pag === id || (pag === 'immobile' && id === 'immobili')) ? 'page' : null }, ic(i), h('span', {}, nome), id === 'richieste' && nuove ? h('span', { class: 'pill t', style: { marginLeft: 'auto', padding: '1px 8px' } }, nuove) : null)))
+    h('div', { class: 'chi' }, logo(), h('div', {}, h('b', {}, tema().agenzia), h('small', {}, ruolo().vede ? `${agente(ruolo().chi).nome} · ${ruolo().nome.toLowerCase()}` : 'Mirion Alpha · agenzia'))),
+    VOCI.filter(([id]) => puoVedere(id)).map(([id, nome, i]) => h('a', { href: '#g/' + id, 'aria-current': (pag === id || (pag === 'immobile' && id === 'immobili')) ? 'page' : null }, ic(i), h('span', {}, nome), id === 'richieste' && nuove ? h('span', { class: 'pill t', style: { marginLeft: 'auto', padding: '1px 8px' } }, nuove) : null)))
   const P = { voi: pVoi, oggi: pOggi, richieste: pRichieste, immobili: pImmobili, immobile: pImmobile, agenda: pAgenda, clienti: pClienti, trattative: pTrattative, brevi: pBrevi, social: pSocial, squadra: pSquadra, conti: pConti, collegamenti: pCollegamenti }
-  return h('div', {}, striscia('g'), h('div', { class: 'app' }, barra, h('section', { class: 'pagina card' }, (P[pag] ?? pOggi)(arg))))
+  return h('div', {}, striscia('g'), h('div', { class: 'app' }, barra, h('section', { class: 'pagina card' }, (puoVedere(pag) && P[pag] ? P[pag] : pOggi)(arg))))
 }
 
 function pOggi () {
@@ -211,10 +227,10 @@ function pOggi () {
   if (!S.fatte.gruppo) proposte.push({ icona: 'calendar-dots', t: 'Bilocale vicino alla stazione: 23 richieste in 6 giorni', s: 'Propongo un open house sabato dalle 10 alle 12 e scrivo a tutti con l\'orario.', b: 'Organizza', fai: () => cambia(s => { s.fatte.gruppo = true; const sab = [...Array(7)].map((_, k) => D.giorno(k)).find(g => new Date(g + 'T12:00').getDay() === 6); s.visite.push({ id: nuovoId(), giorno: sab, ora: '10:00', immobile: 'i8', cliente: 'Open house (23 interessati)', agente: 'a2', nuovo: true }); avviso('Open house in agenda sabato alle 10.') }) })
   const numeri = [
     ['Richieste nuove', nuove.length, 'g/richieste', true], ['Visite oggi', visiteOggi.length, 'g/agenda'], ['Trattative aperte', S.trattative.filter(t => t.fase < 3).length, 'g/trattative'],
-    ['Mandati in scadenza', scad.length, 'g/immobili'], ['Provvigioni in arrivo', euro(prevMese), 'g/conti', true]
+    ['Mandati in scadenza', scad.length, 'g/immobili'], [ruolo().solo ? 'Le tue provvigioni in arrivo' : 'Provvigioni in arrivo', euro(prevMese), puoVedere('conti') ? 'g/conti' : 'g/trattative', true]
   ]
   return h('div', {},
-    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, `${saluto}, Elena`), h('p', {}, dataBella(oggi, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + tema().agenzia))),
+    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, `${saluto}, ${agente(ruolo().chi).nome.split(' ')[0]}`), h('p', {}, dataBella(oggi, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + tema().agenzia))),
     h('div', { class: 'numeri' }, numeri.map(([t, n, href, caldo]) => h('a', { class: 'numero' + (caldo ? ' caldo' : ''), href: '#' + href }, h('b', {}, n), h('span', {}, t)))),
     h('div', { class: 'due-col', style: { marginTop: '16px' } },
       h('div', {},
@@ -225,7 +241,7 @@ function pOggi () {
       h('div', {},
         h('div', { class: 'blocco' }, h('div', { class: 'riga-t' }, h('h2', {}, ic('calendar-dots'), 'Agenda di oggi'), h('a', { class: 'quieto', href: '#g/agenda' }, 'Settimana')),
           visiteOggi.length ? h('div', { class: 'lista' }, visiteOggi.map(v => rigaVisita(v))) : h('p', { class: 'vuoto' }, 'Niente in agenda oggi.')),
-        h('div', { class: 'blocco' }, h('h2', {}, ic('letto'), 'Affitti brevi'), S.arrivi.slice(0, 2).map(a => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic('chiave')), h('div', { class: 't' }, h('b', {}, a.ospite), h('small', {}, `${dataBella(a.arrivo)} → ${dataBella(a.partenza)} · ${a.persone} persone · ${a.canale}`)), h('span', { class: 'pill' }, 'Pulizie ' + dataBella(a.pulizie, { day: 'numeric', month: 'short' }))))))))
+        !puoVedere('brevi') ? null : h('div', { class: 'blocco' }, h('h2', {}, ic('letto'), 'Affitti brevi'), S.arrivi.slice(0, 2).map(a => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic('chiave')), h('div', { class: 't' }, h('b', {}, a.ospite), h('small', {}, `${dataBella(a.arrivo)} → ${dataBella(a.partenza)} · ${a.persone} persone · ${a.canale}`)), h('span', { class: 'pill' }, 'Pulizie ' + dataBella(a.pulizie, { day: 'numeric', month: 'short' }))))))))
 }
 function rigaVisita (v, conAgente = true) {
   const i = v.immobile ? imm(v.immobile) : null; const a = agente(v.agente)
@@ -437,7 +453,7 @@ function pConti () {
 
 // I collegamenti: è qui che la demo diventa la loro Mirion (le API e i loro dati)
 const COLLEGAMENTI = [
-  { id: 'ia', ultimo: '312 card questo mese · 6,40 $ su 20 $', nome: 'Claude (IA delle card)', icona: 'sparkle', cosa: 'Scrive risposte, annunci, report e valutazioni. Una chiave per l\'agenzia, con un tetto di spesa al mese.', serve: 'Chiave API Anthropic (la mettiamo noi sul server, mai nel browser)' },
+  { id: 'ia', ultimo: '312 card questo mese · 6,40 $ su 20 $', nome: 'IA delle card', icona: 'sparkle', cosa: 'Scrive risposte, annunci, report e valutazioni. Una chiave per l\'agenzia, con un tetto di spesa al mese.', serve: 'La chiave dell\'IA (la mettiamo noi sul server, mai nel browser)' },
   { id: 'google', ultimo: 'sincronizzato 2 min fa', nome: 'Google: Gmail e Calendar', icona: 'calendar-dots', cosa: 'Le mail delle richieste entrano da sole; l\'agenda della squadra si sincronizza con i telefoni.', serve: 'Accesso con l\'account Google dell\'agenzia' },
   { id: 'whatsapp', ultimo: '14 messaggi oggi', nome: 'WhatsApp Business', icona: 'whatsapp', cosa: 'I messaggi al numero dell\'agenzia diventano richieste; le risposte partono da qui.', serve: 'Il numero WhatsApp Business e l\'accesso a Meta' },
   { id: 'meta', ultimo: 'aggiornato 10 min fa', nome: 'Instagram e Facebook', icona: 'instagram', cosa: 'Messaggi e commenti diventano richieste; i numeri dei post arrivano nella pagina Social.', serve: 'Accesso alla pagina Facebook e al profilo Instagram professionale' },
@@ -630,7 +646,9 @@ function disegna () {
   document.body.classList.toggle('tema-unocase', S.tema === 'unocase')
   const [lato, pag, ...resto] = location.hash.replace(/^#/, '').split('/')
   const r = document.getElementById('radice')
-  const vista = lato === 'g' ? gestionale(pag || 'oggi', resto.join('/')) : lato === 'c' ? clienti(pag || 'cerca', resto.join('/')) : porta()
+  let vista
+  if (lato === 'g') { REALE = S; S = vistaRuolo(S); try { vista = gestionale(pag || 'oggi', resto.join('/')) } finally { S = REALE; REALE = null } }
+  else vista = lato === 'c' ? clienti(pag || 'cerca', resto.join('/')) : porta()
   r.replaceChildren(vista)
 }
 let ultimo = location.hash

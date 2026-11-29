@@ -3,7 +3,7 @@
 // aspetta. I dati (task, calendario, clienti, conti, note) e i file stanno nel suo spazio sul server di Mirion Alpha, non nel
 // Cervello e non vicino ai dati di Marco o di Sava. L'IA (Claude Haiku) c'è solo come card dove serve: «Scrivi il preventivo», «Rispondi a questo
 // messaggio» (Clienti), «Sollecita chi non ha pagato» e «Riassumi il mese» (Conti), «Riordina con l'IA» (File); per il resto il cliente usa Claude per conto suo (Marco, 28-11: «fargliela usare solo dove serve»).
-import { ic as icona } from './icone.js?v=mx2aiwx0'
+import { ic as icona } from './icone.js?v=mx2b8jmh'
 
 // ── attrezzi ─────────────────────────────────────────────────────────────────
 function el (tag, attr = {}, ...figli) {
@@ -110,7 +110,7 @@ async function configura () {
   const r = await fetch('config.json', { cache: 'no-store' }).catch(() => null)
   const d = r?.ok ? await r.json() : null
   // { "prova": true }: il server gira qui nel browser (prova.js), con i dati inventati e l'IA finta, senza Supabase né API
-  if (d?.prova) { schermataStato(NOI ? 'Apro Mirion Alpha' : 'Preparo la prova', NOI ? 'La vostra attività, con i vostri dati. Un attimo…' : 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js?v=mx2aiwx0'); await PROVA.prepara(); PROVA.usaIAVera?.(d.api); API = 'prova'; return API }
+  if (d?.prova) { schermataStato(NOI ? 'Apro Mirion Alpha' : 'Preparo la prova', NOI ? 'La vostra attività, con i vostri dati. Un attimo…' : 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js?v=mx2b8jmh'); await PROVA.prepara(); PROVA.usaIAVera?.(d.api); API = 'prova'; return API }
   API = d?.api || null
   return API
 }
@@ -283,11 +283,11 @@ function bannerProva () {
   const r = ruolo()
   const chip = (k, t) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(r === k), onclick: () => { if (r !== k) PROVA.entraCome(k) } }, t)
   if (NOI) return el('div', { class: 'striscia-prova', role: 'region', 'aria-label': 'Mirion Alpha' },
-    el('span', { class: 'etichetta att', testo: 'Alpha' }), el('span', { class: 'piccolo', testo: 'Marco e Sava: i vostri dati veri, solo in questo browser' + (PROVA.statoIA?.() === 'vera' ? ' · IA vera (Claude Haiku).' : ' · IA simulata.') }),
+    el('span', { class: 'etichetta att', testo: 'Alpha' }), el('span', { class: 'piccolo', testo: 'Marco e Sava: i vostri dati veri, solo in questo browser' + (PROVA.statoIA?.() === 'vera' ? ' · IA vera.' : ' · IA simulata.') }),
     el('button', { class: 'chip chip-info', type: 'button', 'aria-pressed': String(infoAccese()), 'aria-label': 'Spiegazioni', onclick: () => { tieni(CHIAVE_INFO, !infoAccese()); if (!infoAccese()) document.querySelectorAll('.info-i').forEach(x => x.remove()); disegna() } }, ic('book-open-text'), ' Spiegazioni'),
     el('button', { class: 'chip chip-installa', type: 'button', 'aria-pressed': String(pagina() === 'installazione'), onclick: () => { location.hash = 'installazione' } }, ic('sparkle'), ' Installazione'))
   return el('div', { class: 'striscia-prova', role: 'region', 'aria-label': 'Prova' },
-    el('span', { class: 'etichetta att', testo: 'Prova' }), el('span', { class: 'piccolo', testo: (VERA() ? 'I tuoi dati veri, solo in questo browser' : 'Dati inventati') + (PROVA.statoIA?.() === 'vera' ? ', IA vera (Claude Haiku).' : ', IA simulata.') }),
+    el('span', { class: 'etichetta att', testo: 'Prova' }), el('span', { class: 'piccolo', testo: (VERA() ? 'I tuoi dati veri, solo in questo browser' : 'Dati inventati') + (PROVA.statoIA?.() === 'vera' ? ', IA vera.' : ', IA simulata.') }),
     PROVA.attivita ? el('div', { class: 'chips' }, [['rossi', 'Studio Rossi', 'martello'], ['glicine', 'B&B Il Glicine', 'letto'], ['voi', 'La vostra, da zero', 'plus']].map(([k, t, i]) => el('button', { class: 'chip chip-attivita', type: 'button', 'aria-pressed': String(PROVA.attivita() === k), onclick: () => { if (PROVA.attivita() !== k) PROVA.entraIn(k) } }, ic(i), ' ', t))) : null,
     el('button', { class: 'chip chip-info', type: 'button', 'aria-pressed': String(infoAccese()), 'aria-label': 'Spiegazioni', onclick: () => { tieni(CHIAVE_INFO, !infoAccese()); if (!infoAccese()) document.querySelectorAll('.info-i').forEach(x => x.remove()); disegna() } }, ic('book-open-text'), ' Spiegazioni'),
     el('button', { class: 'chip chip-installa', type: 'button', 'aria-pressed': String(pagina() === 'installazione'), onclick: () => { if (r !== 'titolare') PROVA.entraCome('titolare', 'installazione'); else location.hash = 'installazione' } }, ic('sparkle'), ' Installazione'),
@@ -1677,7 +1677,7 @@ function pBenvenuto () {
 // con cosa fare ed evitare, una libreria di file come quelli di un cliente vero, «Rifai da zero» (anche ogni volta) e il resoconto di
 // cosa Mirion ha riconosciuto e cosa no. Il listino si fa da solo dai preventivi e dalle entrate; l'Analisi dà i consigli dell'IA.
 let SIM = null
-const simulazione = async () => (SIM ??= await import('./simulazione.js?v=mx2aiwx0'))
+const simulazione = async () => (SIM ??= await import('./simulazione.js?v=mx2b8jmh'))
 const INS = { lettura: null }
 const paccoScelto = () => leggi('pacco') ?? (DATI.cervello?.settore === 'bnb' ? 'bnb' : 'artigiani')
 let ZITTO = false
@@ -1809,7 +1809,7 @@ async function incasellaTesto (testo) {
 // il cuore della simulazione: cosa capisce Mirion di ogni file
 async function capisci (f, blob) {
   const est = f.nome.split('.').pop().toLowerCase()
-  if (['jpg', 'jpeg', 'png', 'heic'].includes(est)) return { esito: 'parziale', come: 'Messa in File, non letta.', fare: VERA() ? 'Per ora le foto restano in File. Il testo che conta (una spesa, una cosa da fare) scrivilo o dettalo in Incasella.' : 'Nella prova le foto non si leggono. Con l\'API vera l\'IA legge la foto (Haiku vede le immagini) e propone la spesa in Incasella.' }
+  if (['jpg', 'jpeg', 'png', 'heic'].includes(est)) return { esito: 'parziale', come: 'Messa in File, non letta.', fare: VERA() ? 'Per ora le foto restano in File. Il testo che conta (una spesa, una cosa da fare) scrivilo o dettalo in Incasella.' : 'Nella prova le foto non si leggono. Con l\'API vera l\'IA legge la foto (l\'IA vede le immagini) e propone la spesa in Incasella.' }
   if (est === 'pdf') return { esito: 'parziale', come: 'Messo in File, non letto.', fare: VERA() ? 'Per ora i PDF restano in File. Se è un elenco (fatture, preventivi), esportalo in CSV dal programma che l\'ha fatto.' : 'Con l\'API vera l\'IA legge il PDF e ne tira fuori prezzi e scadenze. Intanto si apre da File.' }
   if (!['csv', 'txt', 'ics', 'vcf'].includes(est)) return { esito: 'no', come: 'Formato che Mirion non conosce.', fare: 'Chiedere al cliente di esportare dal vecchio programma in CSV o Excel: quello Mirion lo legge.' }
   const testo = await blob.text()
@@ -1997,7 +1997,7 @@ function pInstallazioneVera () {
     el('div', { class: 'riga', style: { gap: '8px', 'justify-content': 'center' } },
       el('button', { class: 'bot', type: 'button', disabled: !pronto || Boolean(INS.lettura), onclick: () => sceltaFile(false) }, ic('file'), 'Scegli i file'),
       el('button', { class: 'quieto', type: 'button', disabled: !pronto || Boolean(INS.lettura), onclick: () => sceltaFile(true) }, ic('folder-simple'), 'Scegli una cartella')))
-  return [testa('Installazione sul tuo PC', 'La tua attività vera: le domande, poi i tuoi file. Tutto resta in questo browser; l\'IA (Claude Haiku) riceve solo il testo che serve a una card.'),
+  return [testa('Installazione sul tuo PC', 'La tua attività vera: le domande, poi i tuoi file. Tutto resta in questo browser; l\'IA riceve solo il testo che serve a una card.'),
     el('div', { class: 'passi-veri' },
       passo(1, pronto, 'Il Cervello della tua attività', pronto ? `${c.attivita || IO?.azienda || 'La tua attività'} · ${st?.nome ?? ''}${fonti.da.length || fonti.dove.length ? ' · le tue fonti scelte' : ''}` : 'Settore, cosa vendi, come scrivi, da dove arrivano i dati. Decide pagine e caselle.',
         el('div', { class: 'riga' }, el('button', { class: pronto ? 'quieto' : 'bot', type: 'button', onclick: () => { nuovoBenv(); location.hash = 'benvenuto' } }, ic('cervello'), pronto ? 'Rifai le domande' : 'Rispondi alle domande'))),
@@ -2156,7 +2156,7 @@ const INFO = {
   'indietro': ['Torna alla domanda prima.', ''],
   'prepara mirion': ['Salva il Cervello e prepara pagine e caselle del settore.', 'Poi Mirion legge i file del cliente (nella prova).'],
   'un altro': ['Aggiunge un\'altra voce al listino.', 'Va nel Cervello e nei preventivi dell\'IA.'],
-  'analizza la mia attività': ['L\'IA legge i numeri e dà consigli pratici.', 'Card IA «analisi» (Claude Haiku); usa solo numeri, non i dati dei clienti.'],
+  'analizza la mia attività': ['L\'IA legge i numeri e dà consigli pratici.', 'Card IA «analisi»; usa solo numeri, non i dati dei clienti.'],
   'rifai l\'analisi': ['Rifà i consigli con i numeri di adesso.', 'Card IA «analisi».'],
   'usa questo listino': ['Mette il listino calcolato dai tuoi dati come listino di Mirion.', 'Lo usano i preventivi dell\'IA e il Cervello.'],
   'usalo': ['Usa il listino calcolato dai tuoi preventivi.', 'Preventivi dell\'IA e Cervello.'],
@@ -2279,7 +2279,7 @@ new MutationObserver(() => { if (infoAccese()) requestAnimationFrame(aggiungiInf
 function pImpostazioni () {
   return [testa('Il tuo profilo', [IO?.nome, IO?.mail].filter(Boolean).join(' · ')),
     sez('Colori', pannelloColori({ largo: true })),
-    sez('L\'IA in Mirion', el('p', { class: 'piccolo', testo: `Questo mese hai usato ${IO?.usate ?? 0} delle ${IO?.limite ?? 0} richieste all'IA (Claude Haiku). L'IA c'è solo dove serve: il preventivo, le risposte ai messaggi, i solleciti, il riassunto del mese e il riordino dei file. Riceve solo quello che serve a quella card, e ogni bozza la approvi tu.` })),
+    sez('L\'IA in Mirion', el('p', { class: 'piccolo', testo: `Questo mese hai usato ${IO?.usate ?? 0} delle ${IO?.limite ?? 0} richieste all'IA. L'IA c'è solo dove serve: il preventivo, le risposte ai messaggi, i solleciti, il riassunto del mese e il riordino dei file. Riceve solo quello che serve a quella card, e ogni bozza la approvi tu.` })),
     sez('Installa Mirion', el('p', { class: 'piccolo', testo: 'In Chrome o in Edge, premi l\'icona di installazione nella barra dell\'indirizzo (o il menu → «Installa Mirion Alpha»): Mirion si apre come un\'app, senza installatore.' })),
     sez('Accesso', el('div', { class: 'riga' }, el('button', { class: 'quieto pericolo', type: 'button', onclick: async () => { if (!(await conferma({ titolo: 'Uscire da Mirion?', testo: 'Per rientrare servono la tua mail e il codice d\'invito.', si: 'Esci' }))) return; await server('POST', '/esci').catch(() => {}); tieni('token', null); tieni('copia', null); avvia() } }, ic('esci'), 'Esci')))]
 }
