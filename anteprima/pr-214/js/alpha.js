@@ -163,7 +163,7 @@ function rigaCliente (c, corpo) {
     rifiutato: [['Approva', () => cambia('attivo')], ['Rimuovi', () => cambia('rimosso')]]
   }[c.stato] ?? []
   return el('div', { class: 'alpha-riga', role: 'row' },
-    el('span', { role: 'cell' }, el('b', { testo: c.azienda || c.nome }), el('small', { class: 'tenue', testo: (c.azienda ? `${c.nome} · ${c.mail}` : c.mail) + (c.volantino ? ` · dal volantino n. ${c.volantino}` : '') + (c.telefono ? ` · ${c.telefono}` : '') }), c.lavoro ? el('small', { class: 'tenue', testo: c.lavoro }) : null),
+    el('span', { role: 'cell' }, el('b', { testo: c.azienda || c.nome }), el('small', { class: 'tenue', testo: (c.azienda ? `${c.nome} · ${c.mail}` : c.mail) + (c.volantino ? (c.da === 'prova' ? ` · pass di prova n. ${c.volantino}` : ` · dal biglietto n. ${c.volantino}`) : '') + (c.telefono ? ` · ${c.telefono}` : '') }), c.lavoro ? el('small', { class: 'tenue', testo: c.lavoro }) : null),
     el('span', { role: 'cell' }, el('span', { class: 'alpha-stato alpha-' + tono, testo })),
     el('span', { role: 'cell', testo: quando(c.ultimo), title: c.ultimo ? new Date(c.ultimo).toLocaleString('it-IT') : '' }),
     el('span', { role: 'cell', testo: String(c.accessi ?? 0) }),
