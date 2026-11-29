@@ -413,3 +413,14 @@ section.banner > .banner-arrivo { grid-column: 1 / -1; margin-top: .4rem; paddin
 .numeri-aggiungi { justify-self: start; }
 @media (max-width: 720px) { .numeri-giorni { grid-template-columns: repeat(4, minmax(0, 1fr)); } .numeri-valore { font-size: 1.25rem; } }
 @media (prefers-reduced-motion: reduce) { .numeri-tessera { animation: none; } .numeri-giorno { transition: none; } }
+.numeri-colonna { fill: transparent; }
+.numeri-colonna:hover { fill: color-mix(in srgb, var(--testo, #fff) 6%, transparent); }
+.numeri-legenda { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .3rem; font-size: .8rem; color: var(--testo-2, #c9cbe0); }
+.numeri-legenda span { display: inline-flex; align-items: center; gap: .35rem; }
+.numeri-legenda i { width: .8rem; height: .2rem; border-radius: 2px; }
+.numeri-andamento > .social-scelte { align-items: center; }
+.numeri-giorno-impegno { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .7rem; padding: .05rem .3rem; border-radius: 6px; border: 1px dashed color-mix(in srgb, var(--testo, #fff) 22%, transparent); color: var(--testo-2, #c9cbe0); }
+.numeri-giorno-impegno i { font-style: normal; opacity: .75; }
+.numeri-impegni { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.numeri-impegni li { display: flex; align-items: center; gap: .4rem; font-size: .9rem; }
+.numeri-impegni li svg { width: .95rem; height: .95rem; color: var(--lilla, #b9a8ff); }

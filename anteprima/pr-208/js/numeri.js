@@ -16,7 +16,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // la freccia del KPI: su o giù rispetto a prima, verde se va bene (per «Ti aspettano» va bene se scende)
 function freccia (k) {
-  if (k.prima == null || k.valore == null) return k.nota ? el('small', { class: 'numeri-nota', testo: k.nota }) : null
+  if (k.prima == null || k.valore == null || (k.prima === 0 && k.nota)) return k.nota ? el('small', { class: 'numeri-nota', testo: k.nota }) : null
   const diff = k.valore - k.prima
   if (diff === 0) return el('small', { class: 'numeri-nota', testo: `uguale a ${k.confronto}` })
   const bene = k.meglioGiu ? diff < 0 : diff > 0
@@ -24,36 +24,40 @@ function freccia (k) {
   return el('small', { class: 'numeri-freccia ' + (bene ? 'bene' : 'male'), title: `prima: ${num(k.prima, k.formato)}` }, ic(diff > 0 ? 'arrow-up-right' : 'arrow-down'), ` ${quanto} `, el('span', { testo: k.confronto }))
 }
 
-// il grafico: barre per i numeri del giorno, una linea per quelli che si accumulano (i follower); SVG semplice, senza librerie
-function grafico (s, giorni) {
-  const L = 600, A = 150, basso = 18, alto = 8
-  const valori = s.valori.map(v => v ?? null), noti = valori.filter(v => v != null)
-  const max = Math.max(...noti, 0), min = s.linea ? Math.min(...noti) : 0
-  const y = v => alto + (A - basso - alto) * (1 - (max === min ? 0.5 : (v - min) / (max - min)))
-  const passo = L / giorni.length
+// il grafico: con una serie sola barre (o una linea per quello che si accumula, come i follower); con più serie insieme (Marco,
+// 29-11: «più visualizzazioni insieme») una linea per ognuna, ciascuna sulla sua scala, perché euro, post e mail non si
+// confrontano a numero: si guarda la forma. Passando sul giorno si leggono tutti i valori. SVG semplice, senza librerie.
+const COLORI = ['var(--accento, #8b7cf6)', '#4fd1c5', '#f6ad55', '#f687b3', '#90cdf4', '#c6f6d5', '#fbd38d', '#e9d8fd']
+function grafico (scelte, giorni) {
+  const L = 600, A = 132, alto = 6, passo = L / giorni.length
+  const sola = scelte.length === 1 ? scelte[0] : null
+  const scala = s => { const noti = s.valori.filter(v => v != null), max = Math.max(...noti, 0), min = s.linea ? Math.min(...noti) : 0; return v => alto + (A - alto) * (1 - (max === min ? (max ? 0.5 : 1) : (v - min) / (max - min))) }
   let corpo = ''
-  if (s.linea) {
-    const punti = valori.map((v, i) => v == null ? null : [i * passo + passo / 2, y(v)]).filter(Boolean)
-    corpo = `<polyline class="numeri-linea" vector-effect="non-scaling-stroke" points="${punti.map(p => p.join(',')).join(' ')}"/>`
+  if (sola && !sola.linea) {
+    const max = Math.max(...sola.valori.map(v => v ?? 0), 0)
+    corpo = sola.valori.map((v, i) => { const hh = Math.max(max ? (A - alto) * ((v ?? 0) / max) : 0, v ? 2 : 0); return `<rect class="numeri-barra${i === giorni.length - 1 ? ' oggi' : ''}" x="${i * passo + passo * 0.18}" y="${A - hh}" width="${passo * 0.64}" height="${hh}" rx="2"/>` }).join('')
   } else {
-    corpo = valori.map((v, i) => {
-      const h = max ? (A - basso - alto) * (v / max) : 0, hh = Math.max(h, v ? 2 : 0)
-      return `<rect class="numeri-barra${i === giorni.length - 1 ? ' oggi' : ''}" x="${i * passo + passo * 0.18}" y="${A - basso - hh}" width="${passo * 0.64}" height="${hh}" rx="2"><title>${esc(etichetta(giorni[i]))}: ${esc(num(v, s.formato))}</title></rect>`
-    }).join('')
+    corpo = scelte.map((s, n) => { const y = scala(s); const punti = s.valori.map((v, i) => v == null ? null : `${i * passo + passo / 2},${y(v)}`).filter(Boolean); return `<polyline class="numeri-linea" style="stroke:${COLORI[n % COLORI.length]}" vector-effect="non-scaling-stroke" points="${punti.join(' ')}"/>` }).join('')
   }
+  // le colonne trasparenti per leggere il giorno
+  corpo += giorni.map((g, i) => `<rect class="numeri-colonna" x="${i * passo}" y="0" width="${passo}" height="${A}"><title>${esc(etichetta(g))}\n${scelte.map(s => `${esc(s.nome)}: ${esc(num(s.valori[i], s.formato))}`).join('\n')}</title></rect>`).join('')
   const box = el('div', { class: 'numeri-grafico-svg' })
-  box.innerHTML = `<svg viewBox="0 0 ${L} ${A - basso}" preserveAspectRatio="none" role="img" aria-label="${esc(s.nome)} negli ultimi 30 giorni"><line class="numeri-base" vector-effect="non-scaling-stroke" x1="0" x2="${L}" y1="${A - basso}" y2="${A - basso}"/>${corpo}</svg>`
-  const asse = el('div', { class: 'numeri-asse' }, el('span', { testo: etichetta(giorni[0]) }), el('span', { testo: noti.length ? 'il giorno più alto: ' + num(max, s.formato) : '' }), el('span', { testo: 'oggi' }))
-  const totale = s.linea ? null : noti.reduce((t, v) => t + v, 0)
-  return el('div', { class: 'numeri-grafico' }, box, asse, el('p', { class: 'sopra numeri-grafico-sotto', testo: s.linea ? `${s.nome}: da ${num(noti[0])} a ${num(noti.at(-1))} nei giorni segnati` : `${s.nome} in 30 giorni: ${num(totale, s.formato)}` }))
+  box.innerHTML = `<svg viewBox="0 0 ${L} ${A}" preserveAspectRatio="none" role="img" aria-label="${esc(scelte.map(s => s.nome).join(', '))} negli ultimi 30 giorni"><line class="numeri-base" vector-effect="non-scaling-stroke" x1="0" x2="${L}" y1="${A}" y2="${A}"/>${corpo}</svg>`
+  const asse = el('div', { class: 'numeri-asse' }, el('span', { testo: etichetta(giorni[0]) }), el('span', { testo: 'oggi' }))
+  const riassunto = s => { const noti = s.valori.filter(v => v != null); return s.linea ? `${s.nome}: da ${num(noti[0], s.formato)} a ${num(noti.at(-1), s.formato)}` : `${s.nome}: ${num(noti.reduce((t, v) => t + v, 0), s.formato)} in 30 giorni` }
+  return el('div', { class: 'numeri-grafico' }, box, asse,
+    el('div', { class: 'numeri-legenda' }, ...scelte.map((s, n) => el('span', {}, sola ? null : el('i', { style: { background: COLORI[n % COLORI.length] } }), riassunto(s)))))
 }
 
 export function numeriEContenuti () {
   const box = el('section', { class: 'numeri', 'aria-label': 'Numeri e contenuti' }, el('p', { class: 'sopra', testo: 'Leggo i numeri…' }))
-  let dati = null, serieScelta = null, giornoAperto = null, claude = false, modifica = null
+  let dati = null, scelte = null, giornoAperto = null, claude = false, modifica = null
 
   const disegna = () => {
-    const serie = dati.serie.find(s => s.id === serieScelta) ?? dati.serie[0]
+    const ids = dati.serie.map(s => s.id)
+    scelte = (scelte ?? leggiScelte()).filter(id => ids.includes(id))
+    if (!scelte.length && ids.length) scelte = [ids[0]]
+    const serie = dati.serie.filter(s => scelte.includes(s.id))
     const collegate = dati.fonti.filter(f => f.stato === 'ok' && f.nome !== 'Ti aspetta')
     box.replaceChildren(...[
       el('header', { class: 'arrivo-cima' },
@@ -65,36 +69,50 @@ export function numeriEContenuti () {
           el('strong', { class: 'numeri-valore', testo: num(k.valore, k.formato) }),
           freccia(k))))
         : null,
-      serie
+      serie.length
         ? el('div', { class: 'numeri-andamento' },
-          dati.serie.length > 1 ? el('div', { class: 'social-scelte' }, ...dati.serie.map(s => el('button', { type: 'button', class: 'social-chip' + (s === serie ? ' su' : ''), onclick: () => { serieScelta = s.id; disegna() } }, s.nome))) : el('p', { class: 'sopra', testo: serie.nome + ' negli ultimi 30 giorni' }),
+          dati.serie.length > 1 ? el('div', { class: 'social-scelte', title: 'Tocca più chip per vederle insieme' }, ...dati.serie.map(s => el('button', { type: 'button', class: 'social-chip' + (scelte.includes(s.id) ? ' su' : ''), 'aria-pressed': String(scelte.includes(s.id)), onclick: () => {
+            scelte = scelte.includes(s.id) ? scelte.filter(x => x !== s.id) : [...scelte, s.id]
+            if (!scelte.length) scelte = [s.id]
+            try { localStorage.setItem('mirion:numeri-serie', JSON.stringify(scelte)) } catch { /* resta per questa volta */ }
+            disegna()
+          } }, s.nome)), el('small', { class: 'sopra', testo: 'tocca più chip per vederle insieme' })) : null,
           grafico(serie, dati.giorni))
         : null,
-      !collegate.length ? el('p', { class: 'sopra', testo: 'Collega le tue API (Flussi → Le API) e qui vedi follower, post, interazioni, recensioni e incassi, con la freccia rispetto a prima. Il calendario qui sotto funziona già.' }) : null,
+      fontiRiga(),
+      !collegate.length ? el('p', { class: 'sopra', testo: 'Collega le tue API (Flussi → Le API) e qui vedi follower, post, visualizzazioni, recensioni, incassi, abbonamenti, mail, messaggi e appuntamenti, con la freccia rispetto a prima. Il calendario qui sotto funziona già.' }) : null,
       calendario()].filter(Boolean))
   }
+
+  // in piccolo, cosa legge la vista: collegato, da collegare, solo pubblicazione
+  const fontiRiga = () => el('p', { class: 'sopra arrivo-fonti' }, ...dati.fonti.filter(f => f.stato !== 'assente' && f.nome !== 'Ti aspetta').map(f => el('span', { class: 'arrivo-fonte ' + (f.stato === 'ok' ? 'si' : f.stato === 'errore' ? 'no' : ''), title: f.errore ?? (f.stato === 'ok' ? 'collegato' : f.stato) }, ic(f.stato === 'ok' ? 'check' : f.stato === 'errore' ? 'warning' : 'clock'), ' ' + f.nome)))
+  const leggiScelte = () => { try { return JSON.parse(localStorage.getItem('mirion:numeri-serie')) ?? [] } catch { return [] } }
 
   // il calendario: le prossime due settimane, un giorno per casella; tocchi un giorno e sotto scende cosa c'è
   const calendario = () => {
     const giorni = Array.from({ length: 14 }, (_, i) => giornoDi(Date.now() + i * 864e5))
     const perGiorno = g => dati.contenuti.filter(c => c.giorno === g)
+    const impegniDi = g => (dati.impegni ?? []).filter(e => e.giorno === g)
     const indietro = dati.contenuti.filter(c => !c.fatto && c.giorno < giorni[0])
     return el('div', { class: 'numeri-calendario' },
-      el('div', { class: 'numeri-cal-cima' }, el('b', { testo: 'Contenuti delle prossime due settimane' }),
+      el('div', { class: 'numeri-cal-cima' }, el('b', { testo: (dati.impegni ?? []).length ? 'Contenuti e appuntamenti delle prossime due settimane' : 'Contenuti delle prossime due settimane' }),
         el('button', { type: 'button', class: 'secondario', onclick: () => { giornoAperto = giorni[0]; modifica = {}; disegna() } }, ic('calendar-plus'), ' Programma')),
       indietro.length ? el('p', { class: 'sopra attenzione', testo: `${indietro.length === 1 ? 'Un post è rimasto' : indietro.length + ' post sono rimasti'} indietro: li trovi in «Ti aspetta».` }) : null,
       el('div', { class: 'numeri-giorni' }, ...giorni.map(g => {
-        const cc = perGiorno(g)
+        const cc = perGiorno(g), ii = impegniDi(g)
         return el('button', { type: 'button', class: 'numeri-giorno' + (g === giornoAperto ? ' su' : '') + (cc.length ? ' pieno' : ''), 'aria-expanded': String(g === giornoAperto), onclick: () => { giornoAperto = g === giornoAperto ? null : g; modifica = null; disegna() } },
           el('span', { class: 'numeri-giorno-nome', testo: g === giorni[0] ? 'oggi' : etichetta(g) }),
           ...cc.slice(0, 3).map(c => el('span', { class: 'numeri-giorno-post' + (c.fatto ? ' fatto' : ''), title: c.testo }, el('i', { testo: c.ora }), ' ' + c.dove)),
-          cc.length > 3 ? el('span', { class: 'numeri-giorno-post', testo: `+${cc.length - 3}` }) : null)
+          cc.length > 3 ? el('span', { class: 'numeri-giorno-post', testo: `+${cc.length - 3}` }) : null,
+          ...ii.slice(0, 2).map(e => el('span', { class: 'numeri-giorno-impegno', title: `${e.titolo} (${e.fonte})` }, el('i', { testo: e.ora ?? '' }), ' ' + e.titolo)),
+          ii.length > 2 ? el('span', { class: 'numeri-giorno-impegno', testo: `+${ii.length - 2} appuntamenti` }) : null)
       })),
-      giornoAperto ? tendinaGiorno(giornoAperto, perGiorno(giornoAperto)) : null)
+      giornoAperto ? tendinaGiorno(giornoAperto, perGiorno(giornoAperto), impegniDi(giornoAperto)) : null)
   }
 
-  const tendinaGiorno = (g, cc) => el('div', { class: 'arrivo-tendina numeri-tendina' },
+  const tendinaGiorno = (g, cc, ii = []) => el('div', { class: 'arrivo-tendina numeri-tendina' },
     el('b', { testo: new Date(g + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) }),
+    ii.length ? el('ul', { class: 'numeri-impegni' }, ...ii.map(e => el('li', {}, ic('calendar-dots'), el('b', { testo: e.ora ?? 'tutto il giorno' }), ' ' + e.titolo + ' ', el('small', { class: 'sopra', testo: e.fonte }), e.link ? el('a', { class: 'quieto', href: e.link, target: '_blank', rel: 'noopener', title: 'Apri in ' + e.fonte }, ic('arrow-square-out')) : null))) : null,
     cc.length ? el('ul', { class: 'numeri-post' }, ...cc.map(c => el('li', { class: c.fatto ? 'fatto' : '' },
       el('span', { class: 'numeri-post-cima' }, el('b', { testo: `${c.ora} · ${c.dove}` }), c.fatto ? el('small', { testo: ' pubblicato' }) : null),
       el('p', { class: 'arrivo-intero', testo: c.testo }),
