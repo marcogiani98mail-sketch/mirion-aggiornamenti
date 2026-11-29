@@ -30,7 +30,12 @@ export function pulsanteAggiornami ({ cima = false } = {}) {
         const trovate = conNascoste ? await import('./nascoste.js').then(m => m.cerca({ silenziosa: true })).catch(() => 0) : 0
         // e le cose da fare che il diario dice già fatte (fatte-diario.js): se ce ne sono, la finestra per confermarle
         const fatte = await import('./fatte-diario.js').then(m => m.controlla()).catch(() => 0)
-        notifica(`Aggiornato: Mirion è in pari con Obsidian${altri}.${!conNascoste ? '' : trovate ? ` Ho trovato ${trovate} cose da fare nascoste.` : ' Nessuna cosa da fare nascosta.'}${fatte ? ` Dal diario sembrano fatte ${fatte} cose: confermale.` : ''}`)
+        // e le pagine nuove di Mirion dal web, subito (Marco, 29-11: «deve essere immediato l'aggiornamento… dammi un tastino»):
+        // se ci sono si scaricano e Mirion si ricarica da sola; se no, il tasto dice perché
+        const p = await fetch('/api/interfaccia/controlla', { method: 'POST' }).then(r => r.json()).catch(e => ({ errore: e.message }))
+        if (p?.nuove) { notifica('Pagine nuove di Mirion arrivate: ricarico.', { tipo: 'sempre', durata: 3000 }); setTimeout(() => location.reload(), 800); return }
+        const pagine = p?.attivo === false ? '' : p?.errore ? ` Pagine dal web: ${p.errore}.` : p?.perché ? ` Pagine: ${p.perché}.` : ''
+        notifica(`Aggiornato: Mirion è in pari con Obsidian${altri}.${pagine}${!conNascoste ? '' : trovate ? ` Ho trovato ${trovate} cose da fare nascoste.` : ' Nessuna cosa da fare nascosta.'}${fatte ? ` Dal diario sembrano fatte ${fatte} cose: confermale.` : ''}`)
       } catch (e) { notifica(e.message, { tipo: 'sempre' }) } finally { b.disabled = false; b.classList.remove('gira') }
     } }, ic('arrows-clockwise'), el('span', { testo: 'Aggiornami' }))
   if (cima) { b.classList.add('aggiornami-cima'); b.title = titolo(); return b }

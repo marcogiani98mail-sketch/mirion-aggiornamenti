@@ -10,6 +10,7 @@ import * as aree from './aree.js'
 import { pulsanteIndietro, ricorda } from './indietro.js'
 import { notificheSquadra } from './notifiche-squadra.js'
 import { pulsanteAggiornami } from './aggiornami.js'
+import { campanella } from './campanella.js'
 import './tendina-casella.js'
 
 const SOLO_TRAINER = ['clienti', 'impostazioni'] // le stanze della Mirion di un trainer
@@ -60,7 +61,8 @@ async function vai () {
 function orologio () {
   const t = $('[data-orologio]'), giro = () => { const d = new Date(); t.textContent = d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); t.dateTime = d.toISOString() }
   giro(); setInterval(giro, 15_000)
-  t.before(pulsanteAggiornami({ cima: true })) // «Aggiornami» in ogni pagina, accanto all'ora (Marco, 24-11)
+  const ag = pulsanteAggiornami({ cima: true }); t.before(ag) // «Aggiornami» in ogni pagina, accanto all'ora (Marco, 24-11)
+  // la campanella delle notifiche in alto è tolta (Marco, 29-11: «il pallino delle notifiche levalo»): le notifiche restano nella card «Adesso»
 }
 
 export async function bollino () {
@@ -167,11 +169,11 @@ function pagineArrivate (info) {
   pagineInArrivo = true
   if (document.hidden || !document.hasFocus()) return ricaricaSePuoi()
   notifica('Mirion ha pagine nuove' + (info.note ? ': ' + info.note : '') + '. Si caricano appena finisci, o adesso.', { tipo: 'sempre', durata: 20000, fonte: 'aggiornamenti', azione: { testo: 'Vedi adesso', fai: () => location.reload() } })
-  setTimeout(ricaricaSePuoi, 4000)
+  setTimeout(ricaricaSePuoi, 300)
 }
 function seguiPagine () {
   controllaPagine(true)
-  setInterval(() => { if (!document.hidden) controllaPagine() }, 2 * 60_000)
+  setInterval(() => { if (!document.hidden) controllaPagine() }, 2 * 60_000) // e subito con «Aggiornami» (aggiornami.js, 29-11)
   addEventListener('focus', () => controllaPagine())
   addEventListener('blur', () => setTimeout(ricaricaSePuoi, 500))
   document.addEventListener('visibilitychange', () => { if (document.hidden) ricaricaSePuoi(); else controllaPagine() })

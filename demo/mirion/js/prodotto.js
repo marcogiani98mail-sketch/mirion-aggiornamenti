@@ -22,6 +22,9 @@ import { voceTrainer, CARTE_TRAINER, LARGHE_TRAINER, schedeFitTrainer } from './
 import { cerchioSvg, cartaTrainerPerScrivania } from './clienti.js'
 import * as G from './fit-guida.js'
 import { cartaBeta } from './alpha.js'
+import { cartaBank } from './bank.js'
+import { cartaEstensione } from './estensione.js'
+import { CATALOGO } from './catalogo-estensioni.js'
 
 export const CARTE = { oggi: 'Oggi', cibo: 'Cibo', colazione: 'Colazione', pranzo: 'Pranzo', cena: 'Cena', spuntini: 'Spuntini', pasti: 'I pasti', attivita: 'Attività', acqua: 'Acqua', sonno: 'Sonno', integratori: 'Integratori', peso: 'Peso', misure: 'Le misure', allenamento: 'Allenamento', scheda: 'La scheda del trainer', percorso: 'Il tuo percorso', libreria: 'La libreria', esercizi: 'Gli esercizi', prestazioni: 'Cerchio prestazioni', check: 'Il check della settimana', settimana: 'La settimana', programma: 'Il programma', task: 'Da fare', ia: 'Lavora con l’IA', notizie: 'Notizie', note: 'Le note' }
 const LARGHE = { oggi: 6, cibo: 6, colazione: 6, pranzo: 6, cena: 6, spuntini: 6, pasti: 6, attivita: 3, acqua: 3, sonno: 3, integratori: 3, peso: 3, misure: 3, allenamento: 6, scheda: 6, percorso: 6, libreria: 6, esercizi: 6, prestazioni: 3, check: 3, settimana: 6, programma: 12, task: 6, ia: 6, notizie: 6, note: 6 }
@@ -100,8 +103,7 @@ export async function vociProdotti () {
   if (vFit) { vFit.querySelector('span:last-child').textContent = 'Mirion Fit'; vFit.dataset.insieme = 'trainer'; vFit.title = 'Mirion Fit: la tua scrivania e il gruppo (Mirion Trainer: i clienti e la palestra)' }
   const box = el('div', { class: 'voci-prodotti', role: 'group', 'aria-label': 'Le estensioni' }, el('span', { class: 'voci-titolo', testo: 'Estensioni' }),
     vFit ?? trainer,
-    // Mirion Beta, la vostra (Marco, 28-11 sera: «mettilo sotto Mirion Fit», poi «la facciamo diventare beta»): a card, nella stanza Alpha (alpha.js)
-    el('a', { href: '#alpha?vista=noi', 'data-alpha-noi': '', title: 'Mirion Beta: la vostra Mirion a card, da usare davvero (Marco e Sava)' }, ic('squares-four'), el('span', { testo: 'Mirion Beta' })),
+    // Mirion Beta non sta più fra le estensioni: staccata da Mirion (Marco, 29-11: «staccalo»)
     ...lista.filter(p => p.id !== 'piatto').map(voce))
   $('.in-fondo', nav)?.before(box)
   const [nome, resto] = location.hash.slice(1).split('?') // aperta direttamente su un software: la sua voce si accende subito
@@ -123,7 +125,7 @@ export function paginaDi (pid, carta) {
 }
 // la card di un software sulla scrivania principale (id «p.<software>.<card>»): la sua pagina, o la scrivania del software
 // la card principale (Mirion Fit «Oggi», Mirion Trainer «I numeri») si ingrandisce lì, a schermo intero, con le altre card dentro
-export const paginaCompleta = id => { const [, pid, carta] = id.split('.'); if (pid === 'beta') return '#alpha?vista=noi'; if (DENTRO[pid] === carta) return null; return pid === 'trainer' ? '#clienti' : paginaDi(pid, carta) ?? '#prodotto?id=' + encodeURIComponent(pid) }
+export const paginaCompleta = id => { const [, pid, carta] = id.split('.'); if (pid === 'beta') return '#alpha?vista=noi'; if (pid === 'bank') return '#conti'; if (CATALOGO[pid]) return null; if (DENTRO[pid] === carta) return null; return pid === 'trainer' ? '#clienti' : paginaDi(pid, carta) ?? '#prodotto?id=' + encodeURIComponent(pid) }
 const DENTRO = { piatto: 'oggi', trainer: 'cifre' }
 function datiDi (p) {
   const c = {}
@@ -318,6 +320,8 @@ export function cartaPerScrivania (id, rifai) {
   const [, pid, quale] = id.split('.')
   if (pid === 'trainer') return cartaTrainerPerScrivania(quale, rifai)
   if (pid === 'beta') return cartaBeta(quale) // Mirion Beta, una sezione per card (alpha.js)
+  if (pid === 'bank') return cartaBank(quale) // Mirion Bank, la prima estensione (bank.js)
+  if (CATALOGO[pid]) return cartaEstensione(pid, quale) // le altre estensioni (catalogo-estensioni.js)
   const box = el('div', { class: 'carta-attesa' }, el('p', { class: 'vuoto', testo: 'Leggo…' }))
   prodotti().then(lista => {
     registraTitoli(lista)

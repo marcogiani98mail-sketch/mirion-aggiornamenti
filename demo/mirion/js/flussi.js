@@ -5,6 +5,8 @@
 import { el, api } from './base.js'
 import { disegnaMappa, sezione } from './flussi-mappa.js'
 import { ic } from './icone.js'
+import { programmi } from './caselle-nuove.js'
+import { casellaEdizioni } from './edizioni.js'
 
 const NOMI = { 'da fare': 'da fare', 'in corso': 'in corso', fatto: 'fatto', fermo: 'fermo' }
 const SEGNO = { 'da fare': '○', 'in corso': '▶', fatto: '✓', fermo: '■' }
@@ -61,7 +63,16 @@ function disegna (stanza, flussi, mappa) {
     el('p', { class: 'sopra', testo: 'La mappa di dove gira tutto e i piani a passi di Claude Code: si aggiornano da soli' }),
     el('h1', { testo: 'Flussi' })),
     el('div', { class: 'per-persona', role: 'group', 'aria-label': 'Cosa guardare' },
-      ...[['mappa', 'La mappa'], ['piani', 'I piani']].map(([id, nome]) => el('button', { type: 'button', 'aria-pressed': String(vista === id), onclick: () => { vista = id; rifai() } }, nome))))
+      ...[['mappa', 'La mappa'], ['piani', 'I piani'], ['programmi', 'I programmi'], ['edizioni', 'Le edizioni'], ['api', 'Le API'], ['accessi', 'Gli accessi']].map(([id, nome]) => el('button', { type: 'button', 'aria-pressed': String(vista === id), onclick: () => { vista = id; rifai() } }, nome))))
+  // i programmi (Marco, 29-11: «i programmi li sposti qui»): la card di sempre (caselle-nuove.js), tutta, dentro Flussi
+  if (vista === 'programmi') return stanza.replaceChildren(testata, el('div', { class: 'flussi-programmi' }, programmi(true)))
+  // le edizioni (Marco, 29-11: «questa la sposti qui»): la card di sempre (edizioni.js), dentro Flussi
+  // il centro di controllo delle API (Marco, 29-11: «metti tutto anche in Flussi»): tutte le chiavi delle estensioni (centro-api.js)
+  if (vista === 'api') return import('./centro-api.js').then(m => stanza.replaceChildren(testata, el('div', { class: 'flussi-programmi' }, m.centroControllo())))
+  // gli accessi ai servizi (Marco, 29-11: «dammi una dashboard… il compito è di rendere disponibile subito qualsiasi cosa»):
+  // chi ha accesso a cosa, il link per invitare e il ruolo da dare, senza mai una chiave (accessi-servizi.js)
+  if (vista === 'accessi') return import('./accessi-servizi.js').then(m => stanza.replaceChildren(testata, el('div', { class: 'flussi-programmi' }, m.dashboardAccessi())))
+  if (vista === 'edizioni') return stanza.replaceChildren(testata, el('div', { class: 'flussi-programmi' }, casellaEdizioni()))
   if (vista === 'mappa') {
     const box = el('div', { class: 'mappa' })
     stanza.replaceChildren(testata, box)

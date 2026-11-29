@@ -94,3 +94,56 @@
   .flusso-passi { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .mappa-scheda.scende, .mappa-resto { animation: none; } .mappa-nodo, .mappa-fili path { transition: none; } .mappa-nodo:hover { transform: none; } }
+
+/* Gli accessi ai servizi (accessi-servizi.js, 29-11): la regola in cima, le persone, una carta per servizio */
+.accessi-servizi { display: grid; gap: 1rem; margin-top: 1rem; }
+.accessi-regola { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1.2rem; align-items: center; }
+.accessi-regola h2 { font-size: clamp(1.1rem, 2.4vw, 1.45rem); margin: .2rem 0 .4rem; }
+.accessi-regola p { margin: 0; color: var(--testo-2); font-size: .9rem; line-height: 1.5; }
+.accessi-numeri { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: .5rem; }
+.accessi-numero { display: grid; gap: .1rem; padding: .6rem .7rem; border-radius: 12px; background: color-mix(in srgb, var(--testo) 5%, transparent); }
+.accessi-numero b { font-family: var(--titoli); font-size: 1.35rem; line-height: 1; }
+.accessi-numero span { font-size: .74rem; color: var(--tenue); }
+.accessi-numero.attento b { color: var(--presto); }
+.accessi-cima { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem 1rem; flex-wrap: wrap; }
+.accessi-cima h3 { margin: 0; font-size: 1rem; }
+.accessi-titolo { margin-top: .4rem; padding: 0 .2rem; }
+.accessi-persone { display: grid; gap: .8rem; }
+.accessi-chips { display: flex; flex-wrap: wrap; gap: .45rem; }
+.accessi-chip { display: inline-flex; align-items: center; gap: .45rem; padding: .4rem .8rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--testo) 14%, transparent); background: transparent; color: var(--testo); cursor: pointer; font: inherit; transition: background .2s, border-color .2s; }
+.accessi-chip[aria-pressed="true"] { background: color-mix(in srgb, var(--viola) 22%, transparent); border-color: color-mix(in srgb, var(--viola) 60%, transparent); }
+.accessi-chip .piccolo { color: var(--tenue); }
+.accessi-tag { font-size: .68rem; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--presto) 18%, transparent); color: var(--presto); }
+.accessi-aggiungi { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.accessi-aggiungi input:not([type="checkbox"]) { flex: 1 1 180px; min-width: 0; }
+.accessi-spunta { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; color: var(--testo-2); white-space: nowrap; }
+.accessi-scheda { display: grid; gap: .6rem; padding-top: .8rem; border-top: 1px solid color-mix(in srgb, var(--testo) 8%, transparent); }
+.accessi-scheda p { margin: 0; }
+.accessi-testo summary { cursor: pointer; font-size: .85rem; color: var(--testo-2); }
+.accessi-testo pre { white-space: pre-wrap; font: inherit; font-size: .85rem; color: var(--testo-2); margin: .5rem 0 0; padding: .7rem .8rem; border-radius: 10px; background: color-mix(in srgb, var(--testo) 5%, transparent); }
+.accessi-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .9rem; }
+.accessi-carta { display: flex; flex-direction: column; gap: .6rem; margin: 0; }
+.accessi-carta.suo { opacity: .92; }
+.accessi-carta-cima { display: flex; align-items: center; gap: .6rem; }
+.accessi-carta-cima h3 { flex: 1; margin: 0; font-size: 1rem; line-height: 1.3; }
+.accessi-come { margin: 0; font-size: .86rem; color: var(--testo-2); line-height: 1.45; }
+.accessi-ruoli { display: grid; grid-template-columns: auto 1fr; gap: .2rem .7rem; margin: 0; font-size: .84rem; }
+.accessi-ruoli dt { color: var(--tenue); } .accessi-ruoli dd { margin: 0; font-weight: 600; }
+.accessi-dati { display: flex; gap: .4rem; margin: 0; font-size: .78rem; color: var(--presto); line-height: 1.4; }
+.accessi-dati svg.ic { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+.accessi-bottoni { flex-wrap: wrap; }
+.accessi-link { display: inline-flex; align-items: center; gap: .35rem; text-decoration: none; }
+.accessi-link svg.ic { width: 13px; height: 13px; }
+.accessi-chi { list-style: none; margin: auto 0 0; padding: .6rem 0 0; display: grid; gap: .4rem; border-top: 1px solid color-mix(in srgb, var(--testo) 8%, transparent); }
+.accessi-riga { display: flex; align-items: center; gap: .6rem; }
+.accessi-azioni { display: flex; gap: .3rem; flex: none; }
+.accessi-nome { flex: 1 1 auto; display: grid; min-width: 0; }
+.accessi-nome .piccolo { color: var(--tenue); font-size: .75rem; }
+.accessi-riga.dentro .accessi-nome b::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--bene); margin-right: .4rem; vertical-align: middle; }
+.accessi-riga.invitato .accessi-nome b::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; border: 1.5px dashed var(--presto); margin-right: .4rem; vertical-align: middle; }
+.accessi-via { align-self: flex-start; }
+.accessi-nuovo summary { cursor: pointer; display: flex; align-items: center; gap: .4rem; font-weight: 600; }
+.accessi-nuovo summary svg.ic { width: 15px; height: 15px; }
+.accessi-nuovo form { margin-top: .8rem; }
+@media (max-width: 720px) { .accessi-regola { grid-template-columns: 1fr; } .accessi-griglia { grid-template-columns: 1fr; } }
+.accessi-riga button, .accessi-via { padding: .35rem .75rem; font-size: .8rem; }

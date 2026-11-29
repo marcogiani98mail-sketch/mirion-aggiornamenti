@@ -14,7 +14,7 @@ const cifra = (titolo, valore, sotto, classe = '') => el('div', { class: 'conti-
 const vuoto = t => el('p', { class: 'vuoto', testo: t })
 
 // i numeri in cima, uguali nella stanza e nella card
-function cifre (d) {
+export function cifre (d) {
   const s = d.soglia, f = d.fiscale
   return el('div', { class: 'conti-cifre' },
     cifra('Incassato questo mese', euro(d.mese.incassato)),
@@ -25,7 +25,7 @@ function cifre (d) {
 }
 
 // la stima del fisco, o come impostarla (Mirion non inventa i numeri: regola 2 del cervello)
-function fisco (d, dopo) {
+export function fisco (d, dopo) {
   const f = d.fiscale
   if (f.pronta) return el('p', { class: 'sopra conti-fisco' }, `Stima ${f.regime || 'forfettario'} sull'incassato dell'anno: reddito ${euro(f.reddito)}, contributi ${euro(f.contributi)}, imposta ${euro(f.imposta)}. È una stima per mettere da parte, non la dichiarazione. `, obsidian(f.nota, 'Cambia i numeri'))
   return el('div', { class: 'conti-fisco' },
@@ -38,7 +38,7 @@ const riga = (...figli) => el('li', { class: 'conti-riga' }, ...figli)
 const tanti = (n, uno, piu) => `${n} ${n === 1 ? uno : piu}`
 const testo = (titolo, sotto) => el('div', {}, el('b', { testo: titolo }), sotto ? el('small', { class: 'sopra', testo: sotto }) : null)
 
-function listaIncassare (d, dopo, quante = 50) {
+export function listaIncassare (d, dopo, quante = 50) {
   const v = d.daIncassare.voci
   if (!v.length) return vuoto('Nessuna fattura da incassare.')
   return el('ul', { class: 'conti-lista' }, ...v.slice(0, quante).map(f => riga(
@@ -47,14 +47,14 @@ function listaIncassare (d, dopo, quante = 50) {
     el('button', { type: 'button', class: 'secondario piccolo', title: 'Segna pagata oggi: la riga va negli incassi del mese', onclick: async () => { try { await api('/api/nucleo/pagata', { nota: f.nota, data: oggiISO() }); notifica(`Fattura ${f.numero} pagata: è negli incassi.`); dopo() } catch (e) { notifica(e.message, { tipo: 'sempre' }) } } }, ic('check'), 'Pagata'),
     obsidian(f.nota, ''))))
 }
-function listaRinnovi (d, quante = 50) {
+export function listaRinnovi (d, quante = 50) {
   const v = d.rinnovi.voci
   if (!v.length) return vuoto(`Nessun rinnovo nei prossimi ${d.rinnovi.giorni} giorni.`)
   return el('ul', { class: 'conti-lista' }, ...v.slice(0, quante).map(s => riga(
     testo(`${s.servizio} · ${s.cliente || 'senza cliente'}`, `${s.passato ? 'scaduto' : 'si rinnova'} ${quando(s.rinnovo)} · ogni ${s.periodo}`),
     el('b', { class: s.passato ? 'conti-importo attenzione' : 'conti-importo', testo: euro(s.canone) }), obsidian(s.nota, ''))))
 }
-function listaPreventivi (d, quante = 50) {
+export function listaPreventivi (d, quante = 50) {
   const v = d.preventivi.voci
   if (!v.length) return vuoto('Nessun preventivo aperto.')
   return el('ul', { class: 'conti-lista' }, ...v.slice(0, quante).map(p => riga(
@@ -137,7 +137,7 @@ function moduloCliente (dopo) {
   return el('details', { class: 'conti-aggiungi' }, el('summary', { testo: 'Nuovo cliente' }), f)
 }
 
-function moduloIncasso (clienti, dopo) {
+export function moduloIncasso (clienti, dopo) {
   const f = el('form', { class: 'conti-modulo', onsubmit: async e => {
     e.preventDefault()
     try { const r = await api('/api/nucleo/incasso', { ...valori(f), fonte: 'a mano' }); notifica(`Incasso di ${euro(r.importo)} registrato in ${r.nota}.`); dopo() } catch (err) { notifica(err.message, { tipo: 'sempre' }) }
@@ -163,4 +163,17 @@ function moduloPreventivo (clienti, dopo) {
   campo('Valido per (giorni)', Object.assign(input('validita', '30', 'number'), { value: 30 })),
   el('button', { class: 'primario', type: 'submit' }, ic('pencil-simple'), 'Crea la bozza'))
   return f
+}
+
+// per le card singole di Mirion Bank (bank.js): gli ultimi incassi e l'elenco dei clienti, corti; il clic apre la stanza
+export function ultimiIncassi (d, quante = 8) {
+  const v = d.ultimiIncassi ?? []
+  if (!v.length) return vuoto('Nessun incasso registrato.')
+  return el('ul', { class: 'conti-lista' }, ...v.slice(0, quante).map(i => riga(testo(`${i.cliente || '—'} · ${i.descrizione || i.fonte}`, `${quando(i.data)} · ${i.fonte}`), el('b', { class: 'conti-importo', testo: euro(i.importo) }), obsidian(i.nota, ''))))
+}
+export function elencoClienti (clienti, quante = 10) {
+  if (!clienti.length) return vuoto('Ancora nessun cliente: aggiungilo da «Clienti e conti».')
+  return el('ul', { class: 'conti-lista conti-clienti' }, ...clienti.slice(0, quante).map(c => riga(
+    el('a', { class: 'quieto conti-nome', href: '#conti?n=' + encodeURIComponent(c.nota) }, testo(c.nome, [c.stato, c.settore].filter(Boolean).join(' · '))),
+    el('small', { class: c.scadute ? 'sopra attenzione' : 'sopra', testo: [c.daIncassare && `${euro(c.daIncassare)} da incassare`, c.preventiviAperti && tanti(c.preventiviAperti, 'preventivo aperto', 'preventivi aperti')].filter(Boolean).join(' · ') }))))
 }

@@ -41,6 +41,9 @@ export function notifica (testo, { tipo = '', azione, durata = 4200, fonte = nul
   fetch('/api/notifiche', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ testo: String(testo), tipo, fonte: fonte ?? 'mirion', dove: dove ?? null }) }).catch(() => {})
   const n = el('div', { class: 'notifica ' + tipo }, el('span', { testo }), azione && el('button', { type: 'button', class: 'quieto', testo: azione.testo, onclick: () => { azione.fai(); via() } }))
   const via = () => { n.classList.add('via'); setTimeout(() => n.remove(), 400) }
+  // una uguale ancora a schermo (stessa prima frase) lascia il posto alla nuova, con il conto: niente pila di «Annullato.»
+  const fam = String(testo).split(/[.:!?]/)[0].trim().toLowerCase(), uguale = [...$('[data-notifiche]').children].find(x => x.dataset.famiglia === fam && !x.classList.contains('via'))
+  n.dataset.famiglia = fam; if (uguale) { const volte = (Number(uguale.dataset.volte) || 1) + 1; n.dataset.volte = volte; n.firstChild.textContent = `${testo} (×${volte})`; uguale.remove() }
   $('[data-notifiche]').append(n); setTimeout(via, durata)
 }
 

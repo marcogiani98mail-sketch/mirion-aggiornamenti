@@ -8,7 +8,8 @@
 // Il Cervello, i dati di Marco e di Sava qui non ci sono e non ci arrivano.
 // La chiave di Anthropic sta solo qui (variabile della funzione): il browser del cliente manda il nome di una card IA e i suoi dati,
 // mai il prompt, che è fisso in ia.mjs; così la chiave non diventa un Claude gratis per chiunque.
-import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx0wx9lz'
+import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx29eoqk'
+import { PASS, ITERAZIONI, NUMERI_INVITO, PASS_PROVA, leggiPass } from './pass.mjs?v=mx29eoqk'
 
 const GIORNO = 86400_000
 const SESSIONE = 60 * GIORNO // il cliente resta dentro 60 giorni, poi rimette mail e codice
@@ -25,9 +26,9 @@ const enc = new TextEncoder()
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const casuale = (n = 32) => b64u(crypto.getRandomValues(new Uint8Array(n)))
 const impronta = async t => b64u(await crypto.subtle.digest('SHA-256', enc.encode(t)))
-async function pbkdf2 (parola, sale) {
+async function pbkdf2 (parola, sale, iterations = 210_000) {
   const k = await crypto.subtle.importKey('raw', enc.encode(parola), 'PBKDF2', false, ['deriveBits'])
-  return b64u(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(sale), iterations: 210_000 }, k, 256))
+  return b64u(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(sale), iterations }, k, 256))
 }
 const uguali = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0 }
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // niente 0/O e 1/I: si detta al telefono
@@ -107,7 +108,7 @@ export function fondi (attuale, inviati, ruolo, mid) {
   return { ...a, task: [...(a.task ?? []).filter(t => t.chi !== mid), ...mie(inviati.task)], eventi: [...(a.eventi ?? []).filter(e => e.chi !== mid), ...mie(inviati.eventi)], note: fondiNote(a, inviati, ruolo, mid) }
 }
 
-export function creaAlpha ({ kv, file, ia, ora = () => new Date() }) {
+export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI = PASS, numeri: NUMERI = NUMERI_INVITO }) {
   const adesso = () => ora().getTime()
 
   // ── i clienti ────────────────────────────────────────────────────────────────
@@ -145,6 +146,22 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date() }) {
     await salvaCliente(c)
   }
   const uso = async (id, m = mese(ora())) => (await kv.leggi(`uso:${id}:${m}`)) ?? { richieste: 0, input: 0, output: 0, cacheLetti: 0, cacheScritti: 0, costo: 0, carte: {}, giorni: {} }
+
+  // ── i pass del volantino: al massimo 30 tentativi al minuto per tutti, e una pausa a ogni codice sbagliato ──────────
+  async function passBuono (testo) {
+    const k = 'pass-prove:' + ora().toISOString().slice(0, 16)
+    const prove = ((await kv.leggi(k))?.n ?? 0) + 1
+    await kv.scrivi(k, { n: prove })
+    if (prove > 30) no(429, 'Troppi tentativi in questo minuto: riprova fra poco.')
+    const pass = leggiPass(testo)
+    if (pass?.numero != null && (NUMERI ?? NUMERI_INVITO).includes(pass.numero)) return pass // il numero scritto a mano sulla brochure
+    const voce = pass?.n != null && (PASSI ?? PASS).find(x => x[0] === pass.n)
+    if (!voce || !uguali(await pbkdf2(pass.piatto, voce[1], ITERAZIONI), voce[2])) {
+      await new Promise(r => setTimeout(r, 400))
+      no(404, 'Questo codice non torna. Controlla il codice stampato sul tuo volantino.')
+    }
+    return pass
+  }
 
   // ── l'amministratore (la casella «Alpha» nel Mirion di Marco) ─────────────────
   // La prima volta Marco sceglie la sua parola d'accesso («reclama»): dopo, nessun altro può farlo. Si tiene solo l'impronta.
@@ -212,7 +229,7 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date() }) {
     // il cliente entra con mail e codice d'invito; resta «attesa» finché Marco non approva
     if (m === 'POST' && p === '/entra') {
       const mail = pulito(corpo.mail, 200).toLowerCase(); const codice = pulito(corpo.codice, 20).toUpperCase().replace(/\s/g, '')
-      if (!mailBuona(mail) || !/^(ALFA|SQ)-[A-Z0-9]{6}$/.test(codice)) no(400, 'Scrivi la tua mail e il codice d\'invito (ALFA-… o SQ-…).')
+      if (!mailBuona(mail) || !(/^(ALFA|SQ)-[A-Z0-9]{6}$/.test(codice) || leggiPass(codice))) no(400, 'Scrivi la tua mail e il codice d\'invito (ALFA-…, SQ-… o il pass del volantino).')
       if (codice.startsWith('SQ-')) { // una persona della squadra, invitata dal titolare
         const c = (await clienti()).find(x => x.stato !== 'rimosso' && (x.squadra ?? []).some(m => m.codice === codice && m.mail === mail))
         if (!c) { await new Promise(r => setTimeout(r, 400)); no(403, 'Mail o codice non tornano. Controlla il codice che ti ha dato il titolare.') }
@@ -223,13 +240,40 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date() }) {
         await kv.scrivi('sess:' + await impronta(token), { id: c.id, membro: m.id, scade: adesso() + SESSIONE })
         return { token, stato: c.stato }
       }
-      const c = (await clienti()).find(x => x.codice === codice && x.mail === mail && x.stato !== 'rimosso')
+      const cod = leggiPass(codice)?.codice ?? codice // il pass del volantino si può scrivere con o senza trattino e spazi
+      const c = (await clienti()).find(x => x.codice === cod && x.mail === mail && x.stato !== 'rimosso')
       if (!c) { await new Promise(r => setTimeout(r, 400)); no(403, 'Mail o codice non tornano. Controlla il codice che ti ha dato Marco.') }
       if (c.stato === 'invitato') { c.stato = 'attesa'; c.chiesto = ora().toISOString() }
       await segnaAccesso(c)
       const token = casuale()
       await kv.scrivi('sess:' + await impronta(token), { id: c.id, scade: adesso() + SESSIONE })
       return { token, stato: c.stato }
+    }
+
+    // ── il pass del volantino (sito mirionsoftware.com/alpha): si controlla il codice, poi «Attiva il mio pass» ──────────
+    // Il pass attivato diventa la richiesta d'accesso: compare nella casella Alpha di Marco fra «Chiede di entrare», con il
+    // numero del volantino. Il cliente poi entra nella web app con la sua mail e lo stesso codice, quando Marco lo approva.
+    if (m === 'POST' && (p === '/pass/controlla' || p === '/pass/attiva')) {
+      const pass = await passBuono(corpo.codice)
+      const prova = pass.n != null && PASS_PROVA.includes(pass.n) // il pass di prova non si consuma mai
+      const gia = prova ? null : await kv.leggi('pass:' + pass.chiave)
+      const numero = pass.numero ?? pass.n
+      if (p === '/pass/controlla') return { valido: true, numero, attivo: !!gia }
+      if (gia) no(409, 'Questo pass è già attivo. Entra in Mirion Alpha con la mail che hai scritto e questo codice.')
+      const mail = pulito(corpo.mail, 200).toLowerCase(), nome = pulito(corpo.nome, 80)
+      if (!nome) no(400, 'Scrivi il tuo nome.')
+      if (!mailBuona(mail)) no(400, 'Scrivi una mail valida.')
+      if (corpo.consenso !== true) no(400, 'Serve il consenso per ricontattarti.')
+      if ((await clienti()).some(c => c.mail === mail && c.stato !== 'rimosso')) no(409, 'Questa mail ha già un accesso a Mirion Alpha.')
+      const quando = ora().toISOString()
+      const c = {
+        id: casuale(9), nome, azienda: pulito(corpo.azienda, 80), mail, telefono: pulito(corpo.telefono, 20), lavoro: pulito(corpo.lavoro, 200),
+        codice: pass.codice, stato: 'attesa', creato: quando, chiesto: quando, accessi: 0, limite: LIMITE,
+        da: prova ? 'prova' : pass.numero != null ? 'brochure' : 'biglietto', volantino: numero, consenso: quando
+      }
+      if (!prova) await kv.scrivi('pass:' + pass.chiave, { cliente: c.id, quando })
+      await salvaCliente(c)
+      return { ok: true, stato: 'attesa', numero }
     }
 
     if (p === '/io' && m === 'GET') {

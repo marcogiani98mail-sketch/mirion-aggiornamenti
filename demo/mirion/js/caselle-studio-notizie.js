@@ -61,6 +61,13 @@ export function casellaStudioPT (s, ricarica) {
 // la card «Notizie»: tutto sulla scrivania (Marco, 23-11: «non voglio che sia nella barra di sinistra, la voglio nella scrivania»):
 // le ultime notizie, «Cerca adesso», quando arrivano da sole, il campo per un link e le parole chiave a tag. I pezzi sono quelli
 // della stanza Notizie (notizie.js), che resta per vederle tutte: si apre con il doppio clic sulla card o con «Tutte».
+// quante se ne vedono (Marco, 29-11: «diamogli dei parametri, molto di meno e più compatte»): 3, 5 o 10, su questo computer; le
+// impostazioni (quando arrivano, il link, le parole chiave) stanno chiuse sotto «Impostazioni»
+const QUANTE_NOTIZIE = [3, 5, 10]
+const quanteNotizie = () => { try { const n = +localStorage.getItem('mirion:notizie-quante'); return QUANTE_NOTIZIE.includes(n) ? n : 3 } catch { return 3 } }
+const rigaCompatta = n => el('li', { class: 'notizia-breve compatta', title: [n.titolo, n.fonte, n.aggiunta ? quando(n.aggiunta) : null].filter(Boolean).join(' · ') },
+  el('a', { href: leggi(n.rel), testo: n.titolo }),
+  n.link ? el('button', { type: 'button', class: 'quieto piccolo', title: 'Apri la pagina', 'aria-label': `Apri la pagina di «${n.titolo}»`, onclick: () => window.open(n.link, '_blank', 'noopener') }, ic('arrow-square-out')) : null)
 export function casellaNotizie () {
   const corpo = el('div', { class: 'notizie-card' }, el('p', { class: 'vuoto', testo: 'Leggo le notizie…' }))
   const tasti = el('span', { class: 'bottoni' })
@@ -68,13 +75,16 @@ export function casellaNotizie () {
     try {
       const [d, m] = await Promise.all([api('/api/notizie'), import('./notizie.js')])
       notizie = Promise.resolve(d.notizie ?? []) // le altre card (Studio PT, Notifiche) vedono le stesse
-      tasti.replaceChildren(m.cercaAdesso(disegna), el('a', { class: 'quieto piccolo', href: '#notizie', title: 'Tutte le notizie, per progetto' }, 'Tutte'))
+      const q = quanteNotizie()
+      tasti.replaceChildren(el('span', { class: 'notizie-quante', role: 'group', 'aria-label': 'Quante notizie vedere' }, ...QUANTE_NOTIZIE.map(n => el('button', { type: 'button', class: 'quieto piccolo', 'aria-pressed': String(n === q), title: `Mostra ${n} notizie`, onclick: () => { try { localStorage.setItem('mirion:notizie-quante', String(n)) } catch { } disegna() } }, String(n)))),
+        m.cercaAdesso(disegna), el('a', { class: 'quieto piccolo', href: '#notizie', title: 'Tutte le notizie, per progetto' }, 'Tutte'))
       corpo.replaceChildren(
-        m.rigaAuto(d, disegna),
-        d.notizie.length ? el('ul', { class: 'notizie-brevi' }, ...d.notizie.slice(0, 5).map(rigaNotizia)) : el('p', { class: 'vuoto', testo: 'Ancora nessuna notizia: premi «Cerca adesso», o aspetta la prossima ricerca.' }),
-        m.campoLink(d, disegna),
-        el('details', { class: 'notizie-dettagli' }, el('summary', { testo: `Parole chiave (${d.parole.length})` }), m.tagParole(d)),
-        el('details', { class: 'notizie-dettagli' }, el('summary', { testo: `Personalizza: da dove, quanto vecchie, quanto severo${d.automatiche?.fonti?.length ? ` · ${d.automatiche.fonti.length} fonti tue` : ''}` }), m.personalizza(d, disegna)))
+        d.notizie.length ? el('ul', { class: 'notizie-brevi compatte' }, ...d.notizie.slice(0, q).map(rigaCompatta)) : el('p', { class: 'vuoto', testo: 'Ancora nessuna notizia: premi «Cerca adesso», o aspetta la prossima ricerca.' }),
+        el('details', { class: 'notizie-dettagli' }, el('summary', { testo: 'Impostazioni: quando arrivano, un link, le parole chiave' }),
+          m.rigaAuto(d, disegna),
+          m.campoLink(d, disegna),
+          el('details', { class: 'notizie-dettagli' }, el('summary', { testo: `Parole chiave (${d.parole.length})` }), m.tagParole(d)),
+          el('details', { class: 'notizie-dettagli' }, el('summary', { testo: `Personalizza: da dove, quanto vecchie, quanto severo${d.automatiche?.fonti?.length ? ` · ${d.automatiche.fonti.length} fonti tue` : ''}` }), m.personalizza(d, disegna))))
     } catch (e) { corpo.replaceChildren(el('p', { class: 'vuoto', testo: 'Le notizie non si leggono adesso: ' + e.message })) }
   }
   disegna()
@@ -84,6 +94,19 @@ export function casellaNotizie () {
 // il centro notifiche (Marco, 23-11-2026: «metti anche un centro notifiche… così se c'è una versione nuova la facciamo»):
 // in un posto solo quello che aspetta una mano. In cima la versione nuova di Mirion con «Aggiorna», poi le novità della squadra,
 // le task scadute, le notizie di oggi, le cose di Studio PT in scadenza; in fondo gli ultimi avvisi di questa apertura di Mirion.
+// le notifiche uguali una dopo l'altra diventano una sola con «×N» (Marco, 29-11: le «Annullato…» si accumulavano): conta la
+// prima frase, così «Annullato. Puoi tornare indietro ancora 3 volte» e «…2 volte» sono la stessa
+export const famiglia = t => String(t ?? '').split(/[.:!?]/)[0].trim().toLowerCase()
+function raggruppa (voci) {
+  const fuori = []
+  for (const n of voci ?? []) {
+    const prima = fuori[fuori.length - 1]
+    if (prima && famiglia(prima.testo) === famiglia(n.testo)) { prima.volte = (prima.volte || 1) + (n.volte || 1); if (!n.letta) prima.letta = false }
+    else fuori.push({ ...n })
+  }
+  return fuori
+}
+
 export function casellaNotifiche (s, { tutte: subito = false } = {}) { // subito: tutte, nella sua pagina completa
   const lista = el('ul', { class: 'centro-notifiche' }, el('li', { class: 'vuoto', testo: 'Guardo cosa c’è…' }))
   const voce = (icona, testo, dove, tasto) => el('li', { class: 'notifica-voce' }, el('span', { class: 'notifica-icona', 'aria-hidden': 'true' }, ic(icona)),
@@ -112,6 +135,7 @@ export function casellaNotifiche (s, { tutte: subito = false } = {}) { // subito
   const quandoBreve = ms => { const d = new Date(ms), oggi = new Date().toDateString() === d.toDateString(); return oggi ? d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) }
   const disegnaArchivio = async () => {
     let r; try { r = await api('/api/notifiche?quante=' + (tutte ? 400 : 12)) } catch { return archivio.replaceChildren() }
+    r.voci = raggruppa(r.voci)
     archivio.replaceChildren(
       el('div', { class: 'archivio-testa' }, el('b', { class: 'sopra piccolo', testo: `Tutte le notifiche${r.nonLette ? ` · ${r.nonLette} da leggere` : ''}` }),
         r.nonLette ? el('button', { type: 'button', class: 'quieto piccolo', onclick: async () => { await api('/api/notifiche/lette', {}).catch(() => {}); disegnaArchivio() } }, 'Segna tutte lette') : null),

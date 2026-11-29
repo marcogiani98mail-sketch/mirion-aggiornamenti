@@ -54,7 +54,9 @@ kbd { font: 600 .7rem var(--corpo); color: var(--tenue); border: 1px solid var(-
 .bollino { position: absolute; top: .3rem; right: .6rem; min-width: 1.15rem; height: 1.15rem; padding: 0 .3rem; border-radius: 999px; background: var(--scaduto); color: #fff; font: 700 .64rem/1.15rem var(--corpo); text-align: center; }
 
 /* il palco dove stanno le stanze */
-main { position: fixed; top: var(--cima); left: var(--binario); right: 0; bottom: 0; overflow: auto; padding: 1.6rem clamp(1rem, 3vw, 2.6rem) calc(var(--dock) + 2rem); }
+/* lo spazio della barra di scorrimento resta sempre (Marco, 29-11: «trema… solo a una determinata grandezza di finestra»): prima la barra
+   compariva, le card si stringevano e diventavano più basse, la barra spariva e le card tornavano larghe, all'infinito */
+main { position: fixed; top: var(--cima); left: var(--binario); right: 0; bottom: 0; overflow: auto; scrollbar-gutter: stable; padding: 1.6rem clamp(1rem, 3vw, 2.6rem) calc(var(--dock) + 2rem); }
 .stanza { max-width: 1320px; margin: 0 auto; }
 .stanza.piena { max-width: none; margin: -1.6rem calc(-1 * clamp(1rem, 3vw, 2.6rem)) 0; height: calc(100vh - var(--cima) - var(--dock)); }
 .testata { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: flex-end; justify-content: space-between; margin-bottom: 1.4rem; }

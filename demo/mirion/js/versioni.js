@@ -4,7 +4,36 @@
 // dopo un aggiornamento (server/rotte-sistema.mjs) leggono da qui. Niente DOM: lo usa anche il server.
 // A ogni versione nuova: una voce in cima, con le novità dette come le direbbe chi usa Mirion.
 export const VERSIONI = [
-  { versione: '0.1.61', data: '2026-11-28', titolo: 'Le tendine, Flussi e l’accesso a Mirion Fit', novita: [
+  { versione: '0.1.64', data: '2026-11-29', titolo: 'Haiku lavora nella dashboard, e gli accessi in Flussi', novita: [
+    'Claude (Haiku) scrive davvero: prima a volte la risposta arrivava vuota e restava il testo fisso. Se non scrive, Mirion ti dice perché (chiave, credito, tetto di spesa).',
+    'In Adesso, «Cosa fare prima»: le 3 cose da fare per prime (scadute, poi oggi, poi per data). «Scegli con Haiku» le sceglie fra tutte e ti dice perché.',
+    'In Mirion Mail, «In breve»: chi ti ha scritto e cosa vuole, fra le mail da rispondere; Haiku lo riassume in poche righe, prima le urgenti.',
+    'In Numeri e contenuti: cosa dicono i tuoi numeri, e «Idee con Haiku» per i post dei giorni liberi; tocchi un’idea e va nel modulo.',
+    'In Flussi, Gli accessi: per ogni servizio chi ha accesso, il link per invitare e il ruolo da dare, senza mai mostrare una chiave.',
+    'I numeri delle task si toccano: «da fare», «scadute», «per oggi» aprono sotto la riga la lista di quelle task, con la spunta e Obsidian.',
+    'Fase 2 è solo la dashboard integrata «Adesso»: le card singole di Social sono tolte, e YouTube, TikTok e LinkedIn sono tendine dentro Social.',
+    'Tutto funziona anche senza IA: Haiku aiuta, non serve.',
+  ] },
+  { versione: '0.1.63', data: '2026-11-29', titolo: 'Numeri e contenuti in Adesso', novita: [
+    'In Adesso, sotto «Ti aspetta», i tuoi numeri in tessere: follower, post, interazioni, visualizzazioni, recensioni, incassi, abbonamenti, mail, messaggi e appuntamenti, con la freccia rispetto a prima.',
+    'Il grafico dei 30 giorni: tocchi una chip per vederne uno, più chip per vederli insieme.',
+    'Il calendario dei contenuti delle prossime due settimane, con gli appuntamenti accanto: «Programma» un post con giorno, ora e testo. L’ora te la propone Mirion da quando i tuoi post vanno meglio; Claude scrive il testo se vuoi.',
+    'Il giorno del post lo ritrovi in «Ti aspetta», con Copia e Pubblicato: Mirion non pubblica niente da sola.',
+  ] },
+  { versione: '0.1.62', data: '2026-11-29', titolo: 'Le API gratuite: Gmail, Calendar, Outlook, Telegram, Stripe, Cal.com e la P.IVA', novita: [
+    'Con un solo «Accedi con Google» nel centro di controllo Mirion legge anche Gmail e Google Calendar, oltre al Profilo dell’attività e a YouTube.',
+    'La posta di Gmail: leggi, archivi e rispondi nello stesso filo; Claude (Haiku) prepara la risposta, tu la leggi e la mandi.',
+    'Google Calendar: i prossimi appuntamenti e uno nuovo aggiunto da Mirion.',
+    'Mirion Imprese: scrivi una partita IVA e Mirion ti dice se è valida, con nome e indirizzo dal registro europeo (VIES), gratis.',
+    'Le altre API gratuite nel centro di controllo: Microsoft 365 (posta e calendario di Outlook), il bot Telegram (i messaggi dei clienti e le risposte), Stripe (saldo, incassi, abbonamenti) e Cal.com (le prenotazioni).',
+    'Mirion Social: il feed dei post è in ordine, dal più nuovo, diviso per giorno e con i filtri per piattaforma.',
+    'In Adesso, sotto la cosa da fare, «Ti aspetta»: mail, commenti, recensioni, messaggi, prenotazioni e incassi di tutte le API in una lista sola, dal più urgente; tocchi una voce e rispondi da lì.',
+  ] },
+  { versione: '0.1.61', data: '2026-11-29', titolo: 'Mirion Social con le API vere e il centro di controllo', novita: [
+    'Il centro di controllo delle API (in Flussi → Le API, e in Social → Collega le API): scrivi le chiavi di Meta, Google, TikTok, LinkedIn e Claude, restano cifrate sul computer; poi «Accedi» con la piattaforma.',
+    'Mirion Social in Adesso funziona davvero: le tendine Commenti, Post, Recensioni, Scrivi un post, WhatsApp, Numeri e Collegamenti, con i dati veri dei tuoi profili.',
+    'Una card per ogni API: Instagram, Pagina Facebook, WhatsApp, Recensioni Google, YouTube, TikTok, LinkedIn e Claude per Social.',
+    'Claude (Haiku) scrive le risposte ai commenti e alle recensioni e i post da un’idea in due parole: le leggi, le cambi se vuoi e le pubblichi tu.',
     'Quando apri una casella, la tendina scende da sotto la casella che hai toccato invece di entrare da destra.',
     'Flussi: toccando una card della mappa scende una tendina piccola, come se continuasse la card, con dove sta e in breve; «Apri tutto» mostra il resto. La mappa ha le corsie «Il lavoro» e «Le regole».',
     'Mirion Trainer: puoi mettere in pausa l’accesso a Mirion Fit di un cliente, o chiudere Mirion Fit a tutti per un po’, senza perdere i dati.',

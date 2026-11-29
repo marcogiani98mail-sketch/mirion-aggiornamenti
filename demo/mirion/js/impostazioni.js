@@ -4,6 +4,8 @@ import { el, api, notifica, STATO } from './base.js'
 import { guida } from './guida.js'
 import { mie, obsidian } from './ia.js'
 import { elencoWidget } from './widget.js'
+import { CATALOGO } from './catalogo-estensioni.js'
+import { collegamento } from './estensione.js'
 
 const AIUTO = {
   DELION_VAULT: 'La cartella del tuo vault di Obsidian, per esempio C:\\Users\\tu\\Documents\\Cervello.',
@@ -17,7 +19,7 @@ const AIUTO = {
 }
 
 export async function mostra (stanza) {
-  const campi = await api('/api/impostazioni')
+  const campi = (await api('/api/impostazioni')).filter(c => !c.interno) // i token scritti da Mirion dopo l'accesso non si mostrano
   stanza.replaceChildren(el('div', { class: 'fasce-scrivania' },
     el('section', { class: 'banner banner-basso' },
       el('div', { class: 'banner-saluto' }, el('h1', { testo: 'Impostazioni' }), el('p', { class: 'sopra', testo: `${STATO.note} note nel vault` })),
@@ -27,10 +29,21 @@ export async function mostra (stanza) {
     sulComputer(),
     iFile(),
     leIA(),
+    iCollegamenti(),
     aggiornamentiENotifiche(),
     ponteTelefono(),
     ilTelefono(),
     chiavi(campi, stanza)))
+}
+
+// i collegamenti delle estensioni (Marco, 29-11: «mettilo in impostazioni»): le estensioni lavorano già sul Cervello; qui, per
+// ognuna, scegli con cosa collegarla quando vuoi (la chiave vera non passa da qui: andrà nel server di Mirion)
+export function iCollegamenti () {
+  const lista = el('div', { class: 'collegamenti-estensioni' })
+  const rifai = () => lista.replaceChildren(...Object.entries(CATALOGO).map(([ext, e]) => el('div', { class: 'collegamento-estensione' }, el('h3', { testo: e.nome }), collegamento(ext, rifai, true))))
+  rifai()
+  return el('section', { class: 'fascia' }, el('header', {}, el('h2', { testo: 'I collegamenti delle estensioni' })),
+    el('p', { class: 'sopra', testo: 'Ogni estensione lavora già sul tuo Cervello. Qui scegli con cosa collegarla in più, quando vuoi: la paghi e la colleghi tu.' }), lista)
 }
 
 // i file del computer nel cervello (importa.js, 24-11)
@@ -65,7 +78,7 @@ function chiavi (campi, stanza) {
     const valori = Object.fromEntries([...new FormData(e.target)].filter(([, v]) => v !== ''))
     try { await api('/api/impostazioni', valori); notifica('Salvato.', { tipo: 'sempre' }); Object.assign(STATO, await api('/api/stato')); mostra(stanza) } catch (err) { notifica(err.message, { tipo: 'sempre' }) }
   } },
-  el('header', {}, el('h2', { testo: 'Collegamenti e chiavi' })),
+  el('header', {}, el('h2', { testo: 'Centro di controllo: collegamenti e chiavi' }), el('a', { class: 'sopra piccolo', href: '#flussi', testo: 'le chiavi delle API anche in Flussi → Le API' })),
   el('div', { class: 'chiavi-fila' }, ...Object.entries(gruppi).map(([g, lista]) => el('fieldset', {}, el('legend', { testo: g }), ...lista.map(c => el('div', { class: 'campo' },
     el('label', { for: c.nome, testo: c.etichetta }),
     el('div', { class: 'riga-form' },

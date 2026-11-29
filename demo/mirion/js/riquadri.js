@@ -27,10 +27,14 @@ const osservaDa = box => { let g = box.parentElement?.closest('.griglia-riquadri
 // con la radice quadrata, così il cambio è dolce (BASE pixel = grandezza normale), fra MINIMA e MASSIMA; sotto i 720 pixel il contenuto va anche in colonna (su-misura.css).
 export const SCALA = { BASE: 1200, MINIMA: 0.8, MASSIMA: 1.1 }
 const scala = l => Math.round(Math.min(SCALA.MASSIMA, Math.max(SCALA.MINIMA, Math.sqrt(l / SCALA.BASE))) * 50) / 50
+// le misure dell'ultima volta: quando la scrivania si ridisegna ogni card riparte dalla sua altezza, invece di nascere schiacciata e
+// poi saltare (era il tremolio di tutta la finestra)
+const misure = new Map()
 const adatta = box => {
   const misura = box.getBoundingClientRect(), s = String(scala(misura.width))
+  if (!misura.width && !misura.height) return // fuori dalla pagina: tiene le misure di prima
   if (box.style.getPropertyValue('--scala') !== s) box.style.setProperty('--scala', s)
-  if (!box.classList.contains('intero')) box.style.setProperty('--righe', Math.ceil((misura.height + SPAZIO) / PASSO))
+  if (!box.classList.contains('intero')) { const righe = Math.ceil((misura.height + SPAZIO) / PASSO); box.style.setProperty('--righe', righe); if (box.dataset.id) misure.set(box.dataset.id, { righe, s }) }
 }
 
 // contenuti: id → funzione che costruisce il contenuto. Ridà la griglia ordinata e misurata.
@@ -67,7 +71,11 @@ export function griglia (contenuti, ridisegna, opz = {}) {
   g._osserva?.disconnect()
   const ro = new ResizeObserver(voci => voci.forEach(v => adatta(v.target)))
   g._osserva = ro
-  for (const box of g.querySelectorAll(':scope > .riquadro, :scope > .sezione-riquadri, .sezione-riquadri > .griglia-riquadri > .riquadro')) ro.observe(box)
+  for (const box of g.querySelectorAll(':scope > .riquadro, :scope > .sezione-riquadri, .sezione-riquadri > .griglia-riquadri > .riquadro')) {
+    const m = box.dataset.id && misure.get(box.dataset.id)
+    if (m && !box.style.getPropertyValue('--righe')) { box.style.setProperty('--righe', m.righe); box.style.setProperty('--scala', m.s) }
+    ro.observe(box)
+  }
   // le caselle si lasciano nella colonna che vuoi (Marco, 25-11 sera: «il posizionamento delle card deve essere più libero… si devono
   // incastrare ma con più libertà»): dove la lasci resta la sua colonna, e le altre salgono a riempire i buchi (su-misura.css, dense)
   const sposta = { colonne: 12, fatto: (ids, posto) => { riordina(ids); if (posto) colonna(posto.id, posto.colonna); salva() }, unisci: (a, b) => { unisci(a, b); salva(); ridisegna() } }
@@ -302,7 +310,8 @@ export const parola = (id, titolo = '') => PAROLA[id] ?? (String(titolo).replace
 let cartellaAperta = null
 // la card di un software («p.piatto.peso») ha l'icona e la parola della sua card («peso»), non del software
 const chiaveCard = id => id.replace(/^p\.[^.]+\./, '')
-export function iconeCard (contenuti, ridisegna, { titoli = TITOLI, dove = scrivania, qui = 'sulla scrivania', cartelle = null } = {}) {
+export function iconeCard (contenuti, ridisegna, opz = {}) {
+  const { titoli = TITOLI, dove = scrivania, qui = 'sulla scrivania', cartelle = null, apriScrivania = null, vista = null } = opz
   const tutte = (dove()?.riquadri ?? []).filter(r => contenuti[r.id] && titoli[r.id])
   const fuori = tutte.filter(r => r.nascosto)
   if (!cartelle && !fuori.length) return ''
@@ -330,32 +339,57 @@ export function iconeCard (contenuti, ridisegna, { titoli = TITOLI, dove = scriv
     gruppi.get(c.chiave).carte.push({ r, sotto: c.sotto ?? '' })
   }
   if (!gruppi.has(cartellaAperta)) cartellaAperta = null
+  // aprire o chiudere una tendina ridisegna solo la fila dei selettori, non la scrivania (Marco, 28-11: «trema quando apro una
+  // tendina di card, tutta la finestra»): prima ogni clic rifaceva tutte le card, che si rimisuravano e saltavano
+  let radice = null
+  const apri = k => { cartellaAperta = k; const nuova = iconeCard(contenuti, ridisegna, opz); radice?.isConnected ? radice.replaceWith(nuova) : ridisegna() }
   if (gruppi.has('task')) { const t = gruppi.get('task'); gruppi.delete('task'); gruppi = new Map([['task', t], ...gruppi]) } // Mirion Task per prima
+  // l'ordine che hai scelto tu trascinando i selettori (Marco, 29-11: «dammi la possibilità di muovere le cartelle delle card»):
+  // quelli che hai spostato nel tuo ordine, quelli nuovi dopo, come arrivano
+  const ordineTuo = leggiOrdineCartelle()
+  if (ordineTuo.length) { const posto = k => { const i = ordineTuo.indexOf(k); return i < 0 ? 1e6 : i }; gruppi = new Map([...gruppi].map((x, i) => [x, i]).sort(([[a], i], [[b], j]) => (posto(a) - posto(b)) || (i - j)).map(([x]) => x)) }
   const segnoCartella = c => c.img ? el('img', { src: c.img, alt: '' }) : ic(c.icona ?? 'folder-simple')
   const fila = el('nav', { class: 'icone-card cartelle-estensioni', 'aria-label': `Le estensioni e le loro card da mettere ${qui}` },
     ...[...gruppi.values()].map(c => {
       const su = c.carte.filter(x => !x.r.nascosto).length
-      return el('button', { type: 'button', class: 'cartella-est' + (cartellaAperta === c.chiave ? ' aperta' : ''), 'data-cartella': c.chiave, 'aria-expanded': String(cartellaAperta === c.chiave),
-        title: `${c.nome}: ${c.carte.length} card, ${su} ${qui}`, onclick: () => { cartellaAperta = cartellaAperta === c.chiave ? null : c.chiave; ridisegna() } },
+      return el('button', { type: 'button', class: 'cartella-est' + (cartellaAperta === c.chiave ? ' aperta' : '') + (vista === c.chiave ? ' attiva' : '') + (c.interruttore && !c.interruttore.acceso ? ' spenta' : ''), 'data-cartella': c.chiave, 'aria-expanded': String(cartellaAperta === c.chiave),
+        draggable: 'true', ondragstart: ev => { ev.dataTransfer.setData('text/x-cartella', c.chiave); ev.dataTransfer.effectAllowed = 'move'; ev.currentTarget.classList.add('si-sposta') },
+        ondragend: ev => ev.currentTarget.classList.remove('si-sposta'),
+        ondragover: ev => { if (ev.dataTransfer.types.includes('text/x-cartella')) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'move'; ev.currentTarget.classList.add('qui-sopra') } },
+        ondragleave: ev => ev.currentTarget.classList.remove('qui-sopra'),
+        ondrop: ev => { ev.preventDefault(); const da = ev.dataTransfer.getData('text/x-cartella'); if (!da || da === c.chiave) return
+          const chiavi = [...gruppi.keys()].filter(k => k !== da), dove = ev.offsetX > ev.currentTarget.offsetWidth / 2 ? 1 : 0
+          chiavi.splice(chiavi.indexOf(c.chiave) + dove, 0, da); scriviOrdineCartelle(chiavi); apri(cartellaAperta) },
+        // un clic apre la scrivania del selettore (se c'è), la freccia apre la tendina delle sue card
+        title: apriScrivania ? `${c.nome}: apri la sua scrivania, con tutte le card. La freccia apre la tendina` : `${c.nome}: ${c.carte.length} card, ${su} ${qui}`, onclick: () => apriScrivania ? apriScrivania(c.chiave) : apri(cartellaAperta === c.chiave ? null : c.chiave) },
       el('span', { class: 'cartella-est-segno', 'aria-hidden': 'true' }, segnoCartella(c)), el('span', { class: 'cartella-est-nome', testo: c.nome }),
-      el('small', { class: 'cartella-est-quante', testo: `${su}/${c.carte.length}` }), ic(cartellaAperta === c.chiave ? 'caret-up' : 'caret-down'))
+      el('small', { class: 'cartella-est-quante', testo: `${su}/${c.carte.length}` }),
+      el('span', { class: 'cartella-est-freccia', title: 'Le card di ' + c.nome, onclick: ev => { ev.stopPropagation(); apri(cartellaAperta === c.chiave ? null : c.chiave) } }, ic(cartellaAperta === c.chiave ? 'caret-up' : 'caret-down')))
     }),
     ...sciolte.map(r => icona(r)))
   const aperta = gruppi.get(cartellaAperta)
-  if (!aperta) return fila
+  if (!aperta) return (radice = fila)
   const perSotto = new Map()
   // le sottocategorie nell'ordine che dà l'estensione (c.ordine), le altre dopo nell'ordine in cui arrivano
   const posto = (c, k) => { const i = (c.ordine ?? []).indexOf(k); return i < 0 ? 99 : i }
   for (const x of aperta.carte) { if (!perSotto.has(x.sotto)) perSotto.set(x.sotto, []); perSotto.get(x.sotto).push(x.r) }
-  return el('div', { class: 'cartelle-blocco' }, fila,
+  return (radice = el('div', { class: 'cartelle-blocco' }, fila,
     el('section', { class: 'cartella-est-dentro', 'aria-label': aperta.nome },
       el('header', {}, el('span', { class: 'cartella-est-segno', 'aria-hidden': 'true' }, segnoCartella(aperta)), el('strong', { testo: aperta.nome }),
         el('small', { class: 'sopra', testo: 'un clic mette la card ' + qui + ', con la spunta la toglie' }),
-        el('button', { type: 'button', class: 'quieto piccolo', 'aria-label': 'Chiudi la cartella', onclick: () => { cartellaAperta = null; ridisegna() } }, ic('x'))),
+        // un'estensione si accende e si spegne da sola (estensioni.js): spenta, le sue card non si disegnano
+        aperta.interruttore ? el('button', { type: 'button', class: 'est-interruttore', role: 'switch', 'aria-checked': String(aperta.interruttore.acceso), title: aperta.interruttore.acceso ? `Spegni ${aperta.nome}: le sue card spariscono dalla scrivania` : `Accendi ${aperta.nome}`,
+          onclick: () => aperta.interruttore.cambia(!aperta.interruttore.acceso) }, el('i', { 'aria-hidden': 'true' }), el('span', { testo: aperta.interruttore.acceso ? 'Accesa' : 'Spenta' })) : null,
+        el('button', { type: 'button', class: 'quieto piccolo', 'aria-label': 'Chiudi la cartella', onclick: () => apri(null) }, ic('x'))),
       ...[...perSotto.entries()].sort(([a], [b]) => posto(aperta, a) - posto(aperta, b)).map(([sotto, carte]) => el('div', { class: 'cartella-est-gruppo' },
         sotto ? el('small', { class: 'cartella-est-sotto', testo: sotto }) : null,
-        el('div', { class: 'icone-card' }, ...carte.map(r => icona(r, r.nascosto ? '' : ' sulla')))))))
+        el('div', { class: 'icone-card' }, ...carte.map(r => icona(r, r.nascosto ? '' : ' sulla'))))))))
 }
+
+// l'ordine dei selettori: resta su questo computer (il server della Mirion installata non lo conosce)
+const ORDINE_CARTELLE = 'mirion:ordine-cartelle'
+const leggiOrdineCartelle = () => { try { const o = JSON.parse(localStorage.getItem(ORDINE_CARTELLE)); return Array.isArray(o) ? o : [] } catch { return [] } }
+const scriviOrdineCartelle = o => { try { localStorage.setItem(ORDINE_CARTELLE, JSON.stringify(o)) } catch { } }
 
 // Esc chiude lo schermo intero
 addEventListener('keydown', e => { if (e.key === 'Escape' && intero && !document.querySelector('[aria-modal="true"]:not([hidden])')) { intero = null; dispatchEvent(new CustomEvent('su-misura')) } })
