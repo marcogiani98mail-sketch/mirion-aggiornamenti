@@ -8,6 +8,18 @@ import { ic as icona } from './icone.js'
 import * as D from './dati.js'
 
 const CHIAVE = 'mirion-demo:immobiliare-v2'
+// i temi selezionabili (Marco, 29-11: «una versione con la palette loro e il loro logo … inserisci il tema nei selezionabili»).
+// Il logo di Uno Case si carica dal loro sito (lo stesso indirizzo che usa il loro sito); se non arriva resta il nome scritto.
+const TEMI = {
+  mirion: { nome: 'Mirion', agenzia: 'La tua agenzia', motto: 'La casa giusta, raccontata bene', logo: null },
+  unocase: { nome: 'Uno Case', agenzia: 'Uno Case Immobiliare', motto: 'Ivrea · la video-agenzia del Canavese', logo: 'https://media.agestaweb.it/siti/00965/public/foto/Uno_Case_Logo.jpg', gestionale: 'AgestaNET' }
+}
+const tema = () => TEMI[S.tema] ?? TEMI.mirion
+function logo (classe = 'logo') {
+  const T = tema(); const d = h('div', { class: classe + (T.logo ? ' con-logo' : ''), 'aria-hidden': 'true' })
+  if (T.logo) { const i = h('img', { src: T.logo, alt: '' }); i.onerror = () => { d.classList.remove('con-logo'); d.textContent = 'UC' }; d.append(i) } else d.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 18V7l7 5.5L19 7v11"/></svg>'
+  return d
+}
 const PROPRIE = {
   casa: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M40,216V112L128,40l88,72V216Z"/><path d="M104,216V152h48v64"/></g>',
   chiave: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><circle cx="84" cy="172" r="44"/><path d="M115,141,212,44"/><path d="M180,76l28,28"/><path d="M156,100l20,20"/></g>',
@@ -142,6 +154,7 @@ function striscia (lato) {
     h('span', { class: 'pill t' }, 'Demo'), h('b', { class: 'marchio' }, 'Mirion per agenzie immobiliari'), 
     h('a', { class: 'chip', href: '#g/oggi', 'aria-pressed': String(lato === 'g') }, ic('dashboard'), ' Gestionale'),
     h('a', { class: 'chip', href: '#c/cerca', 'aria-pressed': String(lato === 'c') }, ic('casa'), ' Area clienti'),
+    h('span', { class: 'piccolo' }, 'Tema'), Object.entries(TEMI).map(([k, x]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String((S.tema ?? 'mirion') === k), onclick: () => { cambia(s => { s.tema = k }); avviso(k === 'unocase' ? 'Tema Uno Case: logo e colori loro.' : 'Tema Mirion.') } }, x.nome)),
     h('a', { class: 'quieto', href: '#' }, ic('squares-four'), 'Inizio'),
     h('button', { class: 'quieto', type: 'button', onclick: () => { S = inizio(); salva(); avviso('Demo come all\'inizio.'); disegna() } }, ic('arrow-counter-clockwise'), 'Ricomincia'))
 }
@@ -149,8 +162,8 @@ function striscia (lato) {
 // ---------- la porta: scegli il lato ----------
 function porta () {
   document.body.classList.remove('lato-clienti')
-  return h('div', {}, h('div', { class: 'porta' }, h('section', { class: 'card' },
-    h('p', { class: 'sopra' }, 'Mirion Alpha · per agenzie immobiliari'),
+  return h('div', {}, striscia(''), h('div', { class: 'porta' }, h('section', { class: 'card' },
+    h('div', { class: 'riga', style: { gap: '14px', marginBottom: '6px' } }, tema().logo ? logo('logo grande') : null, h('p', { class: 'sopra' }, tema().logo ? `Mirion Alpha · proposta per ${tema().agenzia}` : 'Mirion Alpha · per agenzie immobiliari')),
     h('h1', {}, 'Il gestionale dell\'agenzia e l\'area dei vostri clienti, nella stessa app'),
     h('p', { class: 'sotto' }, 'Immobili, richieste da portali e social, visite, trattative fino al rogito, affitti brevi e contenuti video in un posto solo. I clienti cercano casa, prenotano la visita e seguono la pratica dal telefono; voi lo vedete subito. Si può toccare tutto.'),
     h('nav', { class: 'lati', 'aria-label': 'I due lati' },
@@ -177,9 +190,8 @@ function gestionale (pag, arg) {
   document.body.classList.remove('lato-clienti')
   const nuove = S.richieste.filter(r => r.stato === 'nuova').length
   const barra = h('nav', { class: 'barra card', 'aria-label': 'Sezioni' },
-    h('div', { class: 'chi' }, h('div', { class: 'logo', 'aria-hidden': 'true', html: '' }), h('div', {}, h('b', {}, S.agenzia.nome), h('small', {}, 'Mirion Alpha · agenzia'))),
+    h('div', { class: 'chi' }, logo(), h('div', {}, h('b', {}, tema().agenzia), h('small', {}, 'Mirion Alpha · agenzia'))),
     VOCI.map(([id, nome, i]) => h('a', { href: '#g/' + id, 'aria-current': (pag === id || (pag === 'immobile' && id === 'immobili')) ? 'page' : null }, ic(i), h('span', {}, nome), id === 'richieste' && nuove ? h('span', { class: 'pill t', style: { marginLeft: 'auto', padding: '1px 8px' } }, nuove) : null)))
-  barra.querySelector('.logo').innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 18V7l7 5.5L19 7v11"/></svg>'
   const P = { voi: pVoi, oggi: pOggi, richieste: pRichieste, immobili: pImmobili, immobile: pImmobile, agenda: pAgenda, clienti: pClienti, trattative: pTrattative, brevi: pBrevi, social: pSocial, squadra: pSquadra, conti: pConti, collegamenti: pCollegamenti }
   return h('div', {}, striscia('g'), h('div', { class: 'app' }, barra, h('section', { class: 'pagina card' }, (P[pag] ?? pOggi)(arg))))
 }
@@ -201,7 +213,7 @@ function pOggi () {
     ['Mandati in scadenza', scad.length, 'g/immobili'], ['Provvigioni in arrivo', euro(prevMese), 'g/conti', true]
   ]
   return h('div', {},
-    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, `${saluto}, Elena`), h('p', {}, dataBella(oggi, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + S.agenzia.nome))),
+    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, `${saluto}, Elena`), h('p', {}, dataBella(oggi, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + tema().agenzia))),
     h('div', { class: 'numeri' }, numeri.map(([t, n, href, caldo]) => h('a', { class: 'numero' + (caldo ? ' caldo' : ''), href: '#' + href }, h('b', {}, n), h('span', {}, t)))),
     h('div', { class: 'due-col', style: { marginTop: '16px' } },
       h('div', {},
@@ -398,7 +410,7 @@ const COLLEGAMENTI = [
   { id: 'meta', ultimo: 'aggiornato 10 min fa', nome: 'Instagram e Facebook', icona: 'instagram', cosa: 'Messaggi e commenti diventano richieste; i numeri dei post arrivano nella pagina Social.', serve: 'Accesso alla pagina Facebook e al profilo Instagram professionale' },
   { id: 'youtube', ultimo: 'aggiornato stamattina', nome: 'YouTube e TikTok', icona: 'video', cosa: 'Visualizzazioni dei video legate a ogni immobile.', serve: 'Accesso ai canali' },
   { id: 'portali', ultimo: '9 richieste oggi', nome: 'Portali immobiliari', icona: 'portale', cosa: 'Le richieste di Immobiliare.it, Idealista e Casa.it entrano in Richieste, già abbinate all\'immobile.', serve: 'Inoltro delle mail dei portali (subito) o il feed del gestionale annunci' },
-  { id: 'gestionale', ultimo: '112 immobili importati', nome: 'Il gestionale annunci di oggi', icona: 'upload-simple', cosa: 'Immobili, proprietari e clienti si portano dentro una volta sola da un file CSV o Excel esportato.', serve: 'Un\'esportazione in CSV (si fa da qui sotto)' },
+  { id: 'gestionale', ultimo: '112 immobili importati', get nome () { return tema().gestionale ? `${tema().gestionale}, il vostro gestionale annunci` : 'Il gestionale annunci di oggi' }, icona: 'upload-simple', cosa: 'Immobili, proprietari e clienti si portano dentro una volta sola da un file CSV o Excel esportato.', serve: 'Un\'esportazione in CSV (si fa da qui sotto)' },
   { id: 'booking', ultimo: '3 calendari, 5 min fa', nome: 'Booking e Airbnb', icona: 'letto', cosa: 'Gli arrivi delle case vacanza entrano in Affitti brevi con le pulizie già segnate.', serve: 'Il link iCal di ogni alloggio' },
   { id: 'sito', ultimo: '2 valutazioni questa settimana', nome: 'Il sito dell\'agenzia', icona: 'sito', cosa: 'Il modulo contatti e le valutazioni scrivono qui; l\'area clienti si apre dal vostro sito con il vostro nome.', serve: 'Un link o un modulo da mettere sul sito' }
 ]
@@ -450,12 +462,28 @@ const LAVORO = [
   { oggi: 'Affitti brevi con check-in e pulizie sono tra i servizi, ma la pagina è vuota: prenotazioni e pulizie si incastrano a mano.', poi: 'Arrivi da Booking e Airbnb, turni di pulizia e messaggi agli ospiti nella loro lingua, in automatico.', dove: 'brevi', icona: 'letto' },
   { oggi: 'Portali e sponsorizzate si pagano ogni mese senza sapere quale canale porta davvero le vendite.', poi: 'Costo per richiesta di ogni canale e provvigioni in arrivo dalle trattative aperte.', dove: 'conti', icona: 'euro' }
 ]
+// il loro flusso, fase per fase del Metodo in 5 fasi che descrivono sul sito: cosa resta com'è e cosa fa Mirion
+const FLUSSO = [
+  { fase: '1. Conoscenza del cliente', oggi: 'Modulo «Progetta la tua vendita» del sito, mail in segreteria, telefonata, appuntamento a voce.', resta: ['Sito', 'Telefono'], mirion: 'La richiesta di valutazione entra in Richieste con la scheda del venditore; l\'appuntamento va nell\'agenda dell\'agente; la card IA prepara la valutazione con i comparabili.', dove: 'richieste' },
+  { fase: '2. Valorizzazione dell\'immobile', oggi: 'Fotografa, pilota del drone, home stager e render da coordinare a messaggi.', resta: ['Drone', 'Home staging', 'Render'], mirion: 'Il servizio foto e video entra in agenda di chi lo fa; sulla scheda dell\'immobile si vede cosa è fatto e cosa manca.', dove: 'immobile/i12' },
+  { fase: '3. Strategia di vendita', oggi: 'Annuncio scritto a mano e caricato SU_G, che lo pubblica sui portali; social gestiti a parte; acquirenti ricordati a memoria.', resta: ['GESTIONALE', 'Portali'], mirion: 'L\'annuncio lo scrive l\'IA in italiano, inglese e francese e lo passa A_G, che continua a pubblicarlo sui portali. Mirion avvisa subito i clienti adatti e mette il reel nel calendario dei social.', dove: 'immobile/i3' },
+  { fase: '4. Comunicazione continua', oggi: 'Telefonate e messaggi al proprietario quando c\'è tempo.', resta: ['WhatsApp'], mirion: 'Il proprietario vede visite, commenti e visualizzazioni nell\'area clienti; ogni lunedì riceve il report su WhatsApp.', dove: 'immobile/i4?report' },
+  { fase: '5. Trattativa fino al rogito', oggi: 'Proposta, preliminare, mutuo e notaio seguiti tra cartelle, mail e telefonate.', resta: ['Notaio', 'Banca'], mirion: 'Trattative con i documenti che mancano e le scadenze; l\'acquirente segue la sua pratica dal telefono e carica i documenti da lì.', dove: 'trattative' }
+]
 function pVoi () {
+  const G = tema().gestionale ?? 'gestionale annunci'
   return h('div', {},
-    h('div', { class: 'testa' }, h('div', {}, h('p', { class: 'sopra' }, 'Il vostro lavoro'), h('h1', {}, 'Come lavorate oggi, e cosa fa Mirion al vostro posto'), h('p', {}, 'L\'abbiamo ricostruito da sito, blog e social: video-agenzia, Metodo in 5 fasi, vendita, affitto e affitti brevi, una squadra di dieci persone. Tocca una riga per vederla funzionare.'))),
-    h('div', { class: 'lista' }, LAVORO.map(x => h('a', { class: 'voce lavoro', href: '#g/' + x.dove }, h('span', { class: 'tondo' }, ic(x.icona)),
-      h('div', { class: 'lavoro-due' }, h('div', {}, h('span', { class: 'pill' }, 'Oggi'), h('p', {}, x.oggi)), h('div', {}, h('span', { class: 'pill t' }, 'Con Mirion'), h('p', {}, x.poi))),
-      h('span', { class: 'quieto' }, 'Guarda', ic('arrow-right'))))))
+    h('div', { class: 'testa' }, h('div', {}, h('p', { class: 'sopra' }, 'Il vostro lavoro'), h('h1', {}, 'Come lavorate oggi, e cosa fa Mirion al vostro posto'), h('p', {}, `L'abbiamo ricostruito da sito, blog e social: video-agenzia, Metodo in 5 fasi, vendita, affitto e affitti brevi, una squadra di dieci persone, ${G} per gli annunci. Mirion non vi fa cambiare strumenti: si mette sopra e fa il lavoro di mezzo.`))),
+    h('div', { class: 'blocco', style: { marginTop: 0 } }, h('h2', {}, ic('stretta'), 'Il vostro Metodo, fase per fase'),
+      h('div', { class: 'flusso' }, FLUSSO.map(f => h('a', { class: 'fase', href: '#g/' + f.dove },
+        h('b', {}, f.fase),
+        h('div', {}, h('span', { class: 'pill' }, 'Oggi'), h('p', {}, f.oggi.replace('SU_G', tema().gestionale ? 'su ' + G : 'sul gestionale annunci'))),
+        h('div', {}, h('span', { class: 'pill t' }, 'Con Mirion'), h('p', {}, f.mirion.replace('A_G', tema().gestionale ? 'ad ' + G : 'al gestionale annunci'))),
+        h('div', { class: 'chips' }, h('small', { class: 'piccolo' }, 'Resta com\'è:'), f.resta.map(r => h('span', { class: 'pill' }, r === 'GESTIONALE' ? G : r))))))),
+    h('div', { class: 'blocco' }, h('h2', {}, ic('target'), 'Dove si perde tempo oggi'),
+      h('div', { class: 'lista' }, LAVORO.map(x => h('a', { class: 'voce lavoro', href: '#g/' + x.dove }, h('span', { class: 'tondo' }, ic(x.icona)),
+        h('div', { class: 'lavoro-due' }, h('div', {}, h('span', { class: 'pill' }, 'Oggi'), h('p', {}, x.oggi)), h('div', {}, h('span', { class: 'pill t' }, 'Con Mirion'), h('p', {}, x.poi))),
+        h('span', { class: 'quieto' }, 'Guarda', ic('arrow-right')))))))
 }
 
 // ======================================================================
@@ -470,7 +498,7 @@ function clienti (pag, arg) {
   const P = { cerca: cCerca, casa: cCasa, preferiti: cPreferiti, visite: cVisite, pratica: cPratica, vendo: cVendo, valuta: cValuta, messaggi: cMessaggi }
   const tendina = h('div', { class: 'chips chi-sei' }, Object.entries(PROFILI).map(([k, n]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(S.profilo === k), onclick: () => { S.profilo = k; salva(); location.hash = 'c/' + (k === 'proprietario' ? 'vendo' : k === 'pratica' ? 'pratica' : 'cerca') } }, n)))
   return h('div', {}, striscia('c'), h('div', { class: 'cliente-app' },
-    h('div', { class: 'cliente-testa' }, h('div', { class: 'logo', 'aria-hidden': 'true' }), h('div', {}, h('b', {}, S.agenzia.nome), h('small', {}, S.agenzia.motto)), tendina),
+    h('div', { class: 'cliente-testa' }, logo(), h('div', {}, h('b', {}, tema().agenzia), h('small', {}, tema().motto)), tendina),
     h('section', { class: 'card pagina', style: { minHeight: 'auto' } }, (P[pag] ?? cCerca)(arg)),
     h('nav', { class: 'schede-c', 'aria-label': 'Area clienti' }, schede.map(([id, n, i]) => h('a', { href: '#c/' + id, 'aria-current': pag === id || (pag === 'casa' && id === 'cerca') ? 'page' : null }, ic(i), n)))))
 }
@@ -566,11 +594,11 @@ function cMessaggi () {
 
 // ---------- disegna ----------
 function disegna () {
+  document.body.classList.toggle('tema-unocase', S.tema === 'unocase')
   const [lato, pag, ...resto] = location.hash.replace(/^#/, '').split('/')
   const r = document.getElementById('radice')
   const vista = lato === 'g' ? gestionale(pag || 'oggi', resto.join('/')) : lato === 'c' ? clienti(pag || 'cerca', resto.join('/')) : porta()
   r.replaceChildren(vista)
-  r.querySelectorAll('.cliente-testa .logo').forEach(l => { l.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>' })
 }
 let ultimo = location.hash
 addEventListener('hashchange', () => { const cambioPagina = location.hash.split('?')[0] !== ultimo.split('?')[0]; ultimo = location.hash; disegna(); if (cambioPagina) scrollTo({ top: 0 }) })

@@ -163,3 +163,17 @@ body.lato-clienti { --t: #7fd1c7; --t2: #8fb8ff; --fondo: #14202e; }
 .lavoro-due { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .lavoro-due p { margin: 6px 0 0; font-size: 14.5px; } .lavoro-due > div:first-child p { color: var(--sub); }
 @media (max-width: 900px) { .lavoro-due { grid-template-columns: 1fr; gap: 8px; } .voce.lavoro > .quieto { display: none; } }
 .lavoro-due .pill { width: fit-content; }
+/* tema «Uno Case»: i loro colori (bordeaux del logo, grigio antracite, blu ardesia del sito) */
+body.tema-unocase { --t: #c7363a; --t2: #e98a7c; --fondo: #1d1718; --sub: #d3c3c3; --tenue: #a99393; }
+body.tema-unocase.lato-clienti { --t: #c7363a; --t2: #8f98c2; --fondo: #191b24; --sub: #c9cbd8; }
+body.tema-unocase .bot, body.tema-unocase .chip[aria-pressed="true"] { color: #fff; }
+body.tema-unocase .avatar { color: #fff; }
+.logo.con-logo { background: #fff; padding: 3px; overflow: hidden; }
+.logo.con-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.logo.grande { width: 72px; height: 72px; border-radius: 20px; margin: 0; }
+.flusso { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.fase { display: grid; gap: 10px; align-content: start; padding: 14px; border-radius: 18px; background: var(--vetro); border: 1px solid rgba(255,255,255,.08); color: inherit; text-decoration: none; transition: transform .25s, background .25s; animation: sale .5s both; }
+.fase:hover { background: var(--vetro2); transform: translateY(-2px); }
+.fase p { margin: 6px 0 0; font-size: 13.5px; } .fase > div:nth-child(2) p { color: var(--sub); }
+.fase .pill { width: fit-content; }
+@media (max-width: 1100px) { .flusso { grid-template-columns: 1fr; } }
