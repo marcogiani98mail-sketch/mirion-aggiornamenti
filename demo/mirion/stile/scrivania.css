@@ -244,4 +244,14 @@
 p.telefono-schermo { display: grid; place-items: center; padding: 2rem 1.2rem; text-align: center; margin: 0; }
 .telefono-finto figcaption { display: grid; justify-items: center; gap: .1rem; text-align: center; }
 .telefono-finto figcaption b { font: 600 1rem var(--titoli); }
+/* la demo per le agenzie immobiliari (29-11): gestionale largo a sinistra, area clienti sul telefono a destra */
+.agenzie-casella { margin-top: 1rem; }
+.agenzie-fila { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: clamp(1rem, 3%, 2.5rem); padding: .4rem 0 .2rem; min-width: 0; }
+.agenzia-finta { margin: 0; flex: 1 1 560px; min-width: 0; display: grid; gap: .55rem; }
+.agenzia-schermo { display: block; width: 100%; height: min(780px, calc(100vh - 220px)); min-height: 520px; border: 0; border-radius: 22px; background: #05040b; box-shadow: 0 0 0 10px #15131b, 0 18px 50px rgba(0,0,0,.45); }
+p.agenzia-schermo { display: grid; place-items: center; padding: 2rem; text-align: center; margin: 0; }
+.agenzia-finta figcaption { display: grid; justify-items: center; gap: .1rem; text-align: center; }
+.agenzia-finta figcaption b { font: 600 1rem var(--titoli); }
+.agenzie-fila .telefono-finto { --zoom: .8; width: calc(412px * .8); }
+.agenzie-fila .telefono-scocca { zoom: .8; }
 .libreria-carta .libreria-avviso { color: color-mix(in oklch, #f0b35a 80%, var(--testo)); }

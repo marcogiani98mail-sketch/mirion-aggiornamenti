@@ -64,6 +64,27 @@ export function casellaProve () {
     fila)
 }
 
+// «Mirion per agenzie immobiliari» (Marco, 29-11-2026: «mettilo anche su mirion»): la demo fatta per Uno Case, sotto le prove.
+// A sinistra il gestionale dell'agenzia su uno schermo largo, a destra l'area clienti sul telefono: è la stessa pagina, quindi una
+// visita prenotata dal telefono compare subito nelle richieste del gestionale. Dati inventati, nessun invio vero
+export function casellaAgenzie () {
+  const base = DEMO + 'immobiliare/'
+  const gestionale = el('iframe', { class: 'agenzia-schermo', title: 'Il gestionale dell\'agenzia, con dati inventati', referrerpolicy: 'no-referrer', loading: 'lazy' })
+  const clienti = el('iframe', { class: 'telefono-schermo', title: 'L\'area clienti dell\'agenzia, con dati inventati', referrerpolicy: 'no-referrer', loading: 'lazy' })
+  fetch(base + 'index.html', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error() })
+    .then(() => { gestionale.src = base + '#g/voi'; clienti.src = base + '#c/cerca' })
+    .catch(() => { for (const f of [gestionale, clienti]) f.replaceWith(el('p', { class: 'vuoto ' + f.className, testo: navigator.onLine === false ? 'Senza internet la demo non si vede.' : 'La demo non è ancora online: si pubblica da GitHub, Actions → «Demo sul tablet».' })) })
+  const ricarica = () => { for (const f of [gestionale, clienti]) if (f.src) f.src = f.src }
+  const fila = el('div', { class: 'agenzie-fila' },
+    el('figure', { class: 'agenzia-finta' }, gestionale,
+      el('figcaption', {}, el('b', { testo: 'Il gestionale' }), el('small', { class: 'sopra', testo: 'quello che vede l\'agenzia (il tema Uno Case si sceglie in alto)' }))),
+    telefono('L\'area clienti', 'quello che vede chi cerca o vende casa', clienti, el('a', { class: 'quieto piccolo', href: base, target: '_blank', rel: 'noopener' }, ic('arrow-up-right'), 'A tutto schermo')))
+  return el('section', { class: 'fascia telefoni-casella agenzie-casella', 'aria-label': 'Mirion per agenzie immobiliari' },
+    el('header', { class: 'telefoni-cima' }, el('h2', { testo: 'Mirion per agenzie immobiliari' }), el('span', { class: 'sopra piccolo', testo: 'la demo per Uno Case, con dati inventati' }),
+      el('button', { type: 'button', class: 'quieto piccolo', onclick: ricarica, title: 'Ricarica la demo' }, ic('arrows-clockwise'), 'Ricarica')),
+    fila)
+}
+
 // la stanza «Telefoni», nella barra a sinistra subito sotto la Scrivania (Marco, 26-11 notte: «la card dei telefoni aprimela sotto
 // il computer a sinistra come visualizzazione»): la stessa card, da sola. Tornandoci i telefoni restano dove li avevi lasciati
 export async function mostra (stanza) {
