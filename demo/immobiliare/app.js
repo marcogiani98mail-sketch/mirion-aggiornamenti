@@ -207,6 +207,7 @@ function pOggi () {
   const pv = imm('i4'); if (pv && !S.fatte.reportPV) proposte.push({ icona: 'grafico', t: 'Pavone Canavese: mandato in scadenza fra ' + fraGiorni(pv.mandato) + ' giorni', s: `${pv.online} giorni online, ${pv.visite} visite e nessuna proposta. Preparo il report per la proprietaria con la proposta di ritocco del prezzo.`, b: 'Prepara il report', fai: () => { cambia(s => { s.fatte.reportPV = true }); location.hash = 'g/immobile/i4?report' } })
   const bf = imm('i6'); if (bf && fraGiorni(bf.mandato) < 0 && !S.fatte.rinnovoBF) proposte.push({ icona: 'warning', t: 'Rustico di Borgofranco: mandato scaduto da ' + (-fraGiorni(bf.mandato)) + ' giorni', s: 'Metto in agenda la telefonata ai proprietari per il rinnovo, domani alle 9.', b: 'Mettila in agenda', fai: () => cambia(s => { s.fatte.rinnovoBF = true; s.visite.push({ id: nuovoId(), giorno: D.giorno(1), ora: '09:00', immobile: 'i6', cliente: 'Telefonata rinnovo mandato', agente: 'a3', tipo: 'servizio', nuovo: true }); avviso('Fatto: domani alle 9, in agenda di Marta.') }) })
   const ad = adatti(imm('i3') ?? {}); if (ad.length && !S.fatte.schedaBN) proposte.push({ icona: 'users-three', t: ad.length === 1 ? `La villa di Banchette va bene per un cliente in rubrica` : `La villa di Banchette va bene per ${ad.length} clienti in rubrica`, s: ad.map(c => c.nome).join(', ') + (ad.length === 1 ? '. Gli mando la scheda con il video del drone.' : '. Mando la scheda con il video a tutti.'), b: 'Manda la scheda', fai: () => cambia(s => { s.fatte.schedaBN = true; avviso('Scheda mandata via mail e WhatsApp, con il video del drone.') }) })
+  if (!S.fatte.recensione) proposte.push({ icona: 'sparkle', t: 'Dopo il rogito di Strambino, chiedi la recensione', s: 'Dopodomani rogito del trilocale venduto in 26 giorni. Mando ai clienti il link della recensione Google con due righe di ringraziamento.', b: 'Programma', fai: () => cambia(s => { s.fatte.recensione = true; avviso('Messaggio programmato per dopodomani alle 12, dopo il rogito.') }) })
   if (!S.fatte.gruppo) proposte.push({ icona: 'calendar-dots', t: 'Bilocale vicino alla stazione: 23 richieste in 6 giorni', s: 'Propongo un open house sabato dalle 10 alle 12 e scrivo a tutti con l\'orario.', b: 'Organizza', fai: () => cambia(s => { s.fatte.gruppo = true; const sab = [...Array(7)].map((_, k) => D.giorno(k)).find(g => new Date(g + 'T12:00').getDay() === 6); s.visite.push({ id: nuovoId(), giorno: sab, ora: '10:00', immobile: 'i8', cliente: 'Open house (23 interessati)', agente: 'a2', nuovo: true }); avviso('Open house in agenda sabato alle 10.') }) })
   const numeri = [
     ['Richieste nuove', nuove.length, 'g/richieste', true], ['Visite oggi', visiteOggi.length, 'g/agenda'], ['Trattative aperte', S.trattative.filter(t => t.fase < 3).length, 'g/trattative'],
@@ -230,7 +231,7 @@ function rigaVisita (v, conAgente = true) {
   const i = v.immobile ? imm(v.immobile) : null; const a = agente(v.agente)
   const tipo = v.tipo === 'valutazione' ? 'Valutazione' : v.tipo === 'rogito' ? 'Rogito' : v.tipo === 'servizio' ? 'Servizio' : 'Visita'
   return h('div', { class: 'voce' }, h('span', { class: 'ora' }, v.ora), h('div', { class: 't' }, h('b', {}, `${tipo}: ${v.cliente}`), h('small', {}, (i ? `${i.titolo}, ${i.comune}` : v.nota ?? '') + (v.nota && i ? ' · ' + v.nota : ''))),
-    conAgente ? h('span', { class: 'pill-dx', style: { display: 'flex', gap: '6px', alignItems: 'center' } }, v.daCliente ? h('span', { class: 'pill t' }, 'dall\'area clienti') : null, h('span', { class: 'avatar mini', style: { '--c': a.colore } }, iniziali(a.nome))) : null)
+    conAgente ? h('span', { class: 'pill-dx', style: { display: 'flex', gap: '6px', alignItems: 'center' } }, tipo === 'Visita' ? (v.firmato ? h('span', { class: 'pill ok' }, ic('check'), 'foglio firmato') : h('button', { class: 'quieto', type: 'button', style: { padding: '5px 10px', fontSize: '12.5px' }, onclick: () => cambia(s => { s.visite.find(x => x.id === v.id).firmato = true; avviso('Foglio di visita firmato sul tablet: salvato nella scheda del cliente e dell\'immobile.') }) }, ic('pencil-simple'), 'Foglio di visita')) : null, v.daCliente ? h('span', { class: 'pill t' }, 'dall\'area clienti') : null, h('span', { class: 'avatar mini', style: { '--c': a.colore } }, iniziali(a.nome))) : null)
 }
 
 function pRichieste () {
@@ -304,7 +305,34 @@ function pImmobile (arg) {
           i.stato === 'nuovo' ? h('p', { class: 'piccolo' }, 'Servizio foto, video e drone in agenda domani alle 16 con Sara.') : null),
         h('div', { class: 'blocco' }, h('h2', {}, ic('portale'), 'Dove è pubblicato'),
           h('div', { class: 'chips' }, PORTALI.map(p => h('span', { class: 'pill ' + (pubblicato.includes(p) ? 'ok' : '') }, pubblicato.includes(p) ? ic('check') : null, p))),
-          h('p', { class: 'piccolo' }, 'Con i portali collegati, un cambio di prezzo qui si aggiorna ovunque.')))))
+          h('p', { class: 'piccolo' }, 'Con i portali collegati, un cambio di prezzo qui si aggiorna ovunque.')),
+        bloccoDocumenti(i), bloccoVetrina(i))))
+}
+// i documenti dell'immobile (in AgestaNET: «Gestione documenti»), con la visura chiesta da qui
+const DOC_IMM = ['Incarico firmato', 'Visura catastale', 'Planimetria', 'APE', 'Atto di provenienza', 'Conformità urbanistica']
+function bloccoDocumenti (i) {
+  const st = S.docImm?.[i.id] ?? Object.fromEntries(DOC_IMM.map((d, k) => [d, i.stato === 'nuovo' ? k === 0 : k < 4 || i.stato !== 'pubblicato']))
+  const fatti = Object.values(st).filter(Boolean).length
+  return h('div', { class: 'blocco' }, h('div', { class: 'riga-t' }, h('h2', {}, ic('file'), `Documenti (${fatti}/${DOC_IMM.length})`), h('button', { class: 'quieto', type: 'button', onclick: () => cambia(s => { s.docImm ??= {}; s.docImm[i.id] = { ...st, 'Visura catastale': true, 'Planimetria': true }; avviso('Visura e planimetria scaricate dal Catasto e messe nella scheda.') }) }, ic('download-simple'), 'Visura e planimetria')),
+    h('div', { class: 'progresso', style: { marginBottom: '8px' } }, h('i', { style: { width: Math.round(fatti / DOC_IMM.length * 100) + '%' } })),
+    DOC_IMM.map(d => h('button', { class: 'doc' + (st[d] ? ' fatto' : ''), type: 'button', onclick: () => cambia(s => { s.docImm ??= {}; s.docImm[i.id] = { ...st, [d]: !st[d] } }) }, ic(st[d] ? 'check-circle' : 'clock'), d)))
+}
+// cartello per la vetrina e collaborazione con altre agenzie (in AgestaNET: «Stampe vetrina» e «Piattaforma MLS»)
+function bloccoVetrina (i) {
+  const rete = S.rete?.[i.id] ?? false
+  return h('div', { class: 'blocco' }, h('h2', {}, ic('portale'), 'Vetrina e collaborazioni'),
+    h('div', { class: 'azioni', style: { justifyContent: 'flex-start' } },
+      h('button', { class: 'quieto', type: 'button', onclick: () => stampaVetrina(i) }, ic('file'), 'Cartello per la vetrina'),
+      h('button', { class: 'quieto', type: 'button', onclick: () => avviso('QR del cartello: porta alla scheda nell\'area clienti, con la prenotazione della visita.') }, ic('squares-four'), 'QR per la visita')),
+    h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic('users-three')), h('div', { class: 't' }, h('b', {}, 'Condiviso con le agenzie in collaborazione'), h('small', {}, rete ? 'Visibile a 6 agenzie della rete, provvigione divisa a metà. Le loro visite entrano nella vostra agenda.' : 'Solo vostro. Condividilo per farlo vendere anche ai colleghi.')),
+      h('button', { class: 'interruttore', type: 'button', role: 'switch', 'aria-checked': String(rete), 'aria-label': 'Condividi in collaborazione', onclick: () => cambia(s => { s.rete ??= {}; s.rete[i.id] = !rete }) }, h('i', {}))))
+}
+function stampaVetrina (i) {
+  const T = tema(); const w = open('', '_blank'); if (!w) return avviso('Il browser ha bloccato la finestra di stampa.')
+  const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Vetrina ${e(i.rif)}</title><style>body{font-family:Nunito,system-ui,sans-serif;margin:0;padding:40px;color:#222}h1{font-size:34px;margin:10px 0}.p{font-size:40px;font-weight:800;color:${S.tema === 'unocase' ? '#7e0d11' : '#6b3fa0'}}.r{color:#666}.g{display:flex;gap:30px;font-size:20px;margin:20px 0}.c{border:2px solid #ddd;border-radius:18px;height:300px;margin:20px 0;display:grid;place-items:center;color:#999}.f{display:flex;justify-content:space-between;align-items:center;border-top:2px solid #eee;padding-top:16px}</style>
+  <div class="r">${e(T.agenzia)} · Rif. ${e(i.rif)}</div><h1>${e(i.titolo)}</h1><div class="r">${e(i.comune)} · ${e(i.zona)}</div><div class="c">Foto principale</div><div class="g"><b>${e(i.mq)} mq</b><span>${e(i.locali)} locali</span><span>${e(i.bagni)} bagni</span><span>Classe ${e(i.classe)}</span></div><p>${e(i.descrizione)}</p><div class="f"><div class="p">${e(prezzoDi(i))}</div><div>Inquadra il QR e prenota la visita</div></div><script>print()<\/script>`)
+  w.document.close()
 }
 
 function pAgenda () {
@@ -324,6 +352,8 @@ function pClienti () {
   return h('div', {},
     h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'Clienti'), h('p', {}, 'Il database degli acquirenti profilati: cosa cercano, budget, mutuo. Quando entra un immobile, Mirion dice subito a chi va bene.')),
       h('div', { class: 'chips' }, Object.entries(T).map(([k, n]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(t === k), onclick: () => { sessionStorage.setItem('cl-tipo', k); disegna() } }, n)))),
+    (() => { const da = S.clienti.filter(c => c.caldo >= 2 && (Date.now() - new Date(c.ultimo)) > 24 * 36e5 && !S.fatte['fu-' + c.id]); return da.length ? h('div', { class: 'blocco', style: { marginTop: 0, marginBottom: '14px' } }, h('div', { class: 'riga-t' }, h('h2', {}, ic('bell'), `Da richiamare (${da.length})`), bottoneIA('Scrivi i messaggi', da.map(c => `${c.nome}: ` + (c.tipo === 'venditore' ? 'aggiornamento sulla settimana del suo immobile, con visite e commenti.' : c.cerca ? `«Buongiorno, è entrato un immobile che fa per lei a ${c.cerca.comuni[0]}: le mando il video?»` : 'sentire se ha novità.')).join('\n'), 'ia-fu', 'Messaggi pronti')),
+      da.map(c => h('div', { class: 'voce' }, h('span', { class: 'avatar', style: { '--c': agente(c.agente).colore } }, iniziali(c.nome)), h('div', { class: 't' }, h('b', {}, c.nome), h('small', {}, `Sentito ${tempoFa(c.ultimo)} · ${c.tipo}`)), h('button', { class: 'quieto', type: 'button', onclick: () => cambia(s => { s.fatte['fu-' + c.id] = true; avviso('Segnato: Mirion lo ripropone fra una settimana.') }) }, ic('check'), 'Fatto'))), h('div', { id: 'ia-fu' })) : null })(),
     h('div', { class: 'lista' }, lista.map(c => {
       const ok = c.cerca ? S.immobili.filter(i => i.stato !== 'venduto' && adatti(i).includes(c)) : []
       return h('div', { class: 'voce' }, h('span', { class: 'avatar', style: { '--c': agente(c.agente).colore } }, iniziali(c.nome)),
@@ -332,6 +362,7 @@ function pClienti () {
     })))
 }
 
+const ADEMP = ['Adeguata verifica antiriciclaggio', 'Privacy firmata', 'Fattura della provvigione']
 function pTrattative () {
   return h('div', {},
     h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'Trattative'), h('p', {}, 'Dalla proposta al rogito, con i documenti che mancano. Il cliente segue la stessa pratica dall\'area clienti.'))),
@@ -342,6 +373,8 @@ function pTrattative () {
         return h('div', { class: 'tratt' }, h('b', {}, i?.titolo ?? 'Immobile'), h('small', {}, `${t.cliente} · ${i?.comune}`), h('div', { class: 'riga', style: { justifyContent: 'space-between' } }, h('span', {}, t.unita ? `${euro(t.offerta)}/mese` : euro(t.offerta)), h('span', { class: 'pill ok' }, 'provv. ' + euro(provv))),
           h('div', { class: 'progresso' }, h('i', { style: { width: Math.round(fatti / docs.length * 100) + '%' } })),
           docs.map(([d, v]) => h('button', { class: 'doc' + (v ? ' fatto' : ''), type: 'button', onclick: () => cambia(s => { s.trattative.find(x => x.id === t.id).documenti[d] = !v }) }, ic(v ? 'check-circle' : 'clock'), d)),
+          h('small', { style: { marginTop: '4px', fontWeight: 800 } }, 'Adempimenti dell\'agenzia'),
+          ADEMP.map(d => { const v = S.ademp?.[t.id]?.[d] ?? ((t.fase >= 2 && d !== 'Fattura della provvigione') || t.fase === 3); return h('button', { class: 'doc' + (v ? ' fatto' : ''), type: 'button', onclick: () => cambia(s => { s.ademp ??= {}; s.ademp[t.id] = { ...(s.ademp[t.id] ?? {}), [d]: !v } }) }, ic(v ? 'check-circle' : 'warning'), d) }),
           h('small', {}, t.nota), h('small', {}, `Scadenza: ${dataBella(t.scadenza)}`),
           k < 3 ? h('button', { class: 'quieto', type: 'button', onclick: () => cambia(s => { s.trattative.find(x => x.id === t.id).fase++; avviso(`Passata a «${D.FASI[k + 1]}». Il cliente lo vede nella sua pratica.`) }) }, 'Avanti: ' + D.FASI[k + 1], ic('arrow-right')) : h('span', { class: 'pill t' }, 'Rogito fissato'))
       })))))

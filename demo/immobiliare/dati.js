@@ -73,7 +73,7 @@ export const TRATTATIVE = [
   { id: 't2', immobile: 'i7', cliente: 'Famiglia Actis (demo)', fase: 3, offerta: 125000, provvigione: 3, scadenza: giorno(2), documenti: { 'Visura catastale': true, 'APE': true, 'Conformità urbanistica': true, 'Planimetria': true, 'Delibera mutuo': true }, nota: 'Rogito dopodomani alle 9. Notaio in centro.' },
   { id: 't3', immobile: 'i9', cliente: 'Studio tecnico (demo)', fase: 1, offerta: 1050, provvigione: 1, unita: 'mensile', scadenza: giorno(9), documenti: { 'Visura camerale': true, 'Garanzie': false, 'Contratto': false }, nota: 'Contratto da registrare in telematico.' },
   { id: 't4', immobile: 'i5', cliente: 'Andrea e Giulia Perotti', fase: 0, offerta: 395000, provvigione: 3, scadenza: giorno(6), documenti: { 'Capitolato': true, 'Permesso di costruire': true, 'Delibera mutuo': false }, nota: 'Aspettano la delibera della banca.' },
-  { id: 't5', immobile: 'i1', cliente: 'Francesca Morra', fase: 2, offerta: 280000, provvigione: 3, scadenza: giorno(20), documenti: { 'Visura catastale': true, 'APE': true, 'Conformità urbanistica': true, 'Planimetria': true, 'Delibera mutuo': false }, nota: 'Preliminare da registrare. Esempio per l\'area clienti.' }
+  { id: 't5', immobile: 'i1', cliente: 'Francesca Morra', fase: 2, offerta: 280000, provvigione: 3, scadenza: giorno(20), documenti: { 'Visura catastale': true, 'APE': true, 'Conformità urbanistica': true, 'Planimetria': true, 'Delibera mutuo': false }, nota: 'Preliminare da registrare.' }
 ]
 
 // affitti brevi gestiti: arrivi e pulizie

@@ -3,7 +3,7 @@
 // aspetta. I dati (task, calendario, clienti, conti, note) e i file stanno nel suo spazio sul server di Mirion Alpha, non nel
 // Cervello e non vicino ai dati di Marco o di Sava. L'IA (Claude Haiku) c'è solo come card dove serve: «Scrivi il preventivo», «Rispondi a questo
 // messaggio» (Clienti), «Sollecita chi non ha pagato» e «Riassumi il mese» (Conti), «Riordina con l'IA» (File); per il resto il cliente usa Claude per conto suo (Marco, 28-11: «fargliela usare solo dove serve»).
-import { ic as icona } from './icone.js?v=mx29kqcb'
+import { ic as icona } from './icone.js?v=mx29pkuu'
 
 // ── attrezzi ─────────────────────────────────────────────────────────────────
 function el (tag, attr = {}, ...figli) {
@@ -110,7 +110,7 @@ async function configura () {
   const r = await fetch('config.json', { cache: 'no-store' }).catch(() => null)
   const d = r?.ok ? await r.json() : null
   // { "prova": true }: il server gira qui nel browser (prova.js), con i dati inventati e l'IA finta, senza Supabase né API
-  if (d?.prova) { schermataStato(NOI ? 'Apro Mirion Alpha' : 'Preparo la prova', NOI ? 'La vostra attività, con i vostri dati. Un attimo…' : 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js?v=mx29kqcb'); await PROVA.prepara(); PROVA.usaIAVera?.(d.api); API = 'prova'; return API }
+  if (d?.prova) { schermataStato(NOI ? 'Apro Mirion Alpha' : 'Preparo la prova', NOI ? 'La vostra attività, con i vostri dati. Un attimo…' : 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js?v=mx29pkuu'); await PROVA.prepara(); PROVA.usaIAVera?.(d.api); API = 'prova'; return API }
   API = d?.api || null
   return API
 }
@@ -1677,7 +1677,7 @@ function pBenvenuto () {
 // con cosa fare ed evitare, una libreria di file come quelli di un cliente vero, «Rifai da zero» (anche ogni volta) e il resoconto di
 // cosa Mirion ha riconosciuto e cosa no. Il listino si fa da solo dai preventivi e dalle entrate; l'Analisi dà i consigli dell'IA.
 let SIM = null
-const simulazione = async () => (SIM ??= await import('./simulazione.js?v=mx29kqcb'))
+const simulazione = async () => (SIM ??= await import('./simulazione.js?v=mx29pkuu'))
 const INS = { lettura: null }
 const paccoScelto = () => leggi('pacco') ?? (DATI.cervello?.settore === 'bnb' ? 'bnb' : 'artigiani')
 let ZITTO = false
