@@ -2,9 +2,9 @@
 // Il server di Mirion Alpha (server/nucleo.mjs, lo stesso che andrà su Supabase) gira qui dentro il browser: niente Supabase, niente
 // chiave di Anthropic, l'IA è finta (risposte di esempio). I dati inventati di Studio Rossi (server/esempio.mjs) si salvano solo in
 // questo browser, sotto «alpha-prova:»; «Ricomincia» li rimette come all'inizio. Si accende quando config.json dice { "prova": true }.
-import { creaAlpha } from './server/nucleo.mjs?v=mx2a7x96'
-import { iaFinta } from './server/memoria.mjs?v=mx2a7x96'
-import { esempio } from './server/esempio.mjs?v=mx2a7x96'
+import { creaAlpha } from './server/nucleo.mjs?v=mx2aiwx0'
+import { iaFinta } from './server/memoria.mjs?v=mx2aiwx0'
+import { esempio } from './server/esempio.mjs?v=mx2aiwx0'
 
 // «Mirion Alpha · la vostra» (Marco, 28-11 sera: «la parte su di me la fai a parte»): la stessa app in demo/alpha-noi/, solo «La vostra»,
 // con le sue chiavi nel browser, così le anteprime (demo/alpha/) e i vostri dati veri non si toccano mai
@@ -81,6 +81,10 @@ export async function prepara () {
     try { localStorage.setItem(A + 'token', JSON.stringify(NOI ? e.tokenVoi : e.tokenCliente)); localStorage.removeItem(A + 'copia') } catch {}
   }
   if (NOI && leggi('dove') !== 'voi') { scrivi('dove', 'voi'); try { localStorage.setItem(A + 'token', JSON.stringify(leggi('chi').voi)) } catch {} }
+  // nella prova non si chiede mai mail e codice (Marco, 29-11: dopo «Entra con un altro invito» o «Esci» restava sull'ingresso):
+  // senza accesso si rientra nell'attività dove eri, come titolare
+  let t = null; try { t = JSON.parse(localStorage.getItem(A + 'token')) } catch {}
+  if (!t) { const chi = leggi('chi'); const d = attivita(); const x = { rossi: chi?.titolare, glicine: chi?.glicine, voi: chi?.voi }[d]; if (x) try { localStorage.setItem(A + 'token', JSON.stringify(x)) } catch {} }
 }
 // l'IA vera (Marco, 28-11: «mettici già l'API»): le card vanno al server di Mirion Alpha, che ha la chiave di Anthropic e un tetto
 // per la prova; i dati restano inventati e nel browser. Se il server non risponde o il tetto è finito, risponde l'IA simulata.
