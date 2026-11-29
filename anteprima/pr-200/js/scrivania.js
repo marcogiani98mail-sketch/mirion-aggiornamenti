@@ -445,11 +445,12 @@ function banner (s, ricarica) {
     const attesa = el('div', { class: 'banner-adesso' }, iconeAlto(true), el('h2', { testo: 'Adesso' }), el('p', { class: 'sopra', testo: 'Leggo Mirion Social dal Cervello…' }), giorniPiccoli.listaGiorno)
     const punto = el('nav', { class: 'il-punto', 'aria-label': 'I numeri di Mirion Social' })
     const carte = el('div', { class: 'banner-social-carte' }, ...Object.keys(CATALOGO.social?.carte ?? {}).map(c => cartaEstensione('social', c)))
-    import('./centro-api.js').then(m => carte.prepend(m.socialDalVivo())) // i dati veri di Instagram e Facebook, quando Meta è collegato (29-11)
+    import('./centro-api.js').then(m => carte.prepend(m.socialDalVivo({ punto }))) // Mirion Social che funziona: stato, tendine, dati veri di Meta e Claude (29-11)
     datiCervello().then(d => {
       const { centro: c } = centroDi('social', d, () => rimetti(s, ricarica))
       c.append(giorniPiccoli.listaGiorno); attesa.replaceChildren(iconeAlto(true), ...c.childNodes)
       punto.replaceChildren(...numeriDi(d, 'social').map(([icona, v, nome, attento]) => el('span', { class: 'punto-voce' + (attento ? ' attento' : '') }, ic(icona), el('b', { testo: v }), el('span', { testo: nome }))))
+      if (punto._vivi) punto.prepend(...punto._vivi)
     }, err => attesa.replaceChildren(el('h2', { testo: 'Adesso' }), el('p', { class: 'sopra', testo: 'Non riesco a leggere Mirion Social: ' + err.message })))
     return el('section', { class: 'banner banner-agenda banner-social', 'aria-label': 'Adesso: Mirion Social' }, giorniPiccoli, punto, sinistra, attesa, carte)
   }

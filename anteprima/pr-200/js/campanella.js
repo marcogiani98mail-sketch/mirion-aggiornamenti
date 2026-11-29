@@ -94,6 +94,7 @@ export const tastoApi = () => apiUno ??= tastoTendina({ icona: 'squares-four', n
       ['Profilo Google dell\'attività', 'Le recensioni nuove con la risposta pronta da approvare; i post sul profilo Google; quante persone hanno chiamato o chiesto le indicazioni.'],
       ['WhatsApp (Meta)', 'Messaggi ai clienti dal numero dell\'attività, con la stessa app Meta. Leggere quelli in arrivo chiede il server sempre acceso.'],
       ['TikTok', 'Il profilo, i follower e gli ultimi video con visualizzazioni, mi piace e commenti. Pubblicare va chiesto a TikTok con la revisione dell\'app.'],
+      ['Claude (Haiku, API di Anthropic)', 'Scrive le risposte ai commenti e i post da un\'idea in due parole: li leggi, li cambi se vuoi e li pubblichi tu. Costa pochi centesimi al giorno.'],
       ['LinkedIn', 'Il tuo profilo e i post a tuo nome, pubblicati da qui. Le pagine aziendali chiedono un permesso in più che LinkedIn approva a parte.']]
     return el('div', { class: 'api-social' }, box,
       el('h3', { testo: 'Cosa porta in Mirion' }),

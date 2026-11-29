@@ -6,7 +6,7 @@ import { el, api, notifica } from './base.js'
 import { ic } from './icone.js'
 
 const META = 'Meta: Facebook, Instagram, WhatsApp'
-export const SOCIAL = [META, 'TikTok', 'LinkedIn'] // i gruppi di Mirion Social (Marco, 29-11: «la pagina social deve essere completa»)
+export const SOCIAL = [META, 'TikTok', 'LinkedIn', 'Claude'] // i gruppi di Mirion Social (Marco, 29-11: «la pagina social deve essere completa»; «metti l'API di Haiku su Mirion»)
 // l'accesso di ogni piattaforma: la sua finestra, che torna su mirionsoftware.com/social
 const ACCESSO = { [META]: { api: '/api/meta', nome: 'Facebook' }, TikTok: { api: '/api/tiktok', nome: 'TikTok' }, LinkedIn: { api: '/api/linkedin', nome: 'LinkedIn' } }
 // le chiavi del centro: quelle delle estensioni (Meta) e quella di Claude, che usano tutte
@@ -99,35 +99,145 @@ function whatsapp () {
   } }, el('p', { class: 'sopra', testo: 'WhatsApp è pronto. Prova: manda il messaggio di prova di Meta a un numero.' }), el('div', { class: 'riga-form' }, numero, el('button', { class: 'secondario', testo: 'Manda la prova' })))
 }
 
-// Mirion Social con i dati veri (in «Adesso», vista Social): i commenti Instagram senza risposta, con la casella per rispondere,
-// e gli ultimi post. Senza collegamento (o con la Mirion vecchia) non si vede niente
-export function socialDalVivo () {
-  const box = el('div', { class: 'social-vivo', hidden: true })
-  Promise.all([api('/api/meta/riepilogo').catch(() => ({ instagram: [], facebook: [] })), api('/api/tiktok/video').catch(() => [])]).then(([r, tiktok]) => {
-    if (!r.instagram.length && !r.facebook.length && !tiktok.length) return
+// Mirion Social che funziona (Marco, 29-11: «devono funzionare su Mirion, metti l'API di Haiku su Mirion e iniziamo a sviluppare il
+// funzionamento con la dashboard che abbiamo su Social quando si apre» · «mettiamo delle tendine apposite»). In «Adesso», vista
+// Social: in cima cosa è collegato (Meta, Claude), poi una fila di tendine, ognuna scende sotto la fila quando la tocchi:
+// Commenti, Post, Scrivi un post, WhatsApp, Numeri, Collegamenti. I dati sono quelli veri di Meta; Claude (Haiku) prepara i testi,
+// Marco li legge e li pubblica lui. punto: la riga dei numeri di Adesso, dove vanno anche follower e commenti da rispondere
+export function socialDalVivo ({ punto = null } = {}) {
+  const box = el('div', { class: 'social-vivo' }, el('p', { class: 'sopra', testo: 'Guardo Meta e Claude…' }))
+  const carica = async (forza = false) => {
+    let meta
+    try { meta = await api('/api/meta') } catch (e) {
+      return box.replaceChildren(el('div', { class: 'est-box social-vivo-stato' }, el('p', { class: 'sopra', testo: vecchia(e) ? 'Mirion Social con i dati veri lavora con la versione nuova di Mirion: quando è installata, qui ci sono commenti, post e le risposte di Claude.' : 'Meta non risponde: ' + e.message })))
+    }
+    const [imp, r, tiktok] = await Promise.all([
+      api('/api/impostazioni').catch(() => []),
+      meta.token && !meta.problema ? api('/api/meta/riepilogo' + (forza ? '?forza=1' : '')).catch(e => ({ instagram: [], facebook: [], errore: e.message })) : Promise.resolve({ instagram: [], facebook: [] }),
+      api('/api/tiktok/video').catch(() => [])])
+    const claude = imp.some(c => c.nome === 'ANTHROPIC_API_KEY' && c.presente)
+    const collegato = Boolean(meta.token && !meta.problema)
     const commenti = r.instagram.flatMap(i => i.daRispondere.map(c => ({ ...c, profilo: i.nome })))
-    const post = [...r.instagram.flatMap(i => i.post.map(p => ({ ...p, dove: 'Instagram' }))), ...r.facebook.flatMap(f => f.post.map(p => ({ ...p, dove: 'Facebook' }))), ...tiktok.map(p => ({ ...p, dove: 'TikTok' }))].sort((a, b) => String(b.quando).localeCompare(String(a.quando))).slice(0, 6)
-    box.replaceChildren(
-      el('div', { class: 'est-box' }, el('div', { class: 'est-carta-cima' }, el('span', { class: 'est-api-segno' }, ic('paper-plane-tilt')), el('b', { testo: `Commenti da rispondere (${commenti.length})` })),
-        ...(commenti.length ? commenti.slice(0, 8).map(rispondi) : [el('p', { class: 'sopra', testo: 'Nessun commento aspetta una risposta.' })])),
-      el('div', { class: 'est-box' }, el('div', { class: 'est-carta-cima' }, el('span', { class: 'est-api-segno' }, ic('calendar-dots')), el('b', { testo: 'Gli ultimi post' })),
-        ...(post.length ? post.map(p => el('a', { class: 'social-vivo-post', href: p.link ?? '#', target: '_blank', rel: 'noopener' }, el('b', { testo: p.dove }), el('span', { testo: p.testo || '(senza testo)' }), p.piace != null ? el('small', { testo: `${p.piace} mi piace · ${p.commenti ?? 0} commenti` }) : null)) : [el('p', { class: 'sopra', testo: 'Nessun post letto.' })])))
-    box.hidden = false
-  }).catch(() => {})
+    const post = [...r.instagram.flatMap(i => i.post.map(p => ({ ...p, dove: 'Instagram' }))), ...r.facebook.flatMap(f => f.post.map(p => ({ ...p, dove: 'Facebook' }))), ...tiktok.map(p => ({ ...p, dove: 'TikTok' }))].sort((a, b) => String(b.quando).localeCompare(String(a.quando)))
+    const seguaci = r.instagram.reduce((t, i) => t + (i.seguaci ?? 0), 0)
+    // i numeri veri nella riga di Adesso
+    if (punto && collegato) {
+      punto.querySelectorAll('.punto-vivo').forEach(n => n.remove())
+      const voce = (icona, v, nome, attento) => el('span', { class: 'punto-voce punto-vivo' + (attento ? ' attento' : '') }, ic(icona), el('b', { testo: String(v) }), el('span', { testo: nome }))
+      punto._vivi = [voce('paper-plane-tilt', commenti.length, 'da rispondere', commenti.length > 0), voce('users-three', seguaci, 'follower Instagram')] // li rimette anche Adesso, quando ridisegna i numeri
+      punto.prepend(...punto._vivi)
+    }
+    const stato = el('div', { class: 'social-vivo-stato' },
+      pillola(collegato, collegato ? `Meta collegato${meta.chi ? ': ' + meta.chi : ''}` : meta.problema ? 'Meta da ricollegare' : 'Meta da collegare'),
+      pillola(claude, claude ? 'Claude pronto (Haiku)' : 'Manca la chiave di Claude'),
+      r.errore ? el('span', { class: 'sopra attenzione', testo: 'Non leggo i dati: ' + r.errore }) : null,
+      el('button', { type: 'button', class: 'quieto social-vivo-aggiorna', title: 'Rilegge subito da Meta', onclick: () => carica(true) }, ic('arrows-clockwise'), ' Aggiorna'))
+    const tendine = [
+      ['commenti', 'paper-plane-tilt', `Commenti${commenti.length ? ' (' + commenti.length + ')' : ''}`, () => pannelloCommenti(commenti, collegato, claude)],
+      ['post', 'squares-four', `Post${post.length ? ' (' + post.length + ')' : ''}`, () => pannelloPost(post, collegato)],
+      ['scrivi', 'sparkle', 'Scrivi un post', () => pannelloScrivi(meta, collegato, claude)],
+      ['whatsapp', 'device-mobile', 'WhatsApp', () => meta.whatsapp ? whatsapp() : el('p', { class: 'sopra', testo: 'WhatsApp non è ancora collegato: in Collegamenti scrivi l’ID del numero di telefono (nell’app Meta: WhatsApp → Configurazione API).' })],
+      ['numeri', 'target', 'Numeri', () => pannelloNumeri(r, tiktok, collegato)],
+      ['collega', 'sliders-horizontal', 'Collegamenti', () => centroControllo({ solo: SOCIAL })]]
+    box.replaceChildren(el('div', { class: 'est-box social-vivo-cruscotto' }, stato, filaTendine(tendine, !collegato || !claude ? 'collega' : commenti.length ? 'commenti' : null)))
+  }
+  carica()
   return box
 }
 
-function rispondi (c) {
+const pillola = (si, testo) => el('span', { class: 'social-pillola' + (si ? ' si' : '') }, ic(si ? 'check-circle' : 'clock'), ' ' + testo)
+
+// la fila di tendine: tocchi una casella e sotto scende la sua tendina; la ritocchi e si richiude. Se ne apre una sola alla volta
+const TENDINA_SOCIAL = 'mirion:social-tendina'
+function filaTendine (voci, iniziale) {
+  const sotto = el('div', { class: 'social-tendina', hidden: true })
+  let aperta = null
+  try { aperta = localStorage.getItem(TENDINA_SOCIAL) } catch {}
+  if (!voci.some(([id]) => id === aperta)) aperta = iniziale
+  const tasti = voci.map(([id, icona, nome, fa]) => el('button', { type: 'button', class: 'social-casella', 'aria-expanded': 'false', 'data-id': id, onclick: () => apri(aperta === id ? null : id) }, ic(icona), ' ', nome, ic('caret-down')))
+  const apri = id => {
+    aperta = id
+    try { id ? localStorage.setItem(TENDINA_SOCIAL, id) : localStorage.removeItem(TENDINA_SOCIAL) } catch {}
+    tasti.forEach(t => { const su = t.dataset.id === id; t.classList.toggle('aperta', su); t.setAttribute('aria-expanded', String(su)) })
+    const voce = voci.find(([v]) => v === id)
+    if (!voce) { sotto.hidden = true; return sotto.replaceChildren() }
+    const t = tasti.find(x => x.dataset.id === id)
+    sotto.style.setProperty('--da', `${t.offsetLeft + t.offsetWidth / 2}px`) // la tendina parte dalla casella toccata
+    sotto.replaceChildren(voce[3]()); sotto.hidden = false
+    sotto.classList.remove('scende'); void sotto.offsetWidth; sotto.classList.add('scende')
+  }
+  const fila = el('div', { class: 'social-fila' }, ...tasti)
+  queueMicrotask(() => apri(aperta))
+  return el('div', { class: 'social-tendine' }, fila, sotto)
+}
+
+function pannelloCommenti (commenti, collegato, claude) {
+  if (!collegato) return el('p', { class: 'sopra', testo: 'Collega Meta (tendina Collegamenti) e qui arrivano i commenti di Instagram che aspettano una risposta.' })
+  if (!commenti.length) return el('p', { class: 'sopra', testo: 'Nessun commento aspetta una risposta.' })
+  const righe = commenti.slice(0, 12).map(c => rispondi(c, claude))
+  const tutte = claude ? el('button', { type: 'button', class: 'secondario', onclick: async e => {
+    const b = e.currentTarget; b.disabled = true
+    for (const r of righe) if (r.isConnected) await r.prepara?.()
+    b.disabled = false
+  } }, ic('sparkle'), ' Prepara tutte le risposte con Claude') : null
+  return el('div', { class: 'social-pannello' }, tutte ? el('div', { class: 'bottoni' }, tutte, el('span', { class: 'sopra piccolo', testo: 'Le leggi una per una e pubblichi solo quelle che vanno bene.' })) : null, ...righe)
+}
+
+function pannelloPost (post, collegato) {
+  if (!collegato && !post.length) return el('p', { class: 'sopra', testo: 'Collega Meta e qui vedi gli ultimi post di Instagram e Facebook, con mi piace e commenti.' })
+  if (!post.length) return el('p', { class: 'sopra', testo: 'Nessun post letto.' })
+  return el('div', { class: 'social-pannello' }, ...post.slice(0, 12).map(p => el('a', { class: 'social-vivo-post', href: p.link ?? '#', target: '_blank', rel: 'noopener' },
+    el('b', { testo: p.dove }), el('span', { testo: p.testo || '(senza testo)' }),
+    el('small', { testo: [p.quando ? new Date(p.quando).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : null, p.piace != null ? `${p.piace} mi piace` : null, p.commenti != null ? `${p.commenti} commenti` : null].filter(Boolean).join(' · ') }))))
+}
+
+// l'idea in due parole, Claude scrive il post, Marco lo legge e lo pubblica sulla pagina Facebook
+function pannelloScrivi (meta, collegato, claude) {
+  const idea = el('textarea', { rows: 2, placeholder: 'L’idea del post, in due parole (es. «da lunedì apriamo anche la domenica mattina»)' })
+  const testo = el('textarea', { rows: 5, placeholder: 'Qui il post: scrivilo tu o fallo scrivere a Claude' })
+  let dove = 'Facebook', pagina = meta.pagine?.[0]?.id ?? null
+  const scelta = (lista, attuale, cambia) => { const f = el('div', { class: 'social-scelte' }); const disegna = () => f.replaceChildren(...lista.map(([v, n]) => el('button', { type: 'button', class: 'social-chip' + (v === attuale ? ' su' : ''), onclick: () => { attuale = v; cambia(v); disegna() } }, n))); disegna(); return f }
+  return el('div', { class: 'social-pannello' },
+    el('label', { class: 'centro-api-campo' }, el('span', { testo: 'Per' }), scelta([['Facebook', 'Facebook'], ['Instagram', 'Instagram']], dove, v => { dove = v })),
+    idea,
+    el('div', { class: 'bottoni' }, el('button', { type: 'button', class: 'secondario', disabled: !claude, title: claude ? 'Claude (Haiku) scrive il post: lo leggi prima di pubblicarlo' : 'Scrivi prima la chiave di Claude in Collegamenti', onclick: async e => {
+      const b = e.currentTarget; b.disabled = true
+      try { testo.value = (await api('/api/meta/scrivi-post', { idea: idea.value, dove })).testo; testo.focus() } catch (err) { notifica(err.message, { tipo: 'sempre' }) } finally { b.disabled = false }
+    } }, ic('sparkle'), ' Scrivi con Claude')),
+    testo,
+    meta.pagine?.length > 1 ? el('label', { class: 'centro-api-campo' }, el('span', { testo: 'Pagina' }), scelta(meta.pagine.map(p => [p.id, p.nome]), pagina, v => { pagina = v })) : null,
+    el('div', { class: 'bottoni' },
+      el('button', { type: 'button', class: 'primario', disabled: !collegato || !pagina, title: collegato ? '' : 'Collega prima Meta', onclick: async () => {
+        if (dove === 'Instagram') return notifica('Su Instagram si pubblica con una foto: per ora copia il testo e mettilo nel post dall’app. La pubblicazione con foto arriva dopo.', { tipo: 'sempre' })
+        try { await api('/api/meta/facebook', { pagina, testo: testo.value }); notifica('Post pubblicato sulla pagina Facebook.', { tipo: 'sempre' }); testo.value = ''; idea.value = '' } catch (err) { notifica(err.message, { tipo: 'sempre' }) }
+      } }, 'Pubblica'),
+      el('button', { type: 'button', class: 'quieto', onclick: () => navigator.clipboard?.writeText(testo.value).then(() => notifica('Testo copiato.', { tipo: 'sempre' })) }, ic('copy'), ' Copia')))
+}
+
+function pannelloNumeri (r, tiktok, collegato) {
+  if (!collegato && !tiktok.length) return el('p', { class: 'sopra', testo: 'Collega Meta e qui vedi follower, post e commenti di ogni profilo.' })
+  const riga = (nome, valori) => el('div', { class: 'social-numeri-riga' }, el('b', { testo: nome }), ...valori.map(([v, n]) => el('span', {}, el('strong', { testo: String(v ?? 0) }), ' ' + n)))
+  const settimana = Date.now() - 7 * 864e5
+  return el('div', { class: 'social-pannello' },
+    ...r.instagram.map(i => riga('@' + i.nome, [[i.seguaci, 'follower'], [i.post.filter(p => Date.parse(p.quando) > settimana).length, 'post in 7 giorni'], [i.post.reduce((t, p) => t + (p.piace ?? 0), 0), 'mi piace sugli ultimi'], [i.daRispondere.length, 'da rispondere']])),
+    ...r.facebook.map(f => riga(f.nome, [[f.post.length, 'post recenti'], [f.post.filter(p => Date.parse(p.quando) > settimana).length, 'in 7 giorni']])),
+    tiktok.length ? riga('TikTok', [[tiktok.length, 'video letti']]) : null,
+    r.letto ? el('p', { class: 'sopra piccolo', testo: 'Letto alle ' + new Date(r.letto).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) }) : null)
+}
+
+function rispondi (c, claude = true) {
   const testo = el('input', { type: 'text', placeholder: 'Scrivi la risposta', autocomplete: 'off' })
+  const prepara = async b => {
+    if (b) b.disabled = true
+    try { testo.value = (await api('/api/meta/bozza', { testo: c.testo, chi: c.chi, post: c.post })).testo } catch (err) { notifica(err.message, { tipo: 'sempre' }) } finally { if (b) b.disabled = false }
+  }
   const riga = el('form', { class: 'social-vivo-commento', onsubmit: async e => {
     e.preventDefault()
     try { await api('/api/meta/rispondi', { commento: c.id, testo: testo.value }); notifica('Risposta pubblicata su Instagram.', { tipo: 'sempre' }); riga.remove() } catch (err) { notifica(err.message, { tipo: 'sempre' }) }
   } }, el('p', {}, el('b', { testo: '@' + (c.chi ?? '?') }), ' ', c.testo ?? ''), el('small', { class: 'sopra', testo: `su «${c.post || 'un post'}» · @${c.profilo}` }), el('div', { class: 'riga-form' }, testo,
     // la risposta pronta di Claude, con l'API (Haiku): la leggi, la cambi se vuoi, e premi Rispondi
-    el('button', { type: 'button', class: 'quieto', title: 'Claude scrive la risposta: la leggi prima di pubblicarla', onclick: async e => {
-      const b = e.currentTarget; b.disabled = true
-      try { testo.value = (await api('/api/meta/bozza', { testo: c.testo, chi: c.chi, post: c.post })).testo; testo.focus() } catch (err) { notifica(err.message, { tipo: 'sempre' }) } finally { b.disabled = false }
-    } }, ic('sparkle'), ' Scrivi con Claude'),
+    claude ? el('button', { type: 'button', class: 'quieto', title: 'Claude scrive la risposta: la leggi prima di pubblicarla', onclick: e => prepara(e.currentTarget) }, ic('sparkle'), ' Scrivi con Claude') : null,
     el('button', { class: 'secondario', testo: 'Rispondi' })))
+  riga.prepara = () => testo.value.trim() ? null : prepara()
   return riga
 }
