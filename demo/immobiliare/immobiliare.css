@@ -185,3 +185,11 @@ body.tema-unocase .avatar { color: #fff; }
 .spiega p { margin: 0; line-height: 1.5; }
 .spiega small { display: block; margin-top: 4px; color: var(--sub); line-height: 1.45; }
 @keyframes entra { from { opacity: 0; transform: translateY(-4px) } to { opacity: 1; transform: none } }
+
+/* «Portali» (30-11): tabella portale per portale, scorre da sola sul telefono */
+.tab-scorre { overflow-x: auto; margin-top: 8px; }
+.tab-portali { display: grid; grid-template-columns: minmax(120px, 1.3fr) minmax(130px, 1.6fr) repeat(5, minmax(84px, 1fr)); gap: 10px 14px; align-items: center; min-width: 760px; font-size: 14px; }
+.tab-portali .th { font-size: 12px; color: var(--sub); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.tab-portali .conb { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.tab-portali .conb .b { height: 9px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; } .tab-portali .conb .b i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--t), var(--t2)); }
+.tab-portali .caro { color: #ffb38a; font-weight: 800; }

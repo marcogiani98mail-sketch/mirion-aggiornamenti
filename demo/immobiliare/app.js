@@ -95,7 +95,7 @@ const agente = id => D.AGENTI.find(a => a.id === id) ?? D.AGENTI[0]
 // la titolare vede tutto; il responsabile tutto il lavoro ma non i conti; il collaboratore solo i suoi immobili, clienti e visite
 const RUOLI = {
   titolare: { nome: 'Titolare', chi: 'a1', vede: null },
-  responsabile: { nome: 'Responsabile', chi: 'a4', vede: ['voi', 'oggi', 'richieste', 'immobili', 'agenda', 'clienti', 'trattative', 'brevi', 'social', 'squadra'] },
+  responsabile: { nome: 'Responsabile', chi: 'a4', vede: ['voi', 'oggi', 'richieste', 'immobili', 'agenda', 'clienti', 'trattative', 'brevi', 'social', 'portali', 'squadra'] },
   collaboratore: { nome: 'Collaboratore', chi: 'a2', vede: ['oggi', 'richieste', 'immobili', 'agenda', 'clienti', 'trattative', 'social'], solo: true }
 }
 const ruolo = () => RUOLI[S.ruolo] ?? RUOLI.titolare
@@ -177,6 +177,7 @@ const SPIEGA = {
   trattative: ['Le trattative dalla proposta al rogito, con i documenti e gli adempimenti (antiriciclaggio, privacy, fattura).', 'Mirion tiene la lista e le scadenze; le verifiche le fate voi.'],
   brevi: ['Gli affitti brevi: arrivi, partenze, pulizie e messaggi agli ospiti.', 'I calendari arrivano da Booking e Airbnb con il loro link iCal.'],
   social: ['Il calendario dei contenuti legato agli immobili: video, drone, reel, e quali portano richieste.', 'Con Instagram, Facebook e YouTube collegati si vedono i numeri veri.'],
+  portali: ['Tutti i portali insieme: quante richieste porta ognuno, quanto costa ogni richiesta, quali annunci vanno e quali sono fermi, e l\'invio di un annuncio a tutti dopo i controlli.', 'Le richieste si leggono dalla vostra mail; i costi degli abbonamenti li inserite voi una volta. L\'invio passa dal vostro gestionale annunci, che è già partner dei portali; le visualizzazioni arrivano dall\'export mensile dei pannelli.'],
   squadra: ['Chi fa cosa: impegni, immobili e provvigioni di ogni persona.', 'Ognuno vede il suo lavoro; il titolare vede tutto. Prova i ruoli dalla striscia in alto.'],
   conti: ['Provvigioni incassate e in arrivo, spese e quanto costa ogni richiesta per canale.', 'Solo il titolare vede questa pagina.'],
   collegamenti: ['Qui la demo diventa la vostra Mirion: si collegano i vostri account e si importano i vostri dati.', 'Le password le inserite voi; le chiavi restano sul server, mai nel browser.'],
@@ -231,7 +232,7 @@ function porta () {
 const VOCI = [
   ['voi', 'Il vostro lavoro', 'target'], ['oggi', 'Oggi', 'house'], ['richieste', 'Richieste', 'paper-plane-tilt'], ['immobili', 'Immobili', 'casa'], ['agenda', 'Agenda', 'calendar-dots'],
   ['clienti', 'Clienti', 'users-three'], ['trattative', 'Trattative', 'stretta'], ['brevi', 'Affitti brevi', 'letto'], ['social', 'Social e video', 'megafono'],
-  ['squadra', 'Squadra', 'briefcase'], ['conti', 'Conti', 'euro'], ['collegamenti', 'Collegamenti', 'spina']
+  ['portali', 'Portali', 'portale'], ['squadra', 'Squadra', 'briefcase'], ['conti', 'Conti', 'euro'], ['collegamenti', 'Collegamenti', 'spina']
 ]
 function gestionale (pag, arg) {
   document.body.classList.remove('lato-clienti')
@@ -239,7 +240,7 @@ function gestionale (pag, arg) {
   const barra = h('nav', { class: 'barra card', 'aria-label': 'Sezioni' },
     h('div', { class: 'chi' }, logo(), h('div', {}, h('b', {}, tema().agenzia), h('small', {}, ruolo().vede ? `${agente(ruolo().chi).nome} · ${ruolo().nome.toLowerCase()}` : 'Mirion Alpha · agenzia'))),
     VOCI.filter(([id]) => puoVedere(id)).map(([id, nome, i]) => h('a', { href: '#g/' + id, 'aria-current': (pag === id || (pag === 'immobile' && id === 'immobili')) ? 'page' : null }, ic(i), h('span', {}, nome), id === 'richieste' && nuove ? h('span', { class: 'pill t', style: { marginLeft: 'auto', padding: '1px 8px' } }, nuove) : null)))
-  const P = { voi: pVoi, oggi: pOggi, richieste: pRichieste, immobili: pImmobili, immobile: pImmobile, agenda: pAgenda, clienti: pClienti, trattative: pTrattative, brevi: pBrevi, social: pSocial, squadra: pSquadra, conti: pConti, collegamenti: pCollegamenti }
+  const P = { voi: pVoi, oggi: pOggi, richieste: pRichieste, immobili: pImmobili, immobile: pImmobile, agenda: pAgenda, clienti: pClienti, trattative: pTrattative, brevi: pBrevi, social: pSocial, portali: pPortali, squadra: pSquadra, conti: pConti, collegamenti: pCollegamenti }
   return h('div', {}, striscia('g'), h('div', { class: 'app' }, barra, h('section', { class: 'pagina card' }, spiegazione(puoVedere(pag) && P[pag] ? pag : 'oggi'), (puoVedere(pag) && P[pag] ? P[pag] : pOggi)(arg))))
 }
 
@@ -453,6 +454,64 @@ function pSocial () {
         bottoneIA('Idee per i prossimi 5 contenuti', 'Cinque idee dalla vostra settimana:\n1. Reel «prima e dopo» dell\'home staging della villa di Banchette (avete già le foto).\n2. TikTok «Venduto in 26 giorni» per il trilocale di Strambino, dopo il rogito di dopodomani.\n3. Intervista di strada: «Quanto costa casa a Ivrea?» con i vostri dati reali di vendita.\n4. Drone sulla Serra per l\'attico, con la musica del territorio.\n5. Carosello «3 cose da controllare prima della proposta», collegato al vostro articolo sulla condizione sospensiva.', 'ia-soc', 'Idee'),
         bottoneIA('Didascalia del reel di oggi', 'Il tramonto visto dal drone, sopra una villa con giardino di 1.800 mq e piscina, a due passi da Ivrea.\nSette locali, taverna, home staging già fatto.\nVuoi vederla dal vivo? Prenota la visita dal link in bio: scegli tu il giorno.\n#ivrea #canavese #villa #casaconpiscina #videoagenzia', 'ia-soc', 'Didascalia')),
       h('div', { id: 'ia-soc' })))
+}
+
+// «Portali» (Uno Case, 30-11: «un'interfaccia dove mette tutti insieme i portali delle case e gli dia un resoconto ... e tutto
+// possa essere inviato nella maniera più dovuta»): numeri e costo per richiesta per portale, annuncio per annuncio, il resoconto
+// scritto e l'invio con i controlli. Dati inventati; nella versione vera le richieste arrivano dalla mail e l'invio dal gestionale annunci
+const PORTALI_MESE = [
+  { n: 'Immobiliare.it', ric: 41, ora: 78, vis: 14, prop: 3, costo: 390, peso: 0.5 },
+  { n: 'Idealista', ric: 22, ora: 81, vis: 9, prop: 2, costo: 140, peso: 0.27 },
+  { n: 'Casa.it', ric: 11, ora: 70, vis: 3, prop: 0, costo: 120, peso: 0.13 },
+  { n: 'Subito', ric: 6, ora: 66, vis: 1, prop: 0, costo: 49, peso: 0.07 },
+  { n: 'Wikicasa', ric: 3, ora: 100, vis: 1, prop: 0, costo: 0, peso: 0.03 }
+]
+function pPortali () {
+  const via = tema().gestionale ?? 'il vostro gestionale annunci'
+  const tot = PORTALI_MESE.reduce((a, p) => ({ ric: a.ric + p.ric, costo: a.costo + p.costo, prop: a.prop + p.prop }), { ric: 0, costo: 0, prop: 0 })
+  const maxR = Math.max(...PORTALI_MESE.map(p => p.ric))
+  const attivi = S.immobili.filter(i => i.stato !== 'venduto' && i.stato !== 'nuovo')
+  const statoAnn = i => { const r = i.richieste ?? 0, g = i.online ?? 0; return g > 35 && r / g < 0.5 ? ['no', 'fermo'] : r / Math.max(g, 1) < 0.6 ? ['att', 'poche richieste'] : ['ok', 'va bene'] }
+  const resoconto = () => `Resoconto della settimana, portali:\n· Immobiliare.it porta metà delle richieste (${PORTALI_MESE[0].ric} nel mese) e tutte le proposte importanti, ma costa ${euro(Math.round(PORTALI_MESE[0].costo / PORTALI_MESE[0].ric))} a richiesta.\n· Idealista costa ${euro(Math.round(PORTALI_MESE[1].costo / PORTALI_MESE[1].ric))} a richiesta e risponde meglio sulle ville: conviene spostare lì la vetrina della villa di Banchette.\n· Casa.it: ${PORTALI_MESE[2].ric} richieste e nessuna proposta in un mese. Valutate se rinnovare l'abbonamento a gennaio.\n· Il rustico di Borgofranco è fermo: ${imm('i6')?.online ?? 40} giorni online e poche richieste. Rifate le foto con il drone o ritoccate il prezzo del 5%.\n· Risposte entro un'ora: ${Math.round(PORTALI_MESE.reduce((a, p) => a + p.ora * p.ric, 0) / tot.ric)}%. Le richieste della domenica aspettano fino al lunedì: attivate la risposta pronta del weekend.`
+  // l'invio con i controlli: un annuncio, una volta, per tutti i portali
+  const sel = S.invio?.imm && imm(S.invio.imm) ? imm(S.invio.imm) : (S.immobili.find(i => i.stato === 'nuovo') ?? S.immobili[0])
+  const controlli = i => [
+    ['Classe energetica e indice di prestazione', Boolean(i.classe), 'obbligatori per legge negli annunci'],
+    ['Comune con codice ISTAT e coordinate', true, 'senza, Immobiliare.it scarta l\'annuncio'],
+    ['Almeno 10 foto e planimetria', i.stato !== 'nuovo' || Boolean(S.fatte['foto-' + i.id]), i.stato === 'nuovo' && !S.fatte['foto-' + i.id] ? 'servizio foto in agenda domani' : 'foto, planimetria e video caricati'],
+    ['Mandato valido', fraGiorni(i.mandato) >= 0, fraGiorni(i.mandato) >= 0 ? 'scade fra ' + fraGiorni(i.mandato) + ' giorni' : 'scaduto: rinnovarlo prima di pubblicare'],
+    ['Prezzo coerente con le quotazioni della zona', 'avviso', i.prezzo > 300000 ? 'un po\' sopra la media OMI della zona: si può pubblicare' : 'nella media OMI della zona'],
+    ['Descrizione in italiano, inglese e francese', true, 'scritta dall\'IA, controllata dall\'agente']
+  ]
+  const ck = controlli(sel); const blocca = ck.some(c => c[1] === false)
+  const stati = S.invio?.imm === sel.id ? S.invio.stati : null
+  const invia = () => {
+    cambia(s => { s.invio = { imm: sel.id, stati: Object.fromEntries(PORTALI_MESE.map(p => [p.n, 'inviato'])) } })
+    PORTALI_MESE.forEach((p, k) => setTimeout(() => cambia(s => { if (s.invio?.imm === sel.id) s.invio.stati[p.n] = 'online' }), 900 + k * 550))
+    avviso(`Annuncio controllato e passato a ${via}: lo pubblica su ${PORTALI_MESE.length} portali.`)
+  }
+  return h('div', {},
+    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'Portali'), h('p', {}, 'Tutti i portali insieme: cosa porta ognuno, quanto costa, quali annunci vanno, e un annuncio inviato a tutti nel modo giusto.')),
+      h('div', { class: 'azioni' }, h('label', { class: 'quieto', style: { cursor: 'pointer' } }, ic('upload-simple'), 'Carica l\'export dei portali', h('input', { type: 'file', accept: '.csv,.xlsx', hidden: true, onchange: () => avviso('Letto: visualizzazioni e salvataggi del mese, annuncio per annuncio.') })))),
+    h('div', { class: 'numeri quattro' }, [['Richieste dai portali (mese)', tot.ric], ['Abbonamenti (mese)', euro(tot.costo)], ['Costo medio per richiesta', euro(Math.round(tot.costo / tot.ric))], ['Proposte arrivate dai portali', tot.prop]].map(([t, n]) => h('div', { class: 'numero' }, h('b', {}, n), h('span', {}, t)))),
+    h('div', { class: 'blocco', style: { marginTop: '16px' } }, h('div', { class: 'riga-t' }, h('h2', {}, ic('grafico'), 'Portale per portale, questo mese'), bottoneIA('Scrivi il resoconto', resoconto, 'ia-portali', 'Resoconto della settimana')),
+      h('div', { class: 'tab-scorre' }, h('div', { class: 'tab-portali' },
+        ['Portale', 'Richieste', 'Risposta entro 1 ora', 'Visite', 'Proposte', 'Abbonamento', 'Costo per richiesta'].map(t => h('span', { class: 'th' }, t)),
+        PORTALI_MESE.map(p => [h('b', {}, p.n), h('span', { class: 'conb' }, h('span', { class: 'b' }, h('i', { style: { width: Math.round(p.ric / maxR * 100) + '%' } })), p.ric), h('span', {}, p.ora + '%'), h('span', {}, p.vis), h('span', {}, p.prop), h('span', {}, p.costo ? euro(p.costo) : 'gratis'), h('span', { class: p.costo && p.costo / p.ric > 15 ? 'caro' : '' }, p.costo ? euro(Math.round(p.costo / p.ric)) : '—')]))),
+      h('div', { id: 'ia-portali' })),
+    h('div', { class: 'due-col', style: { marginTop: '16px' } },
+      h('div', { class: 'blocco' }, h('h2', {}, ic('casa'), 'Annuncio per annuncio'),
+        h('div', { class: 'lista' }, attivi.map(i => { const [cl, st] = statoAnn(i); const r = i.richieste ?? 0
+          return h('a', { class: 'voce', href: '#g/immobile/' + i.id, style: { color: 'inherit' } }, h('span', { class: 'tondo' }, ic('casa')), h('div', { class: 't' }, h('b', {}, `${i.titolo}, ${i.comune}`),
+            h('small', {}, `${i.online ?? 0} giorni online · ${r} richieste: ` + PORTALI_MESE.slice(0, 3).map(p => `${p.n} ${Math.round(r * p.peso)}`).join(', '))), h('span', { class: 'pill ' + cl }, st)) }))),
+      h('div', { class: 'blocco' }, h('h2', {}, ic('paper-plane-tilt'), 'Invia un annuncio a tutti'),
+        h('div', { class: 'chips' }, S.immobili.filter(i => i.stato !== 'venduto').slice(0, 6).map(i => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(i.id === sel.id), onclick: () => cambia(s => { s.invio = { imm: i.id, stati: null } }) }, i.rif))),
+        h('p', { class: 'piccolo' }, `${sel.titolo}, ${sel.comune}: prima dell'invio Mirion controlla tutto una volta, per tutti i portali.`),
+        h('div', { class: 'lista' }, ck.map(([t, ok, nota]) => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic(ok === true ? 'check' : ok === 'avviso' ? 'warning' : 'x')), h('div', { class: 't' }, h('b', {}, t), h('small', {}, nota)),
+          ok === false && t.startsWith('Almeno') ? h('button', { class: 'quieto', type: 'button', onclick: () => cambia(s => { s.fatte['foto-' + sel.id] = true; avviso('Foto, planimetria e video caricati dal servizio di Sara.') }) }, 'Segna come fatto') : null))),
+        h('div', { class: 'azioni', style: { justifyContent: 'flex-start', marginTop: '10px' } }, h('button', { class: 'bot', type: 'button', disabled: blocca, onclick: invia }, ic('paper-plane-right'), 'Invia a tutti i portali'),
+          blocca ? h('span', { class: 'piccolo' }, 'Prima si sistema quello che manca.') : h('span', { class: 'piccolo' }, `Passa da ${via}, già partner dei portali.`)),
+        stati ? h('div', { class: 'chips', style: { marginTop: '10px' } }, PORTALI_MESE.map(p => h('span', { class: 'pill ' + (stati[p.n] === 'online' ? 'ok' : 'att') }, stati[p.n] === 'online' ? ic('check') : null, `${p.n}: ${stati[p.n]}`))) : null)))
 }
 
 function pSquadra () {
