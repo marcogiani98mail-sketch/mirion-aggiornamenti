@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirion · Regia</title>
+<link rel="stylesheet" href="regia.css">
+</head>
+<body>
+<div class="luci" aria-hidden="true"></div>
+<header class="cima">
+  <span class="marchio">Mirion</span><span class="sotto">la regia</span>
+  <a class="vecchia" href="../index.html#scrivania">Apri la Mirion di oggi</a>
+</header>
+<nav class="schede" id="schede"></nav>
+<main id="pagina"></main>
+<script type="module" src="regia.js"></script>
+</body>
+</html>

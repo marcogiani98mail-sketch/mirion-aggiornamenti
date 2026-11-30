@@ -1,0 +1,15 @@
+# Il kit comune
+
+Passo 2 della ricostruzione (vedi `ricostruzione/LEGGIMI.md`). Il kit è quello che tutti i prodotti (Alpha, Fit, Trainer,
+Uno Case, i prossimi) e la regia (Mirion) usano allo stesso modo. Per ora contiene le due regole che reggono tutto il resto:
+
+| File | Cosa fa |
+| --- | --- |
+| `ruoli.js` | chi entra e con quali accessi: proprietario, socio, fondatore di un prodotto, collaboratore, tester, cliente, opportunità |
+| `pannello.js` | il pannello: le 5 risposte che ogni prodotto dà alla regia (come stai, chi ti usa, quanto costi, cosa è successo, come ti provo) |
+| `adattatori/alpha.js` | il pannello di Mirion Alpha, ricavato da quello che Alpha già restituisce a Marco (`GET /admin/clienti`): Alpha non si tocca |
+
+Prove: `node app/kit/prova/kit.prova.js` (niente rete, niente costi).
+
+Le prossime parti del kit (dati, IA, aspetto, estensioni a stampo) arrivano una alla volta, ognuna con le sue prove.
+Sta dentro `app/` perché lo usano anche le pagine (la regia nuova, `app/regia/`). La Mirion di oggi non lo usa.
