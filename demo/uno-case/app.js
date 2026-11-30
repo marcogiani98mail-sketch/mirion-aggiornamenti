@@ -10,7 +10,12 @@ import * as D from './dati.js'
 // la versione apposta per un'agenzia (Marco, 30-11: «fammi un link apposta così gliela mando»): la pagina demo/uno-case/
 // mette globalThis.DEMO_PER = 'unocase' prima di questo file; tema fisso, dati suoi nel browser, si apre su ciò che hanno chiesto
 const PER = globalThis.DEMO_PER ?? null
-const CHIAVE = 'mirion-demo:immobiliare-v2' + (PER ? '-' + PER : '')
+// una persona per link (Marco, 30-11: «inviabile a più persone… se mai più link»): …/uno-case/?chi=Massimo tiene demo e scelte
+// di Massimo separate da quelle di un collega, anche sullo stesso tablet
+const CHI = PER ? (new URLSearchParams(location.search).get('chi') ?? '').trim().slice(0, 40) : ''
+const CHIAVE = 'mirion-demo:immobiliare-v2' + (PER ? '-' + PER : '') + (CHI ? '-' + CHI.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '') : '')
+// a chi arrivano le scelte inviate dal riepilogo (Marco, 30-11, ha dato lui questo indirizzo)
+const DESTINATARIO = 'marcogiani98mail@gmail.com'
 // i temi selezionabili (Marco, 29-11: «una versione con la palette loro e il loro logo … inserisci il tema nei selezionabili»).
 // Il logo di Uno Case si carica dal loro sito (lo stesso indirizzo che usa il loro sito); se non arriva resta il nome scritto.
 const TEMI = {
@@ -102,7 +107,7 @@ const RUOLI = {
   collaboratore: { nome: 'Collaboratore', chi: 'a2', vede: ['oggi', 'richieste', 'immobili', 'agenda', 'clienti', 'trattative', 'social'], solo: true }
 }
 const ruolo = () => RUOLI[S.ruolo] ?? RUOLI.titolare
-const puoVedere = pag => !ruolo().vede || ruolo().vede.includes(pag === 'immobile' ? 'immobili' : pag)
+const puoVedere = pag => pag === 'scelte' || !ruolo().vede || ruolo().vede.includes(pag === 'immobile' ? 'immobili' : pag)
 function vistaRuolo (s) {
   const r = RUOLI[s.ruolo] ?? RUOLI.titolare; if (!r.solo) return s
   const mio = x => x.agente === r.chi, miei = new Set(s.immobili.filter(mio).map(i => i.id))
@@ -237,7 +242,8 @@ function porta () {
 const VOCI = [
   ['voi', 'Il vostro lavoro', 'target'], ['oggi', 'Oggi', 'house'], ['richieste', 'Richieste', 'paper-plane-tilt'], ['immobili', 'Immobili', 'casa'], ['agenda', 'Agenda', 'calendar-dots'],
   ['clienti', 'Clienti', 'users-three'], ['trattative', 'Trattative', 'stretta'], ['brevi', 'Affitti brevi', 'letto'], ['social', 'Social e video', 'megafono'],
-  ['portali', 'Portali', 'portale'], ['squadra', 'Squadra', 'briefcase'], ['conti', 'Conti', 'euro'], ['collegamenti', 'Collegamenti', 'spina']
+  ['portali', 'Portali', 'portale'], ['squadra', 'Squadra', 'briefcase'], ['conti', 'Conti', 'euro'], ['collegamenti', 'Collegamenti', 'spina'],
+  ...(PER ? [['scelte', 'Le vostre scelte', 'check-square']] : [])
 ]
 function gestionale (pag, arg) {
   document.body.classList.remove('lato-clienti')
@@ -245,8 +251,8 @@ function gestionale (pag, arg) {
   const barra = h('nav', { class: 'barra card', 'aria-label': 'Sezioni' },
     h('div', { class: 'chi' }, logo(), h('div', {}, h('b', {}, tema().agenzia), h('small', {}, ruolo().vede ? `${agente(ruolo().chi).nome} · ${ruolo().nome.toLowerCase()}` : 'Mirion Alpha · agenzia'))),
     VOCI.filter(([id]) => puoVedere(id)).map(([id, nome, i]) => h('a', { href: '#g/' + id, 'aria-current': (pag === id || (pag === 'immobile' && id === 'immobili')) ? 'page' : null }, ic(i), h('span', {}, nome), id === 'richieste' && nuove ? h('span', { class: 'pill t', style: { marginLeft: 'auto', padding: '1px 8px' } }, nuove) : null)))
-  const P = { voi: pVoi, oggi: pOggi, richieste: pRichieste, immobili: pImmobili, immobile: pImmobile, agenda: pAgenda, clienti: pClienti, trattative: pTrattative, brevi: pBrevi, social: pSocial, portali: pPortali, squadra: pSquadra, conti: pConti, collegamenti: pCollegamenti }
-  return h('div', {}, striscia('g'), h('div', { class: 'app' }, barra, h('section', { class: 'pagina card' }, spiegazione(puoVedere(pag) && P[pag] ? pag : 'oggi'), (puoVedere(pag) && P[pag] ? P[pag] : pOggi)(arg))))
+  const P = { voi: pVoi, oggi: pOggi, richieste: pRichieste, immobili: pImmobili, immobile: pImmobile, agenda: pAgenda, clienti: pClienti, trattative: pTrattative, brevi: pBrevi, social: pSocial, portali: pPortali, squadra: pSquadra, conti: pConti, collegamenti: pCollegamenti, scelte: pScelte }
+  return h('div', {}, striscia('g'), h('div', { class: 'app' }, barra, h('section', { class: 'pagina card' }, spiegazione(puoVedere(pag) && P[pag] ? pag : 'oggi'), sceltaPagina(puoVedere(pag) && P[pag] ? (pag === 'immobile' ? 'immobili' : pag) : 'oggi'), (puoVedere(pag) && P[pag] ? P[pag] : pOggi)(arg))))
 }
 
 function pOggi () {
@@ -271,7 +277,7 @@ function pOggi () {
     h('div', { class: 'numeri' }, numeri.map(([t, n, href, caldo]) => h('a', { class: 'numero' + (caldo ? ' caldo' : ''), href: '#' + href }, h('b', {}, n), h('span', {}, t)))),
     h('div', { class: 'due-col', style: { marginTop: '16px' } },
       h('div', {},
-        h('div', { class: 'blocco' }, h('div', { class: 'riga-t' }, h('h2', {}, ic('sparkle'), `Mirion propone (${proposte.length})`), bottoneIA('Cosa faccio prima?', () => `Oggi, in quest'ordine:\n1. Rispondi alla richiesta dal portale sul quattro locali in centro: ha la pre-delibera e vuole vederlo sabato. È il cliente più caldo della settimana.\n2. Alle 11 seconda visita alla villa di Banchette con il geometra: porta la planimetria e le spese della piscina (le ha chieste anche chi scrive su Instagram).\n3. Prima di venerdì: risposta sull'attico. L'offerta è 380.000 in contanti, il proprietario ne chiede 390.000. Proponi 385.000 con rogito entro 60 giorni.\n4. Pavone Canavese: il mandato scade fra ${fraGiorni(imm('i4')?.mandato ?? oggi)} giorni. Manda il report alla proprietaria oggi, così hai tempo per il rinnovo.`, 'ia-oggi')),
+        h('div', { class: 'blocco', id: 'propone' }, h('div', { class: 'riga-t' }, h('h2', {}, ic('sparkle'), `Mirion propone (${proposte.length})`), bottoneIA('Cosa faccio prima?', () => `Oggi, in quest'ordine:\n1. Rispondi alla richiesta dal portale sul quattro locali in centro: ha la pre-delibera e vuole vederlo sabato. È il cliente più caldo della settimana.\n2. Alle 11 seconda visita alla villa di Banchette con il geometra: porta la planimetria e le spese della piscina (le ha chieste anche chi scrive su Instagram).\n3. Prima di venerdì: risposta sull'attico. L'offerta è 380.000 in contanti, il proprietario ne chiede 390.000. Proponi 385.000 con rogito entro 60 giorni.\n4. Pavone Canavese: il mandato scade fra ${fraGiorni(imm('i4')?.mandato ?? oggi)} giorni. Manda il report alla proprietaria oggi, così hai tempo per il rinnovo.`, 'ia-oggi')),
           proposte.length ? h('div', { class: 'lista' }, proposte.map(p => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic(p.icona)), h('div', { class: 't' }, h('b', {}, p.t), h('small', {}, p.s)), h('div', { class: 'azioni' }, h('button', { class: 'bot piccolo-b', type: 'button', onclick: p.fai }, ic('check'), p.b))))) : h('p', { class: 'vuoto' }, 'Tutto fatto. Mirion ti avvisa quando c\'è qualcosa.'),
           h('div', { id: 'ia-oggi' })),
         h('div', { class: 'blocco' }, h('h2', {}, ic('megafono'), 'Oggi sui social'), S.social.filter(s => s.giorno === oggi).map(s => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic(s.canale === 'Instagram' ? 'instagram' : 'video')), h('div', { class: 't' }, h('b', {}, s.titolo), h('small', {}, `${s.canale} · ${s.formato}`)), h('span', { class: 'pill ' + (s.stato === 'pronto' ? 'ok' : 'att') }, s.stato))))),
@@ -492,7 +498,7 @@ function blocchiAuto (via) {
           h('button', { class: 'quieto', type: 'button', onclick: e => { document.getElementById('ia-auto').replaceChildren(cartaIA(a.testo('Giulia'), a.interno ? 'L\'avviso che riceve l\'agente' : 'Il messaggio che parte da solo')); e.currentTarget.blur() } }, ic('eye'), 'Vedi'),
           h('button', { class: 'chip', type: 'button', 'aria-pressed': String(acc(a.id)), onclick: () => cambia(s => { s.auto = { ...(s.auto ?? {}), [a.id]: !acc(a.id) }; avviso(acc(a.id) ? `«${a.t}» acceso.` : `«${a.t}» spento.`) }) }, acc(a.id) ? 'Acceso' : 'Spento'))))),
       h('div', { id: 'ia-auto' })),
-    h('div', { class: 'blocco' }, h('div', { class: 'riga-t' }, h('h2', {}, ic('spina'), `Collegato a ${via}`), h('span', { class: 'pill ok' }, ic('check'), 'aggiornato stanotte')),
+    h('div', { class: 'blocco', id: 'gestionale-collegato' }, h('div', { class: 'riga-t' }, h('h2', {}, ic('spina'), `Collegato a ${via}`), h('span', { class: 'pill ok' }, ic('check'), 'aggiornato stanotte')),
       h('p', { class: 'piccolo' }, `Gli annunci restano dove sono: li gestite su ${via}, che li manda già ai portali. Mirion li legge dal flusso XML che ${via} rigenera ogni sera, e ci mette sopra numeri, messaggi e controlli.`),
       h('div', { class: 'lista' }, [
         ['casa', '112 immobili letti', `foto, prezzi e portali su cui è pubblicato ognuno, da ${via}`],
@@ -534,14 +540,14 @@ function pPortali () {
     h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'Portali'), h('p', {}, 'Tutti i portali insieme: cosa porta ognuno, quanto costa, quali annunci vanno, e ogni annuncio controllato prima di pubblicarlo.')),
       h('div', { class: 'azioni' }, h('span', { class: 'pill ok' }, ic('arrows-clockwise'), 'In tempo reale · ultima richiesta 4 min fa'))),
     h('div', { class: 'numeri quattro' }, [['Richieste dai portali (mese)', tot.ric], ['Abbonamenti (mese)', euro(tot.costo)], ['Costo medio per richiesta', euro(Math.round(tot.costo / tot.ric))], ['Proposte arrivate dai portali', tot.prop]].map(([t, n]) => h('div', { class: 'numero' }, h('b', {}, n), h('span', {}, t)))),
-    h('div', { class: 'blocco', style: { marginTop: '16px' } }, h('div', { class: 'riga-t' }, h('h2', {}, ic('grafico'), 'Portale per portale, questo mese'), bottoneIA('Scrivi il resoconto', resoconto, 'ia-portali', 'Resoconto della settimana')),
+    h('div', { class: 'blocco', id: 'resoconto', style: { marginTop: '16px' } }, h('div', { class: 'riga-t' }, h('h2', {}, ic('grafico'), 'Portale per portale, questo mese'), bottoneIA('Scrivi il resoconto', resoconto, 'ia-portali', 'Resoconto della settimana')),
       h('div', { class: 'tab-scorre' }, h('div', { class: 'tab-portali' },
         ['Portale', 'Richieste', 'Risposta entro 1 ora', 'Visite', 'Proposte', 'Abbonamento', 'Costo per richiesta'].map(t => h('span', { class: 'th' }, t)),
         PORTALI_MESE.map(p => [h('b', {}, p.n), h('span', { class: 'conb' }, h('span', { class: 'b' }, h('i', { style: { width: Math.round(p.ric / maxR * 100) + '%' } })), p.ric), h('span', {}, p.ora + '%'), h('span', {}, p.vis), h('span', {}, p.prop), h('span', {}, p.costo ? euro(p.costo) : 'gratis'), h('span', { class: p.costo && p.costo / p.ric > 15 ? 'caro' : '' }, p.costo ? euro(Math.round(p.costo / p.ric)) : '—')]))),
       h('div', { id: 'ia-portali' })),
     blocchiAuto(via),
     h('div', { class: 'due-col', style: { marginTop: '16px' } },
-      h('div', { class: 'blocco' }, h('h2', {}, ic('casa'), 'Annuncio per annuncio'),
+      h('div', { class: 'blocco', id: 'annunci' }, h('h2', {}, ic('casa'), 'Annuncio per annuncio'),
         h('div', { class: 'lista' }, attivi.map(i => { const [cl, st] = statoAnn(i); const r = i.richieste ?? 0
           return h('a', { class: 'voce', href: '#g/immobile/' + i.id, style: { color: 'inherit' } }, h('span', { class: 'tondo' }, ic('casa')), h('div', { class: 't' }, h('b', {}, `${i.titolo}, ${i.comune}`),
             h('small', {}, `${i.online ?? 0} giorni online · ${r} richieste: ` + PORTALI_MESE.slice(0, 3).map(p => `${p.n} ${Math.round(r * p.peso)}`).join(', '))), h('span', { class: 'pill ' + cl }, st)) }))),
@@ -549,7 +555,7 @@ function pPortali () {
         h('div', { class: 'chips' }, S.immobili.filter(i => i.stato !== 'venduto').slice(0, 6).map(i => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(i.id === sel.id), onclick: () => cambia(s => { s.invio = { imm: i.id, stati: null } }) }, i.rif))),
         h('p', { class: 'piccolo' }, `${sel.titolo}, ${sel.comune}: prima dell'invio Mirion controlla tutto una volta, per tutti i portali.`),
         h('div', { class: 'lista' }, ck.map(([t, ok, nota]) => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic(ok === true ? 'check' : ok === 'avviso' ? 'warning' : 'x')), h('div', { class: 't' }, h('b', {}, t), h('small', {}, nota)),
-          ok === false && t.startsWith('Almeno') ? h('button', { class: 'quieto', type: 'button', onclick: () => cambia(s => { s.fatte['foto-' + sel.id] = true; avviso('Foto, planimetria e video caricati dal servizio di Sara.') }) }, 'Segna come fatto') : null))),
+          ok === false && t.startsWith('Almeno') ? h('button', { class: 'quieto', id: 'segna-foto', type: 'button', onclick: () => cambia(s => { s.fatte['foto-' + sel.id] = true; avviso('Foto, planimetria e video caricati dal servizio di Sara.') }) }, 'Segna come fatto') : null))),
         h('div', { class: 'azioni', style: { justifyContent: 'flex-start', marginTop: '10px' } }, h('button', { class: 'bot', type: 'button', disabled: blocca, onclick: invia }, ic('check-circle'), 'Controlla e prepara'),
           blocca ? h('span', { class: 'piccolo' }, 'Prima si sistema quello che manca.') : h('span', { class: 'piccolo' }, `Poi si pubblica da ${via}, che lo manda a tutti i portali.`)),
         stati ? h('div', { class: 'spiega', style: { marginTop: '10px' } }, h('span', { class: 'tondo' }, ic('check')), h('div', {}, h('b', {}, `Pronto per ${via}`), h('p', {}, `Testo in tre lingue, foto, APE e dati controllati per ${PORTALI_MESE.map(p => p.n).join(', ')}. Aprite l'immobile in ${via} e pubblicate: lo manda a tutti i portali.`), h('small', {}, `Mirion lo vede online quando ${via} aggiorna il suo flusso, ogni notte.`))) : null)))
@@ -655,7 +661,7 @@ function clienti (pag, arg) {
   const tendina = h('div', { class: 'chips chi-sei' }, Object.entries(PROFILI).map(([k, n]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(S.profilo === k), onclick: () => { S.profilo = k; salva(); location.hash = 'c/' + (k === 'proprietario' ? 'vendo' : k === 'pratica' ? 'pratica' : 'cerca') } }, n)))
   return h('div', {}, striscia('c'), h('div', { class: 'cliente-app' },
     h('div', { class: 'cliente-testa' }, logo(), h('div', {}, h('b', {}, tema().agenzia), h('small', {}, tema().motto)), tendina),
-    h('section', { class: 'card pagina', style: { minHeight: 'auto' } }, spiegazione(P[pag] ? pag : 'cerca'), (P[pag] ?? cCerca)(arg)),
+    h('section', { class: 'card pagina', style: { minHeight: 'auto' } }, spiegazione(P[pag] ? pag : 'cerca'), sceltaPagina('area-clienti'), (P[pag] ?? cCerca)(arg)),
     h('nav', { class: 'schede-c', 'aria-label': 'Area clienti' }, schede.map(([id, n, i]) => h('a', { href: '#c/' + id, 'aria-current': pag === id || (pag === 'casa' && id === 'cerca') ? 'page' : null }, ic(i), n)))))
 }
 function cCerca () {
@@ -749,32 +755,134 @@ function cMessaggi () {
 }
 
 // ---------- disegna ----------
+// ---------- le scelte del cliente (Marco, 30-11: «che possa selezionare cosa vuole e cosa no, con un commento che si salva
+// ogni volta che esce e rientra, e ce la invia») ----------
+// Stanno sotto una chiave a parte: «Ricomincia» rimette la demo com'era ma non cancella le scelte
+const CHIAVE_SCELTE = CHIAVE + ':scelte'
+let SC
+try { SC = JSON.parse(localStorage.getItem(CHIAVE_SCELTE)) } catch {}
+if (!SC || typeof SC !== 'object') SC = { nome: CHI, voci: {}, generale: '' }
+SC.voci ??= {}
+const salvaScelte = () => { try { localStorage.setItem(CHIAVE_SCELTE, JSON.stringify(SC)) } catch {} }
+const VOTI = [['si', 'Mi serve'], ['forse', 'Forse'], ['no', 'Non mi serve']]
+const nomeParte = id => id === 'area-clienti' ? 'Area clienti' : (VOCI.find(v => v[0] === id)?.[1] ?? id)
+function sceltaPagina (pag) {
+  if (!PER || pag === 'scelte') return null
+  const v = SC.voci[pag] ?? {}
+  const salvato = h('small', { class: 'piccolo salvato' }, v.c ? 'Salvato' : '')
+  const area = h('textarea', { class: 'casella', rows: 2, placeholder: 'Un commento su questa parte (si salva da solo)', 'aria-label': `Commento su ${nomeParte(pag)}`,
+    oninput: e => { SC.voci[pag] = { ...(SC.voci[pag] ?? {}), c: e.target.value }; salvaScelte(); salvato.textContent = 'Salvato' } })
+  area.value = v.c ?? ''
+  return h('div', { class: 'scelta' },
+    h('div', { class: 'riga-t' }, h('b', {}, `Vi serve «${nomeParte(pag)}»?`),
+      h('div', { class: 'chips' }, VOTI.map(([k, n]) => h('button', { class: 'chip voto-' + k, type: 'button', 'aria-pressed': String(v.v === k),
+        onclick: () => { SC.voci[pag] = { ...(SC.voci[pag] ?? {}), v: v.v === k ? null : k }; salvaScelte(); disegna() } }, n)))),
+    area, salvato)
+}
+function testoScelte () {
+  const parti = [...VOCI.map(v => v[0]).filter(id => id !== 'scelte'), 'area-clienti']
+  const righe = parti.map(id => { const v = SC.voci[id] ?? {}; const voto = VOTI.find(x => x[0] === v.v)?.[1] ?? 'non indicato'
+    return `· ${nomeParte(id)}: ${voto}${v.c?.trim() ? ` — ${v.c.trim()}` : ''}` })
+  const spenti = AUTO.filter(a => S.auto?.[a.id] === false).map(a => a.t)
+  return `Le scelte di ${SC.nome?.trim() || 'Uno Case'} sulla demo di Mirion per ${tema().agenzia}\n\n${righe.join('\n')}` +
+    (spenti.length ? `\n\nMessaggi automatici da non usare: ${spenti.join(', ')}` : '') +
+    (SC.generale?.trim() ? `\n\nCommento generale:\n${SC.generale.trim()}` : '')
+}
+function pScelte () {
+  const parti = [...VOCI.map(v => v[0]).filter(id => id !== 'scelte'), 'area-clienti']
+  const conta = k => parti.filter(id => SC.voci[id]?.v === k).length
+  const testo = testoScelte()
+  const nome = h('input', { class: 'casella', type: 'text', placeholder: 'Il vostro nome', 'aria-label': 'Il vostro nome', value: SC.nome ?? '', oninput: e => { SC.nome = e.target.value; salvaScelte() } })
+  const gen = h('textarea', { class: 'casella', rows: 4, placeholder: 'Cosa manca, cosa cambiereste, cosa vi è piaciuto di più', 'aria-label': 'Commento generale', oninput: e => { SC.generale = e.target.value; salvaScelte() } })
+  gen.value = SC.generale ?? ''
+  const invia = () => {
+    SC.inviato = new Date().toISOString(); salvaScelte()
+    const t = testoScelte()
+    location.href = `mailto:${DESTINATARIO}?subject=${encodeURIComponent('Scelte sulla demo di Mirion · ' + (SC.nome?.trim() || tema().agenzia))}&body=${encodeURIComponent(t)}`
+  }
+  const condividi = async () => {
+    const t = testoScelte()
+    try { if (navigator.share) { await navigator.share({ title: 'Scelte sulla demo di Mirion', text: t }); return } } catch { return }
+    try { await navigator.clipboard.writeText(t); avviso('Testo copiato: incollatelo in un messaggio a Mirion.') } catch { avviso('Non riesco a copiare: usate «Invia per mail».') }
+  }
+  return h('div', {},
+    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'Le vostre scelte'), h('p', {}, 'Quello che avete segnato in ogni pagina. Resta salvato su questo dispositivo anche se chiudete: potete tornare e cambiarlo quando volete, poi mandarcelo.'))),
+    h('div', { class: 'numeri quattro' }, [['Mi serve', conta('si')], ['Forse', conta('forse')], ['Non mi serve', conta('no')], ['Da guardare', parti.length - conta('si') - conta('forse') - conta('no')]].map(([t, n]) => h('div', { class: 'numero' }, h('b', {}, n), h('span', {}, t)))),
+    h('div', { class: 'due-col', style: { marginTop: '16px' } },
+      h('div', { class: 'blocco' }, h('h2', {}, ic('check-square'), 'Parte per parte'),
+        h('div', { class: 'lista' }, parti.map(id => { const v = SC.voci[id] ?? {}; const voto = VOTI.find(x => x[0] === v.v)
+          return h('a', { class: 'voce', href: id === 'area-clienti' ? '#c/cerca' : '#g/' + id, style: { color: 'inherit', textDecoration: 'none' } }, h('span', { class: 'tondo' }, ic(v.v === 'si' ? 'check' : v.v === 'no' ? 'x' : v.v === 'forse' ? 'minus' : 'eye')),
+            h('div', { class: 't' }, h('b', {}, nomeParte(id)), h('small', {}, v.c?.trim() ? v.c.trim() : 'Nessun commento')), h('span', { class: 'pill ' + (v.v === 'si' ? 'ok' : v.v === 'no' ? 'no' : v.v === 'forse' ? 'att' : '') }, voto ? voto[1] : 'da guardare')) }))),
+      h('div', { class: 'blocco', id: 'manda' }, h('h2', {}, ic('paper-plane-tilt'), 'Mandatecelo'),
+        h('label', { class: 'piccolo' }, 'Il vostro nome'), nome,
+        h('label', { class: 'piccolo', style: { marginTop: '10px', display: 'block' } }, 'Commento generale'), gen,
+        h('div', { class: 'azioni', style: { justifyContent: 'flex-start', marginTop: '12px' } },
+          h('button', { class: 'bot', type: 'button', onclick: invia }, ic('paper-plane-right'), 'Invia a Mirion per mail'),
+          h('button', { class: 'quieto', type: 'button', onclick: condividi }, ic('copy'), navigator.share ? 'Condividi' : 'Copia il testo')),
+        SC.inviato ? h('p', { class: 'piccolo' }, `Ultimo invio: ${new Date(SC.inviato).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. Se cambiate qualcosa, rimandatelo.`) : null,
+        h('details', { style: { marginTop: '12px' } }, h('summary', { class: 'piccolo' }, 'Vedi il testo che parte'), h('pre', { class: 'anteprima-testo' }, testo)))))
+}
+
 // ---------- la guida passo passo ----------
 // Marco, 30-11: «l'importante è che possa vedere come fare tutto da solo con la spiegazione». Nel link apposta si apre da sola;
 // ogni passo porta alla pagina giusta, illumina il punto e dice cosa toccare. Si chiude e si riapre dal tasto «Guida» in alto
 const GUIDA = [
-  { dove: '', t: 'Benvenuti nella vostra Mirion di prova', d: 'I dati sono inventati e si può toccare tutto: niente parte davvero. Con «Ricomincia», in alto, la demo torna com\'era. Questa guida vi porta nei punti principali in pochi minuti.' },
-  { dove: 'g/portali', sel: '.numeri', t: 'Tutti i portali in uno', d: 'Qui vedete insieme le richieste di ogni portale, quanto costa ognuna e quante proposte portano.', fai: 'Toccate «Scrivi il resoconto»: Mirion scrive cosa conviene fare questa settimana.' },
-  { dove: 'g/portali', sel: '#auto', t: 'Messaggi automatici ai contatti', d: 'Chi scrive da un portale riceve subito una risposta, anche di sera e la domenica. Poi continua l\'agente.', fai: 'Toccate «Vedi» per leggere un messaggio, e «Acceso» per spegnere quello che non volete.' },
-  { dove: 'g/portali', sel: '#invio', t: 'Un annuncio pronto per tutti i portali', d: 'Prima di pubblicare Mirion controlla APE, foto, mandato e prezzo. Se manca qualcosa, il tasto resta spento. Poi si pubblica da AgestaNET, come oggi.', fai: 'Scegliete un immobile, toccate «Segna come fatto» dove serve, poi «Controlla e prepara».' },
-  { dove: 'g/richieste', t: 'Tutte le richieste in una casella', d: 'Portali, sito, WhatsApp, Instagram e telefonate arrivano qui, già abbinate all\'immobile.', fai: 'Su una richiesta toccate «Prepara la risposta», poi «Manda» o «Fissa visita».' },
-  { dove: 'g/oggi', t: 'La giornata', d: 'Ogni mattina: visite di oggi, numeri e le cose da fare per prime.', fai: 'Toccate «Cosa faccio prima?».' },
-  { dove: 'g/immobili', t: 'Gli immobili', d: 'Il portafoglio con mandato, prezzo e portali di ogni immobile.', fai: 'Aprite un immobile: trovate annuncio, report per il proprietario e cartello per la vetrina.' },
-  { dove: 'c/cerca', t: 'L\'area dei vostri clienti', d: 'Quello che vede chi cerca casa dal telefono, con il vostro logo.', fai: 'Aprite una casa e prenotate una visita. Poi tornate su «Gestionale»: la trovate in Richieste e in Agenda.' },
-  { dove: 'g/collegamenti', t: 'Come diventa la vostra', d: 'Qui si collegano la vostra mail, WhatsApp, i social e AgestaNET. Per ognuno c\'è scritto cosa arriva al momento e cosa no. Dopo, al posto dei dati inventati ci sono i vostri.', fai: 'Per partire basta un incontro: i collegamenti li facciamo insieme.' }
+  { dove: '', t: 'Benvenuti nella vostra Mirion di prova', come: 'L\'idea: Mirion lavora sopra quello che usate già (AgestaNET, la mail, WhatsApp), non al suo posto. Non cambiate gestionale: in più avete una app sola, sul computer, sul tablet e sul telefono.', d: 'I dati sono inventati e si può toccare tutto: niente parte davvero. Con «Ricomincia», in alto, la demo torna com\'era. Questa guida passa da tutte le pagine, una per una. In ogni pagina potete dire se quella parte vi serve e lasciare un commento: resta salvato, e alla fine ce lo mandate da «Le vostre scelte».' },
+  { dove: '', sel: '.striscia-prova', t: 'La barra in alto', come: 'Ognuno entra con il suo accesso e vede solo quello che il suo ruolo permette.', d: '«Gestionale» è il vostro lato, dal computer o dal tablet. «Area clienti» è quello che vedono i vostri clienti dal telefono. «Chi sei» cambia la persona: la titolare vede tutto, il responsabile tutto tranne i conti, il collaboratore solo il suo lavoro. «Spiegazioni» accende o spegne il riquadro che spiega ogni pagina.', fai: 'Toccate «Gestionale» per entrare.' },
+  { dove: 'g/voi', t: 'Il vostro lavoro', come: 'Al primo incontro correggiamo insieme questo schema; da lì impostiamo Mirion sul vostro modo di lavorare.', d: 'Il vostro metodo in cinque fasi, ricostruito dal vostro sito: per ogni fase come lavorate oggi, cosa resta com\'è e cosa fa Mirion al vostro posto. Sotto, dove si perde tempo oggi.', fai: 'Leggete le fasi e diteci nel commento se qualcosa non torna.' },
+  { dove: 'g/oggi', t: 'Oggi', come: 'I numeri si calcolano da soli dai servizi collegati: richieste dalla mail, visite da Google Calendar, arrivi da Booking e Airbnb.', d: 'La prima pagina della giornata: i numeri, le visite di oggi, gli arrivi degli affitti brevi e i contenuti social del giorno.' },
+  { dove: 'g/oggi', sel: '#propone', t: 'Mirion propone', come: 'L\'IA di Mirion prepara, voi approvate: non parte niente senza un vostro tocco.', d: 'Le cose da fare per prime, già preparate: rispondere alle richieste nuove, preparare una visita, avvisare un proprietario. Ognuna ha il suo tasto.', fai: 'Toccate «Cosa faccio prima?»: l\'IA mette in ordine la giornata.' },
+  { dove: 'g/richieste', t: 'Richieste', come: 'Una regola nella vostra mail inoltra a Mirion le mail dei portali appena arrivano; WhatsApp e Instagram si collegano con le API ufficiali di Meta. La risposta la scrive l\'IA, la manda una persona.', d: 'Tutte le richieste in una casella: portali, sito, WhatsApp, Instagram e telefonate, già abbinate all\'immobile e con i clienti adatti.', fai: 'Su una richiesta toccate «Prepara la risposta», poi «Manda» o «Fissa visita».' },
+  { dove: 'g/immobili', t: 'Immobili', come: 'Arrivano ogni notte dal flusso XML di AgestaNET: gli immobili si continuano a inserire lì, come oggi.', d: 'Il portafoglio: stato, prezzo, mandato e richieste di ogni immobile. I filtri in alto mostrano vendite, affitti, trattative e mandati in scadenza.', fai: 'Toccate «Mandato in scadenza», poi aprite un immobile.' },
+  { dove: 'g/immobile/i1', t: 'La scheda di un immobile', come: 'Testi e report li scrive l\'IA dai dati dell\'immobile; l\'agente li controlla prima di usarli.', d: 'Descrizione, mandato e proprietario, foto e video, portali dove è pubblicato, documenti, clienti adatti e cartello per la vetrina. Le card dell\'IA scrivono annuncio, report per il proprietario e valutazione.', fai: 'Toccate «Report per il proprietario».' },
+  { dove: 'g/agenda', t: 'Agenda', come: 'È Google Calendar: si collega l\'account di ogni agente e gli appuntamenti vanno nei due sensi.', d: 'Visite, valutazioni e rogiti della settimana. È il calendario Google di ogni agente: una visita prenotata dai clienti compare qui da sola.', fai: 'Toccate «Tutti» o il nome di un agente per vedere solo la sua agenda.' },
+  { dove: 'g/clienti', t: 'Clienti', come: 'La rubrica si riempie da sola con chi vi scrive; chi va richiamato lo calcola Mirion dalla data dell\'ultimo contatto.', d: 'La rubrica: chi cerca, chi vende, chi sta comprando, con le preferenze. In cima chi va richiamato, con il messaggio già scritto.', fai: 'Toccate «Scrivi i messaggi», poi «Fatto» quando li avete mandati.' },
+  { dove: 'g/trattative', t: 'Trattative', come: 'Le fasi e la lista dei documenti le impostiamo insieme; le verifiche di legge restano vostre.', d: 'Ogni trattativa dalla proposta al rogito, con i documenti che mancano e gli adempimenti: antiriciclaggio, privacy, fattura della provvigione.', fai: 'Su una trattativa toccate il tasto «Avanti» per passarla alla fase dopo.' },
+  { dove: 'g/brevi', t: 'Affitti brevi', come: 'Si collega il link del calendario (iCal) di ogni alloggio su Booking e Airbnb: gli arrivi entrano da soli.', d: 'Arrivi e partenze dei vostri alloggi da Booking e Airbnb, i turni di pulizia e i messaggi agli ospiti nella loro lingua.', fai: 'Toccate «Benvenuto in tedesco».' },
+  { dove: 'g/social', t: 'Social e video', come: 'Con Instagram, Facebook e YouTube collegati i numeri arrivano dalle loro API; le idee le scrive l\'IA.', d: 'Il calendario dei contenuti legato agli immobili, cosa ha funzionato e quali video portano richieste.', fai: 'Toccate «Idee per i prossimi 5 contenuti».' },
+  { dove: 'g/portali', t: 'Portali: tutti in uno', come: 'Le richieste si contano dalle mail dei portali, nel momento in cui arrivano; il costo degli abbonamenti lo inserite voi una volta.', d: 'Quello che ci avete chiesto. In alto i numeri del mese: richieste, abbonamenti, costo medio per richiesta e proposte arrivate dai portali.' },
+  { dove: 'g/portali', sel: '#resoconto', t: 'Portale per portale', come: 'Il costo per richiesta è l\'abbonamento diviso le richieste del mese. Le visualizzazioni restano nel pannello di ogni portale: nessuno le dà con API pubbliche.', d: 'Per ogni portale: richieste, risposte entro un\'ora, visite, proposte, abbonamento e quanto vi costa ogni richiesta. In rosso i portali cari.', fai: 'Toccate «Scrivi il resoconto»: Mirion scrive cosa conviene fare questa settimana.' },
+  { dove: 'g/portali', sel: '#auto .voce-auto', t: 'Messaggi automatici ai contatti', come: 'Partono dalla vostra mail e da WhatsApp Business con testi scelti da voi. Su WhatsApp Meta approva prima i modelli; per i messaggi dopo il primo serve il consenso del contatto.', d: 'Chi scrive da un portale riceve subito una risposta, anche di sera e la domenica. Sono sei, e ognuno si accende o si spegne. Poi continua l\'agente.', fai: 'Toccate «Vedi» per leggere un messaggio, e «Acceso» per spegnere quello che non volete.' },
+  { dove: 'g/portali', t: 'Collegato al vostro gestionale', come: 'Ci date l\'indirizzo del flusso XML di AgestaNET. Per avere gli immobili al minuto chiediamo ad Agesta un accesso, con la vostra delega.', d: 'Mirion non sostituisce AgestaNET: legge gli immobili dal suo flusso ogni notte e le richieste dalla vostra mail nel momento in cui arrivano. Qui c\'è scritto cosa arriva al momento e cosa no.', fai: 'Toccate «Rileggi il flusso».' },
+  { dove: 'g/portali', sel: '#annunci', t: 'Annuncio per annuncio', come: 'Mirion incrocia gli annunci del flusso con le richieste arrivate da ogni portale.', d: 'Ogni immobile online, quanti giorni è pubblicato e quante richieste porta da ogni portale: va bene, poche richieste, oppure fermo.', fai: 'Toccate un annuncio fermo per aprirne la scheda.' },
+  { dove: 'g/portali', sel: '#segna-foto|#invio', t: 'Un annuncio pronto per tutti i portali', come: 'I controlli li fa Mirion; la pubblicazione resta su AgestaNET. Con un accordo con Immobiliare.it, in futuro Mirion potrà pubblicare direttamente.', d: 'Prima di pubblicare Mirion controlla APE, foto, mandato e prezzo. Se manca qualcosa, il tasto resta spento. Poi si pubblica da AgestaNET, come oggi.', fai: 'Scegliete un immobile, toccate «Segna come fatto» dove serve, poi «Controlla e prepara».' },
+  { dove: 'g/squadra', t: 'Squadra', come: 'Ogni persona ha il suo accesso; le provvigioni si calcolano dalle trattative chiuse.', d: 'Chi fa cosa: per ogni persona impegni, immobili seguiti e provvigioni. Ognuno vede il suo lavoro; la titolare vede tutti.' },
+  { dove: 'g/conti', t: 'Conti', come: 'Le provvigioni arrivano dalle trattative; le spese le segnate voi.', d: 'Provvigioni incassate e in arrivo, spese del mese e quanto costa una richiesta per ogni canale. La vede solo la titolare.' },
+  { dove: 'g/collegamenti', t: 'Collegamenti', come: 'Le chiavi dei servizi stanno sul server di Mirion, cifrate, e i dati di ogni agenzia sono separati. I collegamenti li facciamo insieme in un incontro.', d: 'Qui si collegano la vostra mail, WhatsApp, i social, AgestaNET, Booking e Airbnb e il sito. Per ognuno c\'è scritto cosa arriva al momento e cosa no. Dopo, al posto dei dati inventati ci sono i vostri.', fai: 'Per partire basta un incontro: i collegamenti li facciamo insieme.' },
+  { dove: 'c/cerca', t: 'Area clienti: chi cerca casa', come: 'È una pagina web con il vostro logo: si apre dal vostro sito o da un link, senza installare niente.', d: 'Quello che vede un vostro cliente dal telefono, con il vostro logo: cerca, salva le case e prenota la visita. In alto si sceglie chi è: chi cerca casa, chi sta comprando, chi vende.', fai: 'Toccate «Salva la ricerca», poi aprite una casa.' },
+  { dove: 'c/casa/i1', t: 'La casa vista dal cliente', come: 'La visita prenotata entra in Richieste e nel calendario dell\'agente.', d: 'Foto, video, dati, quanto pagherebbe al mese e i giorni liberi per la visita.', fai: 'Scegliete un orario e toccate «Prenota la visita»: la trovate poi nel Gestionale, in Richieste e in Agenda.' },
+  { dove: 'c/visite', t: 'Visite e preferiti', come: 'Il promemoria parte da solo il giorno prima; il parere arriva nella scheda dell\'immobile.', d: 'Il cliente vede i suoi appuntamenti con il promemoria e, dopo la visita, lascia il suo parere: vi arriva nella scheda dell\'immobile.', fai: 'Su una visita fatta toccate «Mi piace» o «Ci penso».' },
+  { dove: 'c/pratica', t: 'Chi sta comprando', come: 'Le fasi le aggiorna l\'agente dal gestionale; i documenti caricati dal cliente arrivano nella trattativa.', d: 'La pratica passo per passo fino al rogito, con i documenti che mancano. Meno telefonate per chiedere a che punto siamo.', fai: 'Toccate «Carica» su un documento che manca.' },
+  { dove: 'c/vendo', t: 'Chi vende', come: 'I numeri sono quelli che Mirion ha già: richieste, visite e commenti dei visitatori.', d: 'Il proprietario vede visite, commenti dei visitatori e numeri del suo annuncio: la comunicazione continua del vostro metodo, senza scriverla a mano.' },
+  { dove: 'c/valuta', t: 'La valutazione online', come: 'La richiesta arriva in Richieste come le altre, con i dati della casa già compilati.', d: 'Chi vuole vendere chiede la valutazione dal telefono: diventa un cliente venditore nelle vostre Richieste.', fai: 'Toccate «Chiedi la valutazione».' },
+  { dove: 'c/messaggi', t: 'I messaggi', come: 'Con WhatsApp Business collegato la conversazione è la stessa che vedete in Mirion.', d: 'I messaggi tra cliente e agenzia, nello stesso posto della pratica. Con WhatsApp collegato arrivano anche lì.' },
+  ...(PER ? [{ dove: 'g/scelte', sel: '#manda .azioni', t: 'Mandateci le vostre scelte', come: 'Le vostre scelte ci dicono cosa accendere e cosa no: costruiamo la vostra versione solo con quello che vi serve.', d: 'Qui trovate tutto quello che avete segnato, pagina per pagina. Resta salvato anche se chiudete: potete tornare quando volete. Appena sopra il tasto ci sono il vostro nome e un commento generale.', fai: 'Toccate «Invia a Mirion per mail»: si apre la vostra mail già scritta.' }] : [])
 ]
+// «sel» può avere più scelte separate da «|»: vale la prima che c'è in pagina
+const trovaGuida = sel => sel ? sel.split('|').map(x => document.querySelector(x)).find(Boolean) ?? null : null
+const tastoCitato = p => { const t = p.fai?.match(/«([^»]+)»/)?.[1]; if (!t) return null
+  return [...document.querySelectorAll('#radice button, #radice a, #radice label')].find(e => !e.closest('.guida, .striscia-prova') && e.textContent.replace(/\s+/g, ' ').includes(t)) ?? null }
+const puntoGuida = p => trovaGuida(p.sel) ?? tastoCitato(p)
 function vaiGuida (n) {
   S.guida = n; salva()
   const p = GUIDA[n]
   if (location.hash.replace(/^#/, '') !== p.dove) location.hash = p.dove; else disegna()
-  setTimeout(() => { const el = p.sel && document.querySelector(p.sel); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); else scrollTo({ top: 0, behavior: 'smooth' }) }, 300)
+  setTimeout(() => {
+    const el = puntoGuida(p); if (!el) return scrollTo({ top: 0, behavior: 'smooth' })
+    const st = document.querySelector('.striscia-prova'); const sopra = st && getComputedStyle(st).position === 'fixed' ? st.getBoundingClientRect().bottom + 12 : 12
+    scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - sopra), behavior: 'smooth' })
+  }, 300)
 }
 function cartaGuida () {
   const n = S.guida; if (n == null || !GUIDA[n]) return null
   const p = GUIDA[n]; const ultimo = n === GUIDA.length - 1
-  return h('aside', { class: 'guida card', 'aria-label': 'Guida' },
-    h('div', { class: 'riga-t' }, h('span', { class: 'pill t' }, `Guida · ${n + 1} di ${GUIDA.length}`), h('button', { class: 'quieto', type: 'button', 'aria-label': 'Chiudi la guida', onclick: () => cambia(s => { s.guida = null }) }, ic('x'))),
+  return h('aside', { class: 'guida card' + (S.guidaPiccola ? ' piccola' : ''), 'aria-label': 'Guida' },
+    h('div', { class: 'riga-t' }, h('span', { class: 'pill t' }, `Guida · ${n + 1} di ${GUIDA.length}`),
+      h('div', { class: 'riga', style: { gap: '6px' } },
+        h('button', { class: 'quieto', type: 'button', 'aria-label': S.guidaPiccola ? 'Apri la guida' : 'Riduci la guida', onclick: () => cambia(s => { s.guidaPiccola = !s.guidaPiccola }) }, ic(S.guidaPiccola ? 'caret-up' : 'caret-down')),
+        h('button', { class: 'quieto', type: 'button', 'aria-label': 'Chiudi la guida', onclick: () => cambia(s => { s.guida = null }) }, ic('x')))),
     h('b', {}, p.t), h('p', {}, p.d), p.fai ? h('p', { class: 'fai' }, h('b', {}, 'Provate: '), p.fai) : null,
+    p.come ? h('p', { class: 'come' }, h('b', {}, n === 0 ? '' : 'Come la facciamo funzionare: '), p.come) : null,
     h('div', { class: 'azioni' },
       n > 0 ? h('button', { class: 'quieto', type: 'button', onclick: () => vaiGuida(n - 1) }, ic('arrow-left'), 'Indietro') : null,
       ultimo ? h('button', { class: 'bot', type: 'button', onclick: () => { cambia(s => { s.guida = null }); avviso('Guida finita. La riaprite quando volete dal tasto «Guida» in alto.') } }, ic('check'), 'Fine')
@@ -790,7 +898,7 @@ function disegna () {
   r.replaceChildren(vista, cartaGuida() ?? '')
   document.body.classList.toggle('con-guida', S.guida != null)
   const g = S.guida != null && GUIDA[S.guida]
-  if (g?.sel && location.hash.replace(/^#/, '') === g.dove) document.querySelector(g.sel)?.classList.add('guida-qui')
+  if (g && location.hash.replace(/^#/, '') === g.dove) puntoGuida(g)?.classList.add('guida-qui')
   misuraStriscia()
 }
 // la striscia in alto va a capo su schermi medi (tablet in orizzontale, finestre strette): il contenuto parte sotto di lei
