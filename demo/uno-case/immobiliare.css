@@ -208,7 +208,7 @@ body.tema-unocase .avatar { color: #fff; }
 .guida { position: fixed; z-index: 40; right: 22px; bottom: 22px; width: min(380px, calc(100vw - 24px)); padding: 16px 18px; display: grid; gap: 8px; background: #3a1f2e; background: color-mix(in srgb, var(--fondo) 82%, var(--t) 18%); border: 1px solid color-mix(in srgb, var(--t) 50%, transparent); box-shadow: 0 24px 60px rgba(0,0,0,.5); backdrop-filter: blur(16px); animation: sale .4s both; }
 .guida p { margin: 0; color: var(--sub); line-height: 1.45; } .guida .fai { color: var(--ink); } .guida .azioni { justify-content: flex-end; margin-top: 4px; }
 .guida > b { font-size: 17px; }
-body.con-guida #radice { padding-bottom: 260px; }
+body.con-guida #radice { padding-bottom: 75vh; }
 .guida-qui { outline: 2px solid var(--t); outline-offset: 6px; border-radius: 18px; animation: guida-luce 1.8s ease-in-out 3; }
 @keyframes guida-luce { 50% { outline-color: transparent; } }
 @media (max-width: 900px) { .guida { left: 8px; right: 8px; width: auto; bottom: 92px; max-height: 46vh; overflow-y: auto; padding: 14px; } }
@@ -227,4 +227,40 @@ body.con-guida #radice { padding-bottom: 260px; }
 @media (max-width: 900px) { .guida { max-height: 40vh; gap: 6px; } .guida p { font-size: 14px; } .guida > b { font-size: 15px; } }
 .guida .come { font-size: 13.5px; border-top: 1px solid var(--bordo); padding-top: 8px; }
 .guida.piccola > p.come { display: none; }
-@media (max-width: 900px) { body.con-guida #radice { padding-bottom: 55vh; } .guida .come { font-size: 13px; } }
+@media (max-width: 900px) { body.con-guida #radice { padding-bottom: 70vh; } .guida .come { font-size: 13px; } }
+/* scelta dentro la guida: X rossa, V verde, nota (Marco 30-11 sera) */
+.guida .vota { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.guida .nota-tasto { min-height: 42px; }
+/* la parte da leggere scorre, la scelta e i tasti restano sempre in vista */
+.guida { display: flex; flex-direction: column; }
+.guida .corpo { display: grid; gap: 8px; min-height: 0; overflow-y: auto; }
+.guida.piccola .corpo > :not(b) { display: none; }
+@media (max-width: 900px) { .guida { overflow: hidden; max-height: 52vh; } .guida .voto { width: 40px; height: 40px; } }
+/* installazione a passi in Collegamenti */
+.installa .barra-passi { display: flex; gap: 6px; margin: 6px 0 12px; }
+.installa .barra-passi span { flex: 1; height: 6px; border-radius: 6px; background: rgba(255,255,255,.1); }
+.installa .barra-passi .fatto { background: var(--ok); } .installa .barra-passi .ora { background: var(--t); }
+.installa .passo-ora { display: grid; gap: 8px; padding: 14px 16px; border-radius: 18px; background: rgba(255,255,255,.05); border: 1px solid var(--bordo); }
+.installa .passo-ora b { font-size: 17px; } .installa ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--sub); }
+/* finestra finta della dimostrazione dell'installazione */
+.installa .finto { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: rgba(0,0,0,.22); border: 1px dashed color-mix(in srgb, var(--t) 55%, transparent); animation: sale .3s both; }
+.installa .finto p { margin: 0; color: var(--ink); }
+.installa .finto-testa { display: flex; align-items: center; gap: 10px; }
+.installa .finto-testa .pill { margin-left: auto; }
+.installa .puntini { display: flex; gap: 4px; } .installa .puntini i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.25); }
+.installa .finto .chips { margin: 0; }
+/* guida: X, V e nota rotondi e senza colore, in basso a sinistra (Marco 30-11 20:37) */
+.guida .azioni { align-items: center; gap: 8px; } .guida .azioni .spinta { flex: 1; }
+.guida .vota { display: flex; gap: 8px; }
+.guida .tondo-g { width: 44px; height: 44px; padding: 0; border-radius: 50%; justify-content: center; font-size: 19px; position: relative; color: var(--ink); }
+.guida .tondo-g[aria-pressed="true"] { background: var(--vetro2); border-color: var(--ink); box-shadow: 0 0 0 2px rgba(255,255,255,.18); }
+.guida .tondo-g.ha-nota::after { content: ''; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.guida .nota-tendina { display: grid; gap: 8px; padding: 10px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid var(--bordo); animation: scende .25s ease both; }
+.guida .nota-tendina textarea { width: 100%; resize: vertical; min-height: 70px; font: inherit; }
+.guida .nota-tendina .azioni { justify-content: flex-end; margin: 0; }
+@keyframes scende { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 420px) { .guida .tondo-g { width: 40px; height: 40px; } .guida .azioni .bot, .guida .azioni > .quieto:not(.tondo-g) { padding: 8px 10px; } }
+.guida { max-height: calc(100vh - 130px); overflow: hidden; } .guida .nota-tendina, .guida > .azioni, .guida > .riga-t { flex-shrink: 0; }
+@media (max-width: 900px) { .guida { max-height: 52vh; } }
+
+.guida .azioni { flex-wrap: nowrap; } .guida .tondo-g.indietro { font-size: 18px; }
