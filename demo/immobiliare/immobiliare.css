@@ -264,3 +264,10 @@ body.con-guida #radice { padding-bottom: 75vh; }
 @media (max-width: 900px) { .guida { max-height: 52vh; } }
 
 .guida .azioni { flex-wrap: nowrap; } .guida .tondo-g.indietro { font-size: 18px; }
+/* spunta scelta: si illumina col colore del tema (Marco 30-11 21:00: «più palesi») */
+.guida .tondo-g.voto-si[aria-pressed="true"], .guida .tondo-g.voto-no[aria-pressed="true"] { background: linear-gradient(135deg, var(--t), var(--t2)); color: #fff; border-color: transparent; box-shadow: 0 0 0 3px color-mix(in srgb, var(--t) 35%, transparent), 0 0 22px color-mix(in srgb, var(--t) 70%, transparent); }
+.guida .tondo-g.voto-si[aria-pressed="false"], .guida .tondo-g.voto-no[aria-pressed="false"] { opacity: .8; }
+.guida .vota:has([aria-pressed="true"].voto-si) .voto-no, .guida .vota:has([aria-pressed="true"].voto-no) .voto-si { opacity: .45; }
+.guida .tondo-g { transition: transform .2s, box-shadow .2s, background .2s, opacity .2s; }
+@keyframes accesa { 0% { transform: scale(.9); box-shadow: 0 0 0 0 color-mix(in srgb, var(--t) 70%, transparent); } 60% { transform: scale(1.15); } 100% { transform: scale(1.08); } }
+.guida .corpo { min-height: 64px; }

@@ -840,25 +840,35 @@ const votabile = p => PER && p.dove && p.dove !== 'g/scelte'
 const parteScelte = () => GUIDA.filter(votabile)
 let notaAperta = null
 // Marco, 30-11 20:37: X, V e nota sono tasti rotondi e senza colore, come «Indietro», in basso a sinistra; la nota si apre a tendina
+// Marco, 30-11 21:01: toccando una spunta o la nota la pagina non si ridisegna: cambia solo il tasto, che si illumina
 function sceltaGuida (p) {
   if (!votabile(p)) return null
-  const k = p.t; const v = SC.voci[k] ?? {}
+  const k = p.t; const v = () => SC.voci[k] ?? {}
   const metti = campi => { SC.voci[k] = { ...(SC.voci[k] ?? {}), ...campi }; salvaScelte() }
   const tondo = (cls, icona, nome, premuto, fai) => h('button', { class: 'quieto tondo-g ' + cls, type: 'button', 'aria-pressed': String(premuto), 'aria-label': nome, title: nome, onclick: fai }, ic(icona))
-  const tasti = h('div', { class: 'vota' },
-    tondo('voto-no', 'x', 'Non lo voglio', v.v === 'no', () => { metti({ v: v.v === 'no' ? null : 'no' }); disegna() }),
-    tondo('voto-si', 'check', 'Lo voglio', v.v === 'si', () => { metti({ v: v.v === 'si' ? null : 'si' }); disegna() }),
-    tondo('nota-tasto' + (v.c?.trim() ? ' ha-nota' : ''), 'pencil-simple', v.c?.trim() ? 'Modifica la nota' : 'Scrivi una nota', notaAperta === k, () => {
-      notaAperta = notaAperta === k ? null : k; disegna(); if (notaAperta) document.querySelector('.guida .nota-tendina textarea')?.focus() }))
-  let tendina = null
-  if (notaAperta === k) {
+  const segna = () => { tasti.querySelector('.voto-si').setAttribute('aria-pressed', String(v().v === 'si')); tasti.querySelector('.voto-no').setAttribute('aria-pressed', String(v().v === 'no')) }
+  const vota = val => { metti({ v: v().v === val ? null : val }); segna() }
+  const nota = () => tasti.querySelector('.nota-tasto')
+  const segnaNota = () => { const c = !!v().c?.trim(); nota().classList.toggle('ha-nota', c); nota().setAttribute('aria-label', c ? 'Modifica la nota' : 'Scrivi una nota'); nota().title = nota().getAttribute('aria-label') }
+  const creaTendina = () => {
     const area = h('textarea', { class: 'casella', rows: 3, placeholder: 'Scrivete qui la vostra nota su questa parte', 'aria-label': 'Nota su ' + p.t })
-    area.value = v.c ?? ''
-    const salva = () => { const t = area.value.trim(); metti({ c: t }); notaAperta = null; disegna(); avviso(t ? (v.c?.trim() ? 'Nota modificata' : 'Nota inviata') : 'Nota tolta') }
-    tendina = h('div', { class: 'nota-tendina' }, area, h('div', { class: 'azioni' },
-      h('button', { class: 'quieto', type: 'button', onclick: () => { notaAperta = null; disegna() } }, 'Chiudi'),
-      h('button', { class: 'bot', type: 'button', onclick: salva }, ic('paper-plane-right'), v.c?.trim() ? 'Salva' : 'Invia')))
+    area.value = v().c ?? ''
+    const chiudi = () => { notaAperta = null; tendina?.remove(); tendina = null; nota().setAttribute('aria-pressed', 'false') }
+    const salva = () => { const prima = !!v().c?.trim(); const t = area.value.trim(); metti({ c: t }); chiudi(); segnaNota(); avviso(t ? (prima ? 'Nota modificata' : 'Nota inviata') : 'Nota tolta') }
+    return h('div', { class: 'nota-tendina' }, area, h('div', { class: 'azioni' },
+      h('button', { class: 'quieto', type: 'button', onclick: chiudi }, 'Chiudi'),
+      h('button', { class: 'bot', type: 'button', onclick: salva }, ic('paper-plane-right'), v().c?.trim() ? 'Salva' : 'Invia')))
   }
+  let tendina = notaAperta === k ? creaTendina() : null
+  const apri = () => {
+    if (tendina) { notaAperta = null; tendina.remove(); tendina = null; nota().setAttribute('aria-pressed', 'false'); return }
+    notaAperta = k; tendina = creaTendina(); const az = document.querySelector('.guida > .azioni'); az?.before(tendina)
+    nota().setAttribute('aria-pressed', 'true'); tendina.querySelector('textarea').focus()
+  }
+  const tasti = h('div', { class: 'vota' },
+    tondo('voto-no', 'x', 'Non lo voglio', v().v === 'no', () => vota('no')),
+    tondo('voto-si', 'check', 'Lo voglio', v().v === 'si', () => vota('si')),
+    tondo('nota-tasto' + (v().c?.trim() ? ' ha-nota' : ''), 'pencil-simple', v().c?.trim() ? 'Modifica la nota' : 'Scrivi una nota', notaAperta === k, apri))
   return { tasti, tendina }
 }
 function testoScelte () {
@@ -869,6 +879,26 @@ function testoScelte () {
     (spenti.length ? `\n\nMessaggi automatici da non usare: ${spenti.join(', ')}` : '') +
     (SC.generale?.trim() ? `\n\nCommento generale:\n${SC.generale.trim()}` : '')
 }
+function inviaScelte () {
+  SC.inviato = new Date().toISOString(); salvaScelte()
+  location.href = `mailto:${DESTINATARIO}?subject=${encodeURIComponent('Scelte sulla demo di Mirion · ' + (SC.nome?.trim() || tema().agenzia))}&body=${encodeURIComponent(testoScelte())}`
+}
+async function condividiScelte () {
+  const t = testoScelte()
+  try { if (navigator.share) { await navigator.share({ title: 'Scelte sulla demo di Mirion', text: t }); return } } catch { return }
+  try { await navigator.clipboard.writeText(t); avviso('Testo copiato: incollatelo in un messaggio a Mirion.') } catch { avviso('Non riesco a copiare: usate «Invia la mail».') }
+}
+// Marco, 30-11 21:00: alla fine della guida non si torna all'inizio, si scrive e si manda la mail direttamente dalla guida
+function fineScelte () {
+  const parti = parteScelte(); const conta = k => parti.filter(p => SC.voci[p.t]?.v === k).length
+  const nome = h('input', { class: 'casella', type: 'text', placeholder: 'Il vostro nome', 'aria-label': 'Il vostro nome', value: SC.nome ?? '', oninput: e => { SC.nome = e.target.value; salvaScelte() } })
+  const gen = h('textarea', { class: 'casella', rows: 2, placeholder: 'Un commento generale: cosa manca, cosa cambiereste, cosa vi è piaciuto', 'aria-label': 'Commento generale', oninput: e => { SC.generale = e.target.value; salvaScelte() } })
+  gen.value = SC.generale ?? ''
+  return h('div', { class: 'nota-tendina fine-scelte' },
+    h('small', { class: 'piccolo' }, `Avete segnato ${conta('si')} parti che volete, ${conta('no')} che non volete, ${parti.length - conta('si') - conta('no')} da guardare.`),
+    nome, gen,
+    SC.inviato ? h('small', { class: 'piccolo' }, `Ultimo invio: ${new Date(SC.inviato).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. Se cambiate qualcosa, rimandatela.`) : null)
+}
 function pScelte () {
   const parti = parteScelte()
   const conta = k => parti.filter(p => SC.voci[p.t]?.v === k).length
@@ -876,16 +906,7 @@ function pScelte () {
   const nome = h('input', { class: 'casella', type: 'text', placeholder: 'Il vostro nome', 'aria-label': 'Il vostro nome', value: SC.nome ?? '', oninput: e => { SC.nome = e.target.value; salvaScelte() } })
   const gen = h('textarea', { class: 'casella', rows: 4, placeholder: 'Cosa manca, cosa cambiereste, cosa vi è piaciuto di più', 'aria-label': 'Commento generale', oninput: e => { SC.generale = e.target.value; salvaScelte() } })
   gen.value = SC.generale ?? ''
-  const invia = () => {
-    SC.inviato = new Date().toISOString(); salvaScelte()
-    const t = testoScelte()
-    location.href = `mailto:${DESTINATARIO}?subject=${encodeURIComponent('Scelte sulla demo di Mirion · ' + (SC.nome?.trim() || tema().agenzia))}&body=${encodeURIComponent(t)}`
-  }
-  const condividi = async () => {
-    const t = testoScelte()
-    try { if (navigator.share) { await navigator.share({ title: 'Scelte sulla demo di Mirion', text: t }); return } } catch { return }
-    try { await navigator.clipboard.writeText(t); avviso('Testo copiato: incollatelo in un messaggio a Mirion.') } catch { avviso('Non riesco a copiare: usate «Invia per mail».') }
-  }
+  const invia = inviaScelte, condividi = condividiScelte
   return h('div', {},
     h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'Le vostre scelte'), h('p', {}, 'Quello che avete segnato passo per passo nella guida, con la V verde o la X rossa. Resta salvato su questo dispositivo anche se chiudete: potete tornare e cambiarlo quando volete, poi mandarcelo.'))),
     h('div', { class: 'numeri' }, [['Lo volete', conta('si')], ['Non lo volete', conta('no')], ['Da guardare', parti.length - conta('si') - conta('no')]].map(([t, n]) => h('div', { class: 'numero' }, h('b', {}, n), h('span', {}, t)))),
@@ -937,7 +958,7 @@ const GUIDA = [
   { dove: 'c/vendo', t: 'Chi vende', come: 'I numeri sono quelli che Mirion ha già: richieste, visite e commenti dei visitatori.', d: 'Il proprietario vede visite, commenti dei visitatori e numeri del suo annuncio: la comunicazione continua del vostro metodo, senza scriverla a mano.' },
   { dove: 'c/valuta', t: 'La valutazione online', come: 'La richiesta arriva in Richieste come le altre, con i dati della casa già compilati.', d: 'Chi vuole vendere chiede la valutazione dal telefono: diventa un cliente venditore nelle vostre Richieste.', fai: 'Toccate «Chiedi la valutazione».' },
   { dove: 'c/messaggi', t: 'I messaggi', come: 'Con WhatsApp Business collegato la conversazione è la stessa che vedete in Mirion.', d: 'I messaggi tra cliente e agenzia, nello stesso posto della pratica. Con WhatsApp collegato arrivano anche lì.' },
-  ...(PER ? [{ dove: 'g/scelte', sel: '#manda .azioni', t: 'Mandateci le vostre scelte', come: 'Le vostre scelte ci dicono cosa accendere e cosa no: costruiamo la vostra versione solo con quello che vi serve.', d: 'Qui trovate tutto quello che avete segnato nella guida, passo per passo; toccando una riga tornate a quel passo per cambiarlo. Resta salvato anche se chiudete: potete tornare quando volete. Appena sopra il tasto ci sono il vostro nome e un commento generale.', fai: 'Toccate «Invia a Mirion per mail»: si apre la vostra mail già scritta.' }] : [])
+  ...(PER ? [{ dove: 'g/scelte', t: 'Mandateci le vostre scelte', come: 'Le vostre scelte ci dicono cosa accendere e cosa no: costruiamo la vostra versione solo con quello che vi serve.', d: 'Dietro questa finestra c\'è tutto quello che avete segnato, passo per passo; toccando una riga tornate a quel passo per cambiarlo. Qui sotto scrivete il vostro nome e, se volete, un commento generale.', fai: 'Toccate «Invia la mail»: si apre la vostra mail già scritta, basta premere invia.' }] : [])
 ]
 // «sel» può avere più scelte separate da «|»: vale la prima che c'è in pagina
 const trovaGuida = sel => sel ? sel.split('|').map(x => document.querySelector(x)).find(Boolean) ?? null : null
@@ -964,10 +985,12 @@ function cartaGuida () {
         PER ? null : h('button', { class: 'quieto', type: 'button', 'aria-label': 'Chiudi la guida', onclick: () => cambia(s => { s.guida = null }) }, ic('x')))),
     h('div', { class: 'corpo' }, h('b', {}, p.t), h('p', {}, p.d), p.fai ? h('p', { class: 'fai' }, h('b', {}, 'Provate: '), p.fai) : null,
       p.come ? h('p', { class: 'come' }, h('b', {}, n === 0 ? '' : 'Come la facciamo funzionare: '), p.come) : null),
-    sc?.tendina ?? null,
+    sc?.tendina ?? (ultimo && PER ? fineScelte() : null),
     h('div', { class: 'azioni' }, sc?.tasti ?? null, h('span', { class: 'spinta' }),
       n > 0 ? (sc ? h('button', { class: 'quieto tondo-g indietro', type: 'button', 'aria-label': 'Indietro', title: 'Indietro', onclick: () => vaiGuida(n - 1) }, ic('arrow-left')) : h('button', { class: 'quieto', type: 'button', onclick: () => vaiGuida(n - 1) }, ic('arrow-left'), 'Indietro')) : null,
-      ultimo ? h('button', { class: 'bot', type: 'button', onclick: () => PER ? (vaiGuida(0), avviso('Guida finita: le vostre scelte restano salvate.')) : (cambia(s => { s.guida = null }), avviso('Guida finita. La riaprite quando volete dal tasto «Guida» in alto.')) }, ic('check'), 'Fine')
+      ultimo && PER ? [h('button', { class: 'quieto tondo-g', type: 'button', 'aria-label': 'Copia il testo', title: 'Copia il testo', onclick: condividiScelte }, ic('copy')),
+        h('button', { class: 'bot', type: 'button', onclick: inviaScelte }, ic('paper-plane-right'), 'Invia la mail')]
+      : ultimo ? h('button', { class: 'bot', type: 'button', onclick: () => { cambia(s => { s.guida = null }); avviso('Guida finita. La riaprite quando volete dal tasto «Guida» in alto.') } }, ic('check'), 'Fine')
         : h('button', { class: 'bot', type: 'button', onclick: () => vaiGuida(n + 1) }, n === 0 ? 'Iniziamo' : 'Avanti', ic('arrow-right'))))
 }
 function disegna () {
