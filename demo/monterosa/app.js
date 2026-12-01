@@ -68,7 +68,7 @@ const tempoFa = iso => { const m = Math.round((Date.now() - new Date(iso)) / 6e4
 const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
 
 // ---------- i dati inventati ----------
-const IMPIANTI = [
+const IMPIANTI_ESEMPIO = [
   { id: 'c1', nome: 'Cabinovia Borgo Chiaro – Pian del Lago', tipo: 'Cabinovia', quota: '1.620 – 2.050 m', stato: 'aperto', attesa: 6, saliti: 1180, portata: 2400 },
   { id: 'c2', nome: 'Funivia Colle Bianco', tipo: 'Funivia', quota: '2.050 – 2.760 m', stato: 'rallentato', attesa: 14, saliti: 420, portata: 600, nota: 'Vento in quota, velocità ridotta' },
   { id: 'c3', nome: 'Seggiovia Larici', tipo: 'Seggiovia 6 posti', quota: '1.900 – 2.300 m', stato: 'aperto', attesa: 3, saliti: 960, portata: 2800 },
@@ -79,13 +79,47 @@ const IMPIANTI = [
   { id: 'c8', nome: 'Tappeto Baby', tipo: 'Tappeto', quota: '1.620 m', stato: 'aperto', attesa: 0, saliti: 190, portata: 1000 }
 ]
 // i giri consigliati: impianti che usano, livello e durata
-const GIRI = [
+const GIRI_ESEMPIO = [
   { id: 'g1', nome: 'Il giro dei larici', livello: 'facile', ore: 2, imp: ['c1', 'c3', 'c5'], piste: 'Piste blu Larici e Lago Verde', s: 'Panoramico e tranquillo, perfetto per la prima mattina.' },
   { id: 'g2', nome: 'Primi passi', livello: 'principiante', ore: 1, imp: ['c8', 'c7'], piste: 'Campo scuola e pista Prato', s: 'Vicino alla scuola sci e al noleggio.' },
   { id: 'g3', nome: 'Dal lago al Bec Rosso', livello: 'medio', ore: 3, imp: ['c1', 'c4', 'c3'], piste: 'Rosse Bec Rosso e Valletta', s: 'Le piste più varie, con pranzo al rifugio del lago.' },
   { id: 'g4', nome: 'La grande cresta', livello: 'esperto', ore: 4, imp: ['c1', 'c2', 'c6', 'c4'], piste: 'Nera Cresta e rossa Bec Rosso', s: 'Il giro alto, solo con impianti in quota aperti.' },
   { id: 'g5', nome: 'Colle Bianco e ritorno', livello: 'medio', ore: 3, imp: ['c1', 'c2', 'c4'], piste: 'Rossa del Colle e Bec Rosso', s: 'Il punto più alto, con la vista sul ghiacciaio.' }
 ]
+// Monterosa: i nomi veri degli impianti di Champoluc-Frachey (bollettino ufficiale monterosaski.eu, 1-12-2026; Marco: «metti i
+// nomi delle funivie reali di Champoluc»). Tipi da remontees-mecaniques.net; quote solo dove il bollettino le dà. Stato, attese e
+// persone salite restano di esempio.
+const IMPIANTI_MONTEROSA = [
+  { id: 'c1', nome: 'Champoluc – Crest', tipo: 'Cabinovia 8 posti', quota: 'da 1.570 m', stato: 'aperto', attesa: 6, saliti: 1180, portata: 2400 },
+  { id: 'c2', nome: 'Frachey – Alpe Ciarcerio', tipo: 'Funivia', stato: 'rallentato', attesa: 14, saliti: 420, portata: 600, nota: 'Vento in quota, velocità ridotta' },
+  { id: 'c3', nome: 'Crest – Alpe Ostafa', tipo: 'Cabinovia 8 posti', stato: 'aperto', attesa: 3, saliti: 960, portata: 2800 },
+  { id: 'c4', nome: 'Alpe Mandria', tipo: 'Seggiovia 4 posti', stato: 'aperto', attesa: 9, saliti: 870, portata: 2000 },
+  { id: 'c5', nome: 'Alpe Ciarcerio', stato: 'aperto', attesa: 2, saliti: 510, portata: 1800 },
+  { id: 'c6', nome: 'Alpe Ostafa – Colle Sarezza', tipo: 'Seggiovia 4 posti', quota: 'fino a 2.704 m', stato: 'chiuso', attesa: 0, saliti: 0, portata: 1200, nota: 'Chiusa per vento' },
+  { id: 'c7', nome: 'Fontaney 1', stato: 'aperto', attesa: 1, saliti: 240, portata: 900 },
+  { id: 'c8', nome: 'Fontaney 2', stato: 'aperto', attesa: 0, saliti: 190, portata: 1000 },
+  { id: 'c9', nome: 'Lago Ciarcerio – Alpe Belvedere', tipo: 'Seggiovia 2 posti', stato: 'aperto', attesa: 4, saliti: 330, portata: 1000 },
+  { id: 'c10', nome: 'Bettaforca', tipo: 'Seggiovia 4 posti', quota: 'fino a 2.727 m', stato: 'aperto', attesa: 5, saliti: 610, portata: 2000 }
+]
+const GIRI_MONTEROSA = [
+  { id: 'g1', nome: 'Crest e Ostafa', livello: 'facile', ore: 2, imp: ['c1', 'c3'], piste: 'Piste Ostafa 1 e Del Bosco', s: 'Panoramico e tranquillo, perfetto per la prima mattina.' },
+  { id: 'g2', nome: 'Primi passi a Crest', livello: 'principiante', ore: 1, imp: ['c1', 'c7'], piste: 'Campo scuola Crest', s: 'Vicino alla scuola sci e al noleggio.' },
+  { id: 'g3', nome: 'Da Frachey al Belvedere', livello: 'medio', ore: 3, imp: ['c2', 'c5', 'c9'], piste: 'Piste Belvedere e Del Lago', s: 'Le piste più varie, con pranzo in quota.' },
+  { id: 'g4', nome: 'Fino al Colle Sarezza', livello: 'esperto', ore: 4, imp: ['c1', 'c3', 'c6', 'c2'], piste: 'Piste Sarezza e Contenery', s: 'Il giro alto, solo con gli impianti in quota aperti.' },
+  { id: 'g5', nome: 'Verso il Colle Bettaforca', livello: 'medio', ore: 3, imp: ['c4', 'c10'], piste: 'Piste Del Colle e Ciosal', s: 'Il punto più alto, con il passaggio verso Gressoney.' }
+]
+const IMPIANTI = PER === 'monterosa' ? IMPIANTI_MONTEROSA : IMPIANTI_ESEMPIO
+const GIRI = PER === 'monterosa' ? GIRI_MONTEROSA : GIRI_ESEMPIO
+// i nomi che compaiono nei testi pronti (bollettino, post, smarriti)
+const NOMI = PER === 'monterosa'
+  ? { chiusa: 'Alpe Ostafa – Colle Sarezza', lenta: 'Frachey – Alpe Ciarcerio', webcam: 'Colle Sarezza', smarrito: 'Crest – Alpe Ostafa', alt: 'Crest – Alpe Ostafa', breve: 'Alpe Ciarcerio', breveEn: 'Alpe Ciarcerio lift', breveFr: 'à Alpe Ciarcerio', breveDe: 'Anlage Alpe Ciarcerio',
+      it: ['la seggiovia Alpe Ostafa – Colle Sarezza', 'la funivia Frachey – Alpe Ciarcerio'], en: ['the Alpe Ostafa – Colle Sarezza chairlift', 'the Frachey – Alpe Ciarcerio cable car'],
+      fr: ['le télésiège Alpe Ostafa – Colle Sarezza', 'le téléphérique Frachey – Alpe Ciarcerio'], de: ['der Sessellift Alpe Ostafa – Colle Sarezza', 'die Seilbahn Frachey – Alpe Ciarcerio'] }
+  : { webcam: 'Colle Bianco', smarrito: 'Seggiovia Larici', alt: 'Seggiovia Larici', breve: 'Seggiovia Lago Verde', breveEn: 'Lago Verde chairlift', breveFr: 'au télésiège Lago Verde', breveDe: 'Sessellift Lago Verde',
+      it: ['la Seggiovia Cresta', 'la Funivia Colle Bianco'], en: ['the Cresta chairlift', 'the Colle Bianco cable car'],
+      fr: ['le télésiège Cresta', 'le téléphérique Colle Bianco'], de: ['der Sessellift Cresta', 'die Seilbahn Colle Bianco'] }
+const TOT = IMPIANTI.length
+const BORGO = PER === 'monterosa' ? 'Champoluc' : 'Borgo Chiaro'
 const RICHIESTE = [
   { id: 'r1', tipo: 'rimborso', icona: 'ricevuta', nome: 'Laura Benedetti', da: 'Mail', quando: fa(35), testo: 'Buongiorno, ho comprato online due giornalieri per sabato ma mia figlia ha la febbre. Posso spostarli o avere un rimborso?', stato: 'nuova' },
   { id: 'r2', tipo: 'gruppo', icona: 'albergo', nome: 'Hotel Stella Alpina', da: 'Modulo del sito', quando: fa(80), testo: 'Vorremmo 24 skipass da 3 giorni per un gruppo aziendale dal 15 al 17 gennaio, con fattura alla società.', stato: 'nuova' },
@@ -96,9 +130,9 @@ const RICHIESTE = [
 ]
 const RISPOSTE = {
   r1: 'Buongiorno Laura, ci dispiace per sua figlia e le auguriamo di rimettersi presto. Gli skipass comprati online si possono annullare fino a 5 giorni prima del primo giorno: in questo caso le diamo un buono di pari valore, valido anche per la prossima stagione. Le mando il buono a questa mail entro oggi. Se preferisce spostare la data, mi dica solo il nuovo giorno. Un saluto dall\'ufficio skipass.',
-  r2: 'Buongiorno, grazie per averci scelto. Per 24 skipass da 3 giorni, dal 15 al 17 gennaio, applichiamo la tariffa convenzionata per gli alberghi. Ci servono la ragione sociale, la partita IVA e l\'elenco dei nomi entro il 10 gennaio; gli skipass li trovate pronti alla cassa di Borgo Chiaro, oppure li consegniamo in hotel. Le mando il riepilogo da confermare.',
+  r2: 'Buongiorno, grazie per averci scelto. Per 24 skipass da 3 giorni, dal 15 al 17 gennaio, applichiamo la tariffa convenzionata per gli alberghi. Ci servono la ragione sociale, la partita IVA e l\'elenco dei nomi entro il 10 gennaio; gli skipass li trovate pronti alla cassa di ' + BORGO + ', oppure li consegniamo in hotel. Le mando il riepilogo da confermare.',
   r3: 'Guten Tag Herr Keller, danke für Ihre Nachricht. Kinder unter 8 Jahren fahren in Begleitung eines Erwachsenen kostenlos; dafür brauchen sie eine Keycard an der Kasse. Den Skipass für Erwachsene können Sie online kaufen und direkt auf dem Handy aktivieren. Online ist er immer günstiger als an der Kasse. Wir freuen uns auf Ihren Besuch!',
-  r4: 'Buongiorno Paolo, grazie per la candidatura. La passo all\'ufficio del personale: la chiamiamo entro venerdì per un colloquio a Borgo Chiaro. Porti, se può, il patentino e un documento.',
+  r4: 'Buongiorno Paolo, grazie per la candidatura. La passo all\'ufficio del personale: la chiamiamo entro venerdì per un colloquio a ' + BORGO + '. Porti, se può, il patentino e un documento.',
   r5: 'Buongiorno Marta, ha ragione e ce ne scusiamo. Domenica la funivia ha rallentato per il vento e l\'avviso è uscito tardi. Da questa settimana i tempi di attesa e i rallentamenti compaiono sulla pagina «Oggi in montagna» appena succedono. Ci farebbe piacere offrirle un caffè al rifugio del lago la prossima volta: le lasciamo il buono alla cassa.'
 }
 const TIPI = { rimborso: 'Rimborso', gruppo: 'Gruppo', info: 'Informazioni', lavoro: 'Lavoro', reclamo: 'Reclamo', stampa: 'Stampa', smarrito: 'Oggetto smarrito', parere: 'Parere' }
@@ -126,7 +160,7 @@ const STAGIONALI = [
 // le presenze dei prossimi 7 giorni (stima) e il personale suggerito
 const PREVISIONE = [0, 1, 2, 3, 4, 5, 6].map(k => { const d = giorno(k); const fest = d.getDay() === 0 || d.getDay() === 6; const base = fest ? 6200 : 2900; const n = Math.round(base * [1, .92, 1.05, .97, 1.1, 1.02, .95][k]); return { d, n, casse: n > 5000 ? 6 : n > 3500 ? 4 : 3, fest } })
 const ORE = [['8', 320], ['9', 1450], ['10', 1210], ['11', 760], ['12', 380], ['13', 290], ['14', 340], ['15', 180]]
-const CONSUMI = [['Cabinovia Borgo Chiaro', 38], ['Funivia Colle Bianco', 31], ['Seggiovia Larici', 22], ['Seggiovia Bec Rosso', 19], ['Innevamento', 96], ['Rifugi e uffici', 12]]
+const CONSUMI = [[IMPIANTI[0].nome, 38], [IMPIANTI[1].nome, 31], [IMPIANTI[2].nome, 22], [IMPIANTI[3].nome, 19], ['Innevamento', 96], ['Rifugi e uffici', 12]]
 const FORNITORI = [
   { nome: 'Ricambi funi e pulegge', cosa: 'Ordine 3 pulegge, consegna 12 dicembre', stato: 'in arrivo' },
   { nome: 'Gasolio battipista', cosa: 'Fattura da 18.400 €, scade il 31', stato: 'da pagare' },
@@ -136,11 +170,13 @@ const FORNITORI = [
 function inizio () {
   return { imp: structuredClone(IMPIANTI), richieste: structuredClone(RICHIESTE), pratiche: structuredClone(PRATICHE), gruppi: structuredClone(GRUPPI), stagionali: structuredClone(STAGIONALI),
     fatte: {}, lingua: 'it', chat: [], livello: 'medio', oreGiro: 3, pareri: [{ quando: fa(200), voto: 4, nota: 'Piste perfette, coda lunga alla funivia.' }, { quando: fa(260), voto: 5, nota: 'Personale gentilissimo alla cabinovia.' }, { quando: fa(900), voto: 3, nota: 'Mancano cartelli per il rifugio.' }],
-    avvisi: { vento: true, ultima: true, meteo: false }, guida: 0 }
+    avvisi: { vento: true, ultima: true, meteo: false }, guida: 0, ver: VER }
 }
 let S
 try { S = JSON.parse(localStorage.getItem(CHIAVE)) } catch {}
-if (!S || !S.imp) S = inizio()
+// VER: cambia quando cambiano gli impianti, così chi aveva già aperto il link li vede aggiornati (le scelte stanno a parte)
+const VER = 2
+if (!S || !S.imp || S.ver !== VER) { const g = S?.guida; S = inizio(); if (g != null) S.guida = g }
 if (S.guida == null) S.guida = 0 // la guida resta sempre accesa (come nel link per Uno Case)
 const salva = () => { try { localStorage.setItem(CHIAVE, JSON.stringify(S)) } catch {} }
 const cambia = fn => { fn(S); salva(); disegna() }
@@ -149,8 +185,8 @@ let avvisoT
 function avviso (testo) { const a = document.getElementById('avviso'); a.textContent = testo; a.hidden = false; clearTimeout(avvisoT); avvisoT = setTimeout(() => { a.hidden = true }, 3400) }
 
 // ---------- IA simulata: scrive piano ----------
-function cartaIA (testo, titolo = 'Mirion · IA') {
-  const box = h('div', { class: 'ia' }, h('div', { class: 'chi-ia' }, ic('sparkle'), titolo, h('span', { class: 'pill', style: { marginLeft: 'auto', textTransform: 'none', letterSpacing: 0 } }, 'IA di Mirion')))
+function cartaIA (testo, titolo = 'Mirion (IA)') {
+  const box = h('div', { class: 'ia' }, h('div', { class: 'chi-ia' }, ic('sparkle'), titolo, h('span', { class: 'pill', style: { marginLeft: 'auto', textTransform: 'none', letterSpacing: 0 } }, 'bozza da approvare')))
   const t = document.createTextNode(''); const cur = h('span', { class: 'cursore' }); box.append(t, cur)
   let k = 0; const passo = () => { k = Math.min(testo.length, k + 3 + Math.floor(Math.random() * 4)); t.data = testo.slice(0, k); if (k < testo.length) setTimeout(passo, 14); else cur.remove() }
   setTimeout(passo, 250)
@@ -163,14 +199,14 @@ function bottoneIA (etichetta, testo, dove, titolo) {
 // ---------- la cornice ----------
 const SPIEGA = {
   oggi: ['Il cruscotto della direzione: vendite, primi ingressi, impianti aperti, meteo e le cose da fare per prime.', 'All\'inizio i numeri arrivano dai rapporti che già scaricate; poi direttamente dal vostro sistema di vendita.'],
-  posta: ['Tutte le richieste del pubblico in una casella: mail, modulo del sito, social. Mirion le divide per tipo e prepara la risposta.', 'La risposta la manda sempre una persona dell\'ufficio.'],
-  pratiche: ['Rimborsi, buoni e reclami come pratiche, dalla richiesta alla chiusura.', 'Le regole sono le vostre: Mirion le applica e prepara i testi.'],
+  posta: ['Tutte le richieste del pubblico in una casella: mail, modulo del sito, social. L\'IA le divide per tipo e prepara la risposta.', 'La risposta la manda sempre una persona dell\'ufficio.'],
+  pratiche: ['Rimborsi, buoni e reclami come pratiche, dalla richiesta alla chiusura.', 'Le regole sono le vostre: l\'IA le applica e prepara i testi.'],
   gruppi: ['Alberghi, scuole sci e gruppi chiedono gli skipass da un modulo; l\'ufficio conferma e manda il riepilogo.', null],
   stagionali: ['Le assunzioni della stagione: candidature, documenti, contratti, alloggi e corsi in scadenza.', null],
   previsione: ['Quante persone arriveranno nei prossimi giorni e quante casse e persone servono.', 'È una stima dallo storico, dal meteo e dalle vendite online: la decisione resta vostra.'],
   comunica: ['Bollettino del mattino, post e newsletter in quattro lingue, preparati dai dati della giornata.', 'Pubblica sempre una persona.'],
   energia: ['Consumi per impianto e per l\'innevamento, e acquisti e scadenze dei fornitori.', null],
-  impianti: ['Lo stato di ogni impianto, che aggiorna anche la pagina del pubblico. Più avanti, il giornale di servizio e le manutenzioni.', 'Mirion mostra e registra: non comanda mai un impianto.'],
+  impianti: ['Lo stato di ogni impianto, che aggiorna anche la pagina del pubblico. Più avanti, il giornale di servizio e le manutenzioni.', 'L\'IA mostra e registra: non comanda mai un impianto.'],
   proposta: ['La nostra proposta, composta con le idee che avete scelto nella guida.', null]
 }
 function spiegazione (pag) {
@@ -179,11 +215,11 @@ function spiegazione (pag) {
 }
 function striscia (lato) {
   return h('div', { class: 'striscia-prova' },
-    h('span', { class: 'pill t' }, 'Demo'), h('b', { class: 'marchio' }, 'Mirion per i comprensori'),
+    h('span', { class: 'pill t' }, 'Demo'), h('b', { class: 'marchio' }, 'Mirion (IA)'),
     h('a', { class: 'chip', href: '#u/oggi', 'aria-pressed': String(lato === 'u') }, ic('dashboard'), ' Ufficio'),
     h('a', { class: 'chip', href: '#p/montagna', 'aria-pressed': String(lato === 'p') }, ic('monte'), ' Pubblico'),
     h('a', { class: 'quieto', href: '#' }, ic('squares-four'), 'Inizio'),
-    h('button', { class: 'quieto', type: 'button', onclick: () => { const g = S.guida; S = inizio(); S.guida = g; salva(); avviso('Demo come all\'inizio. Le vostre scelte restano.'); disegna() } }, ic('arrow-counter-clockwise'), 'Ricomincia'))
+    h('button', { class: 'quieto', type: 'button', onclick: () => { S = inizio(); salva(); avviso('Si ricomincia dal primo passo della guida. Le vostre scelte restano.'); vaiGuida(0) } }, ic('arrow-counter-clockwise'), 'Ricomincia'))
 }
 function logo (grande = false) {
   if (TEMA && grande) { const i = h('img', { class: 'logo-tema', src: TEMA.logo, alt: TEMA.nome }); i.onerror = () => i.replaceWith(h('b', { class: 'logo-tema-testo' }, TEMA.nome)); return i }
@@ -197,9 +233,9 @@ function porta () {
   document.body.classList.remove('lato-clienti')
   return h('div', {}, striscia(''), h('div', { class: 'porta' }, h('section', { class: 'card' },
     TEMA ? h('div', { class: 'riga', style: { marginBottom: '10px' } }, logo(true)) : null,
-    h('p', { class: 'sopra' }, TEMA ? `Mirion · proposta per ${TEMA.nome}${CHI ? ', alla cortese attenzione di ' + CHI : ''}` : CHI ? `Mirion · proposta per ${CHI}` : 'Mirion · per i comprensori sciistici'),
+    h('p', { class: 'sopra' }, TEMA ? `Proposta di Marco Gianì per ${TEMA.nome}${CHI ? ', alla cortese attenzione di ' + CHI : ''}` : CHI ? `Proposta di Marco Gianì per ${CHI}` : 'Proposta di Marco Gianì per i comprensori sciistici'),
     h('h1', {}, 'Gli uffici e il pubblico di un comprensorio, in una sola app'),
-    h('p', { class: 'sotto' }, `${TEMA ? `Con i colori di ${TEMA.nome}, ma impianti, nomi e numeri di esempio.` : `Un comprensorio inventato, ${COMPRENSORIO}, con otto impianti e dati di esempio.`} Mirion lavora accanto a quello che usate già: biglietteria, tornelli e prezzi restano come sono. Si può toccare tutto; la guida in basso vi accompagna idea per idea e alla fine vi prepara la proposta.`),
+    h('p', { class: 'sotto' }, `${TEMA ? `Con i colori e gli impianti di ${TEMA.nome}, ma stati, nomi delle persone e numeri di esempio.` : `Un comprensorio inventato, ${COMPRENSORIO}, con otto impianti e dati di esempio.`} L'IA lavora accanto a quello che usate già: biglietteria, tornelli e prezzi restano come sono. Si può toccare tutto; la guida in basso vi accompagna idea per idea e alla fine vi prepara la proposta.`),
     h('nav', { class: 'lati', 'aria-label': 'I due lati' },
       h('a', { class: 'lato', href: '#u/oggi' }, h('span', { class: 'tondo' }, ic('dashboard')), h('b', {}, 'Ufficio e direzione'),
         h('span', {}, 'Dal computer o dal tablet.'),
@@ -209,7 +245,7 @@ function porta () {
         h('span', {}, 'Dal telefono, senza installare niente.'),
         h('ul', {}, h('li', {}, 'Oggi in montagna: impianti, attese, meteo'), h('li', {}, 'Assistente in quattro lingue'), h('li', {}, 'Giro consigliato per livello'), h('li', {}, 'Oggetti smarriti e parere a fine giornata')),
         h('span', { class: 'vai' }, 'Apri il lato pubblico', ic('arrow-right')))),
-    h('p', { class: 'nota' }, TEMA ? `Demo preparata da Mirion: non è un prodotto ufficiale di ${TEMA.nome}. Nomi, impianti e numeri sono inventati.` : 'Nomi, impianti e numeri sono inventati.'))))
+    h('p', { class: 'nota' }, TEMA ? `Demo preparata da Marco Gianì: non è un prodotto ufficiale di ${TEMA.nome}. I nomi degli impianti sono quelli veri; stati, persone e numeri sono inventati.` : 'Nomi, impianti e numeri sono inventati.'))))
 }
 
 // ======================================================================
@@ -239,9 +275,9 @@ function pOggi () {
   const lenta = S.imp.find(i => i.stato === 'rallentato')
   const proposte = []
   if (nuove.length) proposte.push({ icona: 'busta', t: `${nuove.length} richieste senza risposta`, s: 'Le risposte sono già pronte: un rimborso, un gruppo d\'albergo, una domanda in tedesco, una candidatura, un reclamo.', b: 'Apri le richieste', fai: () => { location.hash = 'u/posta' } })
-  if (lenta && !S.fatte.avvisoVento) proposte.push({ icona: 'vento', t: `${lenta.nome}: ${lenta.attesa} minuti di attesa`, s: 'Vento in quota e velocità ridotta. Metto l\'avviso sulla pagina «Oggi in montagna» e consiglio la Seggiovia Larici, che ha 3 minuti di attesa.', b: 'Pubblica l\'avviso', fai: () => cambia(s => { s.fatte.avvisoVento = true; avviso('Avviso pubblicato su «Oggi in montagna». Lo vedete dal lato Pubblico.') }) })
+  if (lenta && !S.fatte.avvisoVento) proposte.push({ icona: 'vento', t: `${lenta.nome}: ${lenta.attesa} minuti di attesa`, s: `Vento in quota e velocità ridotta. Metto l\'avviso sulla pagina «Oggi in montagna» e consiglio ${NOMI.alt}, che ha 3 minuti di attesa.`, b: 'Pubblica l\'avviso', fai: () => cambia(s => { s.fatte.avvisoVento = true; avviso('Avviso pubblicato su «Oggi in montagna». Lo vedete dal lato Pubblico.') }) })
   if (!S.fatte.casse) proposte.push({ icona: 'clessidra', t: `Sabato attese ${num(PREVISIONE.find(p => p.d.getDay() === 6)?.n ?? 6000)} persone`, s: 'Propongo 6 casse aperte dalle 8 e due persone in più alla partenza della cabinovia tra le 8:30 e le 10.', b: 'Metti nei turni', fai: () => cambia(s => { s.fatte.casse = true; avviso('Turni di sabato aggiornati: 6 casse e 2 persone in più alla cabinovia.') }) })
-  if (!S.fatte.bollettino) proposte.push({ icona: 'megafono', t: 'Bollettino del mattino pronto in quattro lingue', s: '20 cm di neve fresca in quota, 7 impianti su 8 aperti. Lo mando a comuni, alberghi e scuole sci?', b: 'Rivedi e manda', fai: () => { location.hash = 'u/comunica' } })
+  if (!S.fatte.bollettino) proposte.push({ icona: 'megafono', t: 'Bollettino del mattino pronto in quattro lingue', s: `20 cm di neve fresca in quota, ${TOT - 1} impianti su ${TOT} aperti. Lo mando a comuni, alberghi e scuole sci?`, b: 'Rivedi e manda', fai: () => { location.hash = 'u/comunica' } })
   const numeri = [['Primi ingressi oggi', num(3240), 'u/previsione', true], ['Persone salite', num(saliti), 'u/impianti'], ['Impianti aperti', `${aperti().length} su ${S.imp.length}`, 'u/impianti'], ['Richieste nuove', nuove.length, 'u/posta', true], ['Venduto oggi', euro(96400), 'u/oggi']]
   const max = Math.max(...ORE.map(o => o[1]))
   return h('div', {},
@@ -249,7 +285,7 @@ function pOggi () {
     h('div', { class: 'numeri', id: 'numeri' }, numeri.map(([t, n, href, caldo]) => h('a', { class: 'numero' + (caldo ? ' caldo' : ''), href: '#' + href }, h('b', {}, n), h('span', {}, t)))),
     h('div', { class: 'due-col', style: { marginTop: '16px' } },
       h('div', {},
-        h('div', { class: 'blocco', id: 'propone' }, h('div', { class: 'riga-t' }, h('h2', {}, ic('sparkle'), `Mirion propone (${proposte.length})`),
+        h('div', { class: 'blocco', id: 'propone' }, h('div', { class: 'riga-t' }, h('h2', {}, ic('sparkle'), `L'IA propone (${proposte.length})`),
           bottoneIA('Com\'è andata ieri?', 'Ieri, in breve:\n· 5.880 primi ingressi, il 12% in più dello stesso giorno della stagione scorsa.\n· Il 61% degli skipass comprati online, il 4% in più della settimana prima.\n· Punta alle 9:10 alla cabinovia: 18 minuti di attesa per mezz\'ora.\n· 3 reclami, tutti sulla coda alla funivia nel pomeriggio.\n· Consiglio: aprire la seconda cassa a Pian del Lago dalle 8:45 nei giorni sopra le 5.000 persone.', 'ia-oggi', 'Il riassunto di ieri')),
           proposte.length ? h('div', { class: 'lista' }, proposte.map(p => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic(p.icona)), h('div', { class: 't' }, h('b', {}, p.t), h('small', {}, p.s)), h('div', { class: 'azioni' }, h('button', { class: 'bot piccolo-b', type: 'button', onclick: p.fai }, ic('check'), p.b))))) : h('p', { class: 'vuoto' }, 'Tutto fatto per ora.'),
           h('div', { id: 'ia-oggi' })),
@@ -264,7 +300,7 @@ function pOggi () {
 function rigaImpianto (i, pubblico = false) {
   const cl = i.stato === 'chiuso' ? 'no' : i.stato === 'rallentato' ? 'att' : ''
   return h('div', { class: 'imp' }, h('span', { class: 'semaforo ' + cl }),
-    h('div', { class: 't' }, h('b', {}, i.nome), h('small', {}, i.stato === 'chiuso' ? (i.nota ?? 'Chiuso') : i.nota ? i.nota : `${i.tipo} · ${i.quota}`)),
+    h('div', { class: 't' }, h('b', {}, i.nome), h('small', {}, i.stato === 'chiuso' ? (i.nota ?? 'Chiuso') : i.nota ? i.nota : [i.tipo, i.quota].filter(Boolean).join(' · '))),
     i.stato === 'chiuso' ? h('span', { class: 'pill no' }, 'chiuso') : h('span', { class: 'attesa' }, i.attesa ? `${i.attesa} min` : 'nessuna attesa'))
 }
 
@@ -275,7 +311,7 @@ function pPosta () {
     h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'Richieste'), h('p', {}, 'Mail, modulo del sito e social in una casella, già divisi per tipo.'))),
     h('div', { class: 'chips', style: { marginBottom: '12px' } }, Object.entries(TIPI).filter(([k]) => S.richieste.some(r => r.tipo === k)).map(([k, n]) => h('span', { class: 'pill' }, `${n} ${conta(k) ? '· ' + conta(k) : ''}`))),
     h('div', { class: 'lista' }, lista.map(r => {
-      const pronta = RISPOSTE[r.id] ?? (r.tipo === 'smarrito' ? `Buongiorno ${r.nome.split(' ')[0]}, grazie della segnalazione. Abbiamo un oggetto che corrisponde nel deposito della cabinovia di Borgo Chiaro: può passare a ritirarlo dalle 8:30 alle 16:30 con un documento.` : 'Grazie per averci scritto. Giriamo il suo messaggio al responsabile e le rispondiamo entro domani.')
+      const pronta = RISPOSTE[r.id] ?? (r.tipo === 'smarrito' ? `Buongiorno ${r.nome.split(' ')[0]}, grazie della segnalazione. Abbiamo un oggetto che corrisponde nel deposito della cabinovia di ${BORGO}: può passare a ritirarlo dalle 8:30 alle 16:30 con un documento.` : 'Grazie per averci scritto. Giriamo il suo messaggio al responsabile e le rispondiamo entro domani.')
       const dove = 'risp-' + r.id
       return h('div', { class: 'blocco', style: { marginTop: '10px', opacity: r.stato === 'fatta' ? '.6' : '1' } },
         h('div', { class: 'riga-t' }, h('div', { class: 'riga' }, h('span', { class: 'tondo' }, ic(r.icona)), h('div', {}, h('b', {}, r.nome), h('small', { class: 'piccolo', style: { display: 'block' } }, `${r.da} · ${tempoFa(r.quando)}`))),
@@ -294,7 +330,7 @@ function pPratiche () {
     h('div', { class: 'colonne', style: { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' } }, FASI_P.map((f, k) => h('div', { class: 'colonna' }, h('h3', {}, f, h('span', {}, S.pratiche.filter(p => p.fase === k).length)),
       S.pratiche.filter(p => p.fase === k).map(p => h('div', { class: 'tratt' }, h('b', {}, p.nome), h('small', { class: 'piccolo', style: { display: 'block' } }, p.cosa),
         k < 2 ? h('div', { class: 'azioni', style: { marginTop: '8px' } }, h('button', { class: 'quieto', type: 'button', onclick: () => cambia(s => { s.pratiche.find(x => x.id === p.id).fase++; avviso(k === 0 ? `Pratica di ${p.nome} presa in carico.` : `Pratica di ${p.nome} chiusa: buono e mail di conferma partiti.`) }) }, k === 0 ? 'Prendi in carico' : 'Chiudi', ic('arrow-right'))) : h('span', { class: 'pill ok', style: { marginTop: '8px' } }, ic('check'), 'chiusa')))))),
-    h('div', { class: 'blocco' }, h('div', { class: 'riga-t' }, h('h2', {}, ic('sparkle'), 'Di cosa si lamentano'), bottoneIA('Riassumi il mese', 'Novembre e prime settimane di dicembre, 41 reclami:\n· 46% code e attese senza avviso (quasi tutti alla funivia, nel pomeriggio)\n· 22% impianti chiusi per vento con skipass già comprato\n· 15% parcheggi pieni a Borgo Chiaro\n· 17% altro (noleggio, rifugi, segnaletica)\nLa cosa che li ridurrebbe di più: avvisare subito di rallentamenti e chiusure sulla pagina pubblica e a chi ha comprato online.', 'ia-recl', 'Riassunto dei reclami')), h('div', { id: 'ia-recl' })))
+    h('div', { class: 'blocco' }, h('div', { class: 'riga-t' }, h('h2', {}, ic('sparkle'), 'Di cosa si lamentano'), bottoneIA('Riassumi il mese', 'Novembre e prime settimane di dicembre, 41 reclami:\n· 46% code e attese senza avviso (quasi tutti alla funivia, nel pomeriggio)\n· 22% impianti chiusi per vento con skipass già comprato\n· 15% parcheggi pieni a ' + BORGO + '\n· 17% altro (noleggio, rifugi, segnaletica)\nLa cosa che li ridurrebbe di più: avvisare subito di rallentamenti e chiusure sulla pagina pubblica e a chi ha comprato online.', 'ia-recl', 'Riassunto dei reclami')), h('div', { id: 'ia-recl' })))
 }
 
 function pGruppi () {
@@ -325,10 +361,10 @@ function pPrevisione () {
 }
 
 const BOLLETTINO = {
-  it: `Buongiorno da ${BREVE}. Stanotte 20 cm di neve fresca sopra i 2.000 metri. Aperti 7 impianti su 8: la Seggiovia Cresta resta chiusa per vento, la Funivia Colle Bianco va a velocità ridotta. Piste battute, sole dal pomeriggio. Online lo skipass costa meno che in cassa.`,
-  en: `Good morning from ${BREVE}. 20 cm of fresh snow above 2,000 m overnight. 7 of 8 lifts open: the Cresta chairlift is closed due to wind, the Colle Bianco cable car runs at reduced speed. Groomed slopes, sunshine in the afternoon. Ski passes are cheaper online.`,
-  fr: `Bonjour de ${BREVE}. Cette nuit, 20 cm de neige fraîche au-dessus de 2 000 m. 7 remontées sur 8 ouvertes : le télésiège Cresta est fermé à cause du vent, le téléphérique Colle Bianco tourne au ralenti. Pistes damées, soleil l'après-midi. Le forfait est moins cher en ligne.`,
-  de: `Guten Morgen aus ${BREVE}. Über Nacht 20 cm Neuschnee oberhalb von 2.000 m. 7 von 8 Anlagen offen: der Sessellift Cresta ist wegen Wind geschlossen, die Seilbahn Colle Bianco fährt langsamer. Präparierte Pisten, nachmittags Sonne. Online ist der Skipass günstiger.`
+  it: `Buongiorno da ${BREVE}. Stanotte 20 cm di neve fresca sopra i 2.000 metri. Aperti ${TOT - 1} impianti su ${TOT}: ${NOMI.it[0]} resta chiusa per vento, ${NOMI.it[1]} va a velocità ridotta. Piste battute, sole dal pomeriggio. Online lo skipass costa meno che in cassa.`,
+  en: `Good morning from ${BREVE}. 20 cm of fresh snow above 2,000 m overnight. ${TOT - 1} of ${TOT} lifts open: ${NOMI.en[0]} is closed due to wind, ${NOMI.en[1]} runs at reduced speed. Groomed slopes, sunshine in the afternoon. Ski passes are cheaper online.`,
+  fr: `Bonjour de ${BREVE}. Cette nuit, 20 cm de neige fraîche au-dessus de 2 000 m. ${TOT - 1} remontées sur ${TOT} ouvertes : ${NOMI.fr[0]} est fermé à cause du vent, ${NOMI.fr[1]} tourne au ralenti. Pistes damées, soleil l'après-midi. Le forfait est moins cher en ligne.`,
+  de: `Guten Morgen aus ${BREVE}. Über Nacht 20 cm Neuschnee oberhalb von 2.000 m. ${TOT - 1} von ${TOT} Anlagen offen: ${NOMI.de[0]} ist wegen Wind geschlossen, ${NOMI.de[1]} fährt langsamer. Präparierte Pisten, nachmittags Sonne. Online ist der Skipass günstiger.`
 }
 const LINGUE = { it: 'Italiano', en: 'English', fr: 'Français', de: 'Deutsch' }
 function pComunica () {
@@ -340,7 +376,7 @@ function pComunica () {
       h('div', { class: 'azioni', style: { justifyContent: 'flex-start' } },
         S.fatte.bollettino ? h('span', { class: 'pill ok' }, ic('check'), 'Mandato a 46 destinatari') : h('button', { class: 'bot piccolo-b', type: 'button', onclick: () => cambia(s => { s.fatte.bollettino = true; avviso('Bollettino mandato a 3 comuni, 31 alberghi, 4 scuole sci e 8 noleggi.') }) }, ic('paper-plane-right'), 'Manda a comuni, alberghi e scuole sci'),
         h('button', { class: 'quieto', type: 'button', onclick: () => avviso('Il bollettino è già sul sito e nella pagina «Oggi in montagna».') }, ic('arrow-square-out'), 'Mettilo sul sito'))),
-    h('div', { class: 'blocco', id: 'post' }, h('div', { class: 'riga-t' }, h('h2', {}, ic('sparkle'), 'Post e newsletter'), bottoneIA('Idee per i prossimi 3 post', '1. Oggi, ore 11: «20 cm di neve fresca e sole dal pomeriggio» con la foto della webcam del Colle Bianco. Instagram e Facebook.\n2. Giovedì: «Sabato si scia meno in coda se arrivate prima delle 8:45 o dopo le 11» con il grafico degli ingressi per ora.\n3. Domenica sera: newsletter «La settimana a ${BREVE}» a chi ha dato il consenso, con gli eventi e il bollettino della settimana.', 'ia-post', 'Idee per i social')), h('div', { id: 'ia-post' })),
+    h('div', { class: 'blocco', id: 'post' }, h('div', { class: 'riga-t' }, h('h2', {}, ic('sparkle'), 'Post e newsletter'), bottoneIA('Idee per i prossimi 3 post', `1. Oggi, ore 11: «20 cm di neve fresca e sole dal pomeriggio» con la foto della webcam del ${NOMI.webcam}. Instagram e Facebook.\n2. Giovedì: «Sabato si scia meno in coda se arrivate prima delle 8:45 o dopo le 11» con il grafico degli ingressi per ora.\n3. Domenica sera: newsletter «La settimana a ${BREVE}» a chi ha dato il consenso, con gli eventi e il bollettino della settimana.`, 'ia-post', 'Idee per i social')), h('div', { id: 'ia-post' })),
     h('div', { class: 'blocco' }, h('h2', {}, ic('bell'), 'Avvisi a chi ha comprato online'), h('p', { class: 'piccolo', style: { marginTop: 0 } }, 'Solo a chi ha dato il consenso, con il telefono o la mail lasciati all\'acquisto.'),
       h('div', { class: 'lista' }, [['vento', 'Chiusure e rallentamenti per vento', 'Appena un impianto si ferma o rallenta'], ['ultima', 'Ultima corsa', 'Alle 16:15, a chi è ancora in quota'], ['meteo', 'Cambio del meteo', 'Se arriva nebbia o neve forte']].map(([k, t, s]) => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic('bell')), h('div', { class: 't' }, h('b', {}, t), h('small', {}, s)),
         h('button', { class: 'chip', type: 'button', 'aria-pressed': String(!!S.avvisi[k]), onclick: () => cambia(s => { s.avvisi[k] = !s.avvisi[k] }) }, S.avvisi[k] ? 'Acceso' : 'Spento'))))))
@@ -360,37 +396,56 @@ function pImpianti () {
   return h('div', {},
     h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'Impianti'), h('p', {}, 'Lo stato di ogni impianto. Cambiandolo qui cambia anche la pagina del pubblico e il giro consigliato.'))),
     h('div', { class: 'blocco', id: 'stato', style: { marginTop: 0 } }, h('h2', {}, ic('funivia'), 'Stato adesso'),
-      S.imp.map(i => h('div', { class: 'imp' }, h('span', { class: 'semaforo ' + (i.stato === 'chiuso' ? 'no' : i.stato === 'rallentato' ? 'att' : '') }), h('div', { class: 't' }, h('b', {}, i.nome), h('small', {}, `${i.tipo} · ${num(i.saliti)} persone salite oggi`)),
+      S.imp.map(i => h('div', { class: 'imp' }, h('span', { class: 'semaforo ' + (i.stato === 'chiuso' ? 'no' : i.stato === 'rallentato' ? 'att' : '') }), h('div', { class: 't' }, h('b', {}, i.nome), h('small', {}, [i.tipo, `${num(i.saliti)} persone salite oggi`].filter(Boolean).join(' · '))),
         h('div', { class: 'chips stretti' }, ['aperto', 'rallentato', 'chiuso'].map(st => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(i.stato === st), onclick: () => cambia(s => { const x = s.imp.find(y => y.id === i.id); x.stato = st; x.nota = st === 'chiuso' ? 'Chiuso dall\'ufficio' : st === 'rallentato' ? 'Velocità ridotta' : null; x.attesa = st === 'chiuso' ? 0 : st === 'rallentato' ? Math.max(10, x.attesa) : Math.min(x.attesa, 6); avviso(`${i.nome}: ${st}. Aggiornato anche per il pubblico.`) }) }, st)))))),
     h('div', { class: 'blocco', id: 'abbozzo' }, h('h2', {}, ic('notebook'), 'Più avanti, se vi interessa'),
       h('div', { class: 'lista' }, [['check-square', 'Controlli di apertura su tablet', 'La lista di ogni impianto, con firma del capo servizio, ora e foto; accanto al registro di oggi.'], ['gear-six', 'Manutenzioni e scadenze', 'Ordini di lavoro con foto e storico per impianto; le scadenze le decide il direttore di esercizio.'], ['warning', 'Segnalazioni dal campo', 'Un guasto segnalato con una foto o un vocale arriva al reparto giusto.'], ['book-open-text', 'Le procedure a portata di mano', 'Risposte dai manuali degli impianti, con la pagina citata.']].map(([i, t, s]) => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic(i)), h('div', { class: 't' }, h('b', {}, t), h('small', {}, s)), h('span', { class: 'pill' }, 'abbozzo'))))))
 }
 
 // ---------- la proposta: si compone con le idee scelte ----------
+// Marco 1-12: «la proposta deve essere molto diretta: ve lo installiamo in quanto, cosa serve ecc.»
+const SERVE = {
+  cruscotto: 'I rapporti di vendita che già scaricate', posta: 'L\'inoltro della casella informazioni', pratiche: 'Le vostre regole per rimborsi e buoni',
+  gruppi: 'Convenzioni e listini per i gruppi', stagionali: 'L\'elenco dei ruoli e i moduli che usate', previsione: 'Lo storico delle vendite delle ultime stagioni',
+  bollettino: 'A chi mandate il bollettino oggi', social: 'L\'accesso alle pagine social', energia: 'Letture dei contatori e fatture dell\'energia',
+  montagna: 'Un collegamento dal vostro sito', attese: 'I passaggi ai tornelli, dal vostro fornitore', assistente: 'Le domande frequenti e le vostre risposte',
+  giro: 'Piste e impianti di ogni giro', avvisi: 'Il consenso agli avvisi nell\'acquisto online', smarriti: 'Dove tenete gli oggetti trovati',
+  parere: 'Dove mettere il codice QR', impianti: 'Un incontro con il direttore di esercizio'
+}
 function pProposta () {
   const scelte = ideeScelte()
   const per = f => scelte.filter(p => p.fase === f)
   const fasi = [
-    { n: 1, t: 'Prova pilota in ufficio e sul sito', s: '4-6 settimane in stagione, accanto a come lavorate oggi.', idee: per(1) },
-    { n: 2, t: 'Il pubblico completo', s: 'Quando la prova va bene: anche su WhatsApp, giro consigliato, gruppi e fornitori.', idee: per(2) },
-    { n: 3, t: 'Con i dati di vendita e tornelli', s: 'Quando il vostro fornitore ci apre i dati: numeri in tempo reale, attese, previsioni, avvisi.', idee: per(3) },
-    { n: 4, t: 'Gli impianti, se vi interessa', s: 'Da provare su due o tre impianti con il direttore di esercizio.', idee: per(4) }
+    { n: 1, t: 'Partenza: uffici e sito', quando: 'Pronta in 2 settimane', s: 'Poi 4-6 settimane di prova in stagione, accanto a come lavorate oggi.', idee: per(1) },
+    { n: 2, t: 'Il pubblico completo', quando: '3-4 settimane dopo la prova', s: 'Anche su WhatsApp, giro consigliato, gruppi e fornitori.', idee: per(2) },
+    { n: 3, t: 'Con i dati di vendita e tornelli', quando: '4-6 settimane da quando il fornitore apre i dati', s: 'Numeri in tempo reale, attese, previsioni, avvisi.', idee: per(3) },
+    { n: 4, t: 'Gli impianti', quando: 'Da decidere insieme', s: 'Su due o tre impianti, con il direttore di esercizio.', idee: per(4) }
   ].filter(f => f.idee.length)
+  const tutte = fasi.length ? fasi : [{ n: 1, t: 'Partenza: uffici e sito', quando: 'Pronta in 2 settimane', s: 'Segnate con la V le idee nella guida e qui compare la vostra proposta.', idee: [] }]
   return h('div', {},
-    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'La proposta'), h('p', {}, scelte.length ? `Composta con le ${scelte.length} idee che avete segnato con la V.` : 'Segnate con la V le idee che vi interessano nella guida: la proposta si compone da sola.'))),
-    h('div', { class: 'fasi-p', id: 'fasi' }, fasi.length ? fasi.map(f => h('div', { class: 'fase-p' }, h('header', {}, h('span', { class: 'num' }, f.n), h('b', {}, f.t)), h('small', { class: 'piccolo' }, f.s), h('ul', {}, f.idee.map(p => h('li', {}, p.t))))) : h('p', { class: 'vuoto' }, 'Ancora nessuna idea scelta.')),
+    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'Se vi interessa, ve lo installiamo noi'), h('p', {}, scelte.length ? `Con le ${scelte.length} idee che avete segnato con la V. In due settimane dall'incontro la prima parte è al lavoro nei vostri uffici.` : 'In due settimane dall\'incontro la prima parte è al lavoro nei vostri uffici. Segnate con la V le idee nella guida: la proposta si compone da sola.'))),
+    h('div', { class: 'numeri' }, [['2 settimane', 'per partire'], ['Mezza giornata', 'di incontro per cominciare'], ['Niente', 'da installare sui computer'], ['1 persona', 'di riferimento da parte vostra']].map(([n, t]) => h('div', { class: 'numero' }, h('b', {}, n), h('span', {}, t)))),
+    h('div', { class: 'fasi-p', id: 'fasi', style: { marginTop: '16px' } }, tutte.map(f => h('div', { class: 'fase-p' },
+      h('header', {}, h('span', { class: 'num' }, f.n), h('b', {}, f.t), h('span', { class: 'pill t' }, f.quando)),
+      h('small', { class: 'piccolo' }, f.s),
+      f.idee.length ? h('div', { class: 'due-col serve' },
+        h('div', {}, h('small', { class: 'sopra' }, 'Cosa vi installiamo'), h('ul', {}, f.idee.map(p => h('li', {}, p.t)))),
+        h('div', {}, h('small', { class: 'sopra' }, 'Cosa ci serve da voi'), h('ul', {}, f.idee.map(p => SERVE[p.idea]).filter(Boolean).map(t => h('li', {}, t))))) : null))),
     h('div', { class: 'due-col' },
-      h('div', { class: 'blocco', id: 'installa' }, h('h2', {}, ic('target'), 'Come la installiamo'), h('ol', { class: 'passi-i' },
-        h('li', {}, h('div', {}, h('b', {}, 'Un incontro di mezza giornata'), h('span', {}, 'Vediamo come lavorate oggi, scegliamo il referente e gli uffici della prova.'))),
-        h('li', {}, h('div', {}, h('b', {}, 'Prepariamo la vostra Mirion'), h('span', {}, 'Con le vostre regole, i listini, i testi e la casella delle richieste. Niente da installare sui computer: si apre dal browser.'))),
-        h('li', {}, h('div', {}, h('b', {}, 'Formazione'), h('span', {}, 'Un\'ora per ufficio, in presenza; poi siamo raggiungibili ogni giorno.'))),
-        h('li', {}, h('div', {}, h('b', {}, 'Prova pilota'), h('span', {}, 'Mirion lavora accanto a quello che usate oggi. A metà e alla fine guardiamo insieme i numeri.'))),
-        h('li', {}, h('div', {}, h('b', {}, 'Si decide se estendere'), h('span', {}, 'Solo se è servita: passiamo alle fasi successive.'))))),
-      h('div', { class: 'blocco' }, h('h2', {}, ic('check-circle'), 'Le regole che teniamo'), h('div', { class: 'lista' }, [
-        ['Niente cambia nei vostri sistemi', 'Biglietteria, tornelli, prezzi e impianti restano come sono.'],
-        ['I dati restano vostri', 'Su server in Europa, esportabili quando volete.'],
-        ['Decide sempre una persona', 'Mirion prepara risposte e bozze; le manda chi lavora in ufficio.'],
-        ['Tutto a norma', 'Contratto, nomina per i dati personali e informative li prepariamo noi.']].map(([t, s]) => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic('check')), h('div', { class: 't' }, h('b', {}, t), h('small', {}, s)), h('span'))))))
+      h('div', { class: 'blocco', id: 'installa' }, h('h2', {}, ic('target'), 'Come andiamo avanti'), h('ol', { class: 'passi-i' },
+        h('li', {}, h('div', {}, h('b', {}, 'Settimana 1 · incontro'), h('span', {}, 'Mezza giornata da voi: vediamo come lavorate e raccogliamo regole, testi e accessi.'))),
+        h('li', {}, h('div', {}, h('b', {}, 'Settimana 2 · installazione e formazione'), h('span', {}, 'Prepariamo tutto noi; un\'ora di formazione per ufficio, in presenza.'))),
+        h('li', {}, h('div', {}, h('b', {}, 'Settimane 3-8 · prova in stagione'), h('span', {}, 'Siamo raggiungibili ogni giorno. A metà e alla fine guardiamo insieme i numeri.'))),
+        h('li', {}, h('div', {}, h('b', {}, 'Poi decidete voi'), h('span', {}, 'Se è servita, passiamo alle fasi successive. Se no, finisce lì.'))))),
+      h('div', { class: 'blocco' }, h('h2', {}, ic('check-circle'), 'Da parte vostra, sempre'), h('div', { class: 'lista' }, [
+        ['Una persona di riferimento', 'Un\'ora alla settimana durante la prova.'],
+        ['Gli accessi', 'La casella informazioni, il sito, i social: li collegate voi, noi vi guidiamo.'],
+        ['Le vostre regole e i vostri testi', 'Rimborsi, listini, risposte frequenti: quello che usate già.'],
+        ['Una firma', 'Contratto e nomina per i dati personali: li prepariamo noi.']].map(([t, s]) => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic('check')), h('div', { class: 't' }, h('b', {}, t), h('small', {}, s)), h('span')))))),
+    h('div', { class: 'blocco' }, h('h2', {}, ic('sparkle'), 'Le regole che teniamo'), h('div', { class: 'lista' }, [
+      ['Niente cambia nei vostri sistemi', 'Biglietteria, tornelli, prezzi e impianti restano come sono.'],
+      ['I dati restano vostri', 'Su server in Europa, esportabili quando volete.'],
+      ['Decide sempre una persona', 'L\'IA prepara risposte e bozze; le manda chi lavora in ufficio.']].map(([t, s]) => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic('check')), h('div', { class: 't' }, h('b', {}, t), h('small', {}, s)), h('span')))))
   )
 }
 
@@ -419,25 +474,25 @@ function cMontagna () {
     h('h1', { style: { fontSize: '26px' } }, 'Oggi in montagna'),
     h('p', { class: 'piccolo', style: { margin: '4px 0 14px' } }, dataBella(new Date(), { weekday: 'long', day: 'numeric', month: 'long' }) + ` · aperti ${aperti().length} impianti su ${S.imp.length}`),
     disegnoMonte(),
-    S.fatte.avvisoVento || lenta.length ? h('div', { class: 'spiega', id: 'avvisi' }, h('span', { class: 'tondo' }, ic('vento')), h('div', {}, h('b', {}, 'Avviso'), h('p', {}, lenta.map(i => `${i.nome}: ${i.stato === 'chiuso' ? 'chiusa' : 'velocità ridotta, ' + i.attesa + ' minuti di attesa'}.`).join(' ') + ' Consigliata la Seggiovia Larici.'), h('small', {}, 'Chi ha comprato online e ha dato il consenso riceve l\'avviso anche sul telefono.'))) : null,
+    S.fatte.avvisoVento || lenta.length ? h('div', { class: 'spiega', id: 'avvisi' }, h('span', { class: 'tondo' }, ic('vento')), h('div', {}, h('b', {}, 'Avviso'), h('p', {}, lenta.map(i => `${i.nome}: ${i.stato === 'chiuso' ? 'chiusa' : 'velocità ridotta, ' + i.attesa + ' minuti di attesa'}.`).join(' ') + ' Consigliata ' + (PER === 'monterosa' ? 'la cabinovia ' : 'la ') + NOMI.alt + '.'), h('small', {}, 'Chi ha comprato online e ha dato il consenso riceve l\'avviso anche sul telefono.'))) : null,
     h('div', { class: 'meteo' }, [['-6°', 'In quota'], ['20 cm', 'Neve fresca'], ['45 km/h', 'Vento'], ['16:15', 'Ultima corsa']].map(([b, s]) => h('div', {}, h('b', {}, b), h('span', {}, s)))),
     h('div', { class: 'blocco', id: 'attese' }, h('h2', {}, ic('clock'), 'Impianti e attese stimate'), S.imp.map(i => rigaImpianto(i, true))),
     h('div', { class: 'azioni', style: { justifyContent: 'flex-start', marginTop: '14px' } }, h('a', { class: 'bot', href: '#p/giro' }, ic('mappa'), 'Il giro consigliato per me'), h('a', { class: 'quieto', href: '#p/assistente' }, ic('chat'), 'Fai una domanda')))
 }
 // l'assistente: domande pronte nelle quattro lingue, risposte dai dati della demo
 const DOMANDE = {
-  it: [['aperto', 'Cosa è aperto adesso?'], ['bimbi', 'Quanto paga un bambino di 6 anni?'], ['telefono', 'Posso avere lo skipass sul telefono?'], ['arrivo', 'Dove parcheggio a Borgo Chiaro?']],
-  en: [['aperto', 'What is open right now?'], ['bimbi', 'How much for a 6-year-old?'], ['telefono', 'Can I have the ski pass on my phone?'], ['arrivo', 'Where do I park in Borgo Chiaro?']],
-  fr: [['aperto', 'Qu\'est-ce qui est ouvert maintenant ?'], ['bimbi', 'Combien pour un enfant de 6 ans ?'], ['telefono', 'Puis-je avoir le forfait sur mon téléphone ?'], ['arrivo', 'Où me garer à Borgo Chiaro ?']],
-  de: [['aperto', 'Was ist gerade offen?'], ['bimbi', 'Was zahlt ein 6-jähriges Kind?'], ['telefono', 'Kann ich den Skipass aufs Handy laden?'], ['arrivo', 'Wo parke ich in Borgo Chiaro?']]
+  it: [['aperto', 'Cosa è aperto adesso?'], ['bimbi', 'Quanto paga un bambino di 6 anni?'], ['telefono', 'Posso avere lo skipass sul telefono?'], ['arrivo', 'Dove parcheggio a ' + BORGO + '?']],
+  en: [['aperto', 'What is open right now?'], ['bimbi', 'How much for a 6-year-old?'], ['telefono', 'Can I have the ski pass on my phone?'], ['arrivo', 'Where do I park in ' + BORGO + '?']],
+  fr: [['aperto', 'Qu\'est-ce qui est ouvert maintenant ?'], ['bimbi', 'Combien pour un enfant de 6 ans ?'], ['telefono', 'Puis-je avoir le forfait sur mon téléphone ?'], ['arrivo', 'Où me garer à ' + BORGO + ' ?']],
+  de: [['aperto', 'Was ist gerade offen?'], ['bimbi', 'Was zahlt ein 6-jähriges Kind?'], ['telefono', 'Kann ich den Skipass aufs Handy laden?'], ['arrivo', 'Wo parke ich in ' + BORGO + '?']]
 }
 function risposta (k, l) {
   const chiusi = S.imp.filter(i => i.stato === 'chiuso').map(i => i.nome), lenti = S.imp.filter(i => i.stato === 'rallentato').map(i => i.nome)
   const R = {
-    it: { aperto: `Adesso sono aperti ${aperti().length} impianti su ${S.imp.length}.${chiusi.length ? ' Chiusi: ' + chiusi.join(', ') + '.' : ''}${lenti.length ? ' Rallentati: ' + lenti.join(', ') + '.' : ''} L'attesa più breve in quota è alla Seggiovia Lago Verde.`, bimbi: 'Sotto gli 8 anni, con un adulto pagante, il bambino scia gratis: serve solo la tessera, che si ritira alla cassa.', telefono: 'Sì: lo compri online e lo attivi sul telefono, poi passi ai tornelli con il telefono in tasca. Sotto gli 8 anni serve la tessera.', arrivo: 'Il parcheggio grande è accanto alla cabinovia di Borgo Chiaro, 400 posti. Il sabato si riempie verso le 9:15: c\'è la navetta gratuita dal parcheggio del paese ogni 15 minuti.' },
-    en: { aperto: `${aperti().length} of ${S.imp.length} lifts are open now.${chiusi.length ? ' Closed: ' + chiusi.join(', ') + '.' : ''}${lenti.length ? ' Reduced speed: ' + lenti.join(', ') + '.' : ''} The shortest wait up high is at the Lago Verde chairlift.`, bimbi: 'Children under 8 ski free with a paying adult: they only need a keycard from the ticket office.', telefono: 'Yes: buy it online, activate it on your phone and go through the gates with the phone in your pocket. Children under 8 need a keycard.', arrivo: 'The main car park is next to the Borgo Chiaro gondola, 400 spaces. On Saturdays it fills up around 9:15: a free shuttle runs from the village car park every 15 minutes.' },
-    fr: { aperto: `${aperti().length} remontées sur ${S.imp.length} sont ouvertes.${chiusi.length ? ' Fermées : ' + chiusi.join(', ') + '.' : ''}${lenti.length ? ' Au ralenti : ' + lenti.join(', ') + '.' : ''} L'attente la plus courte en altitude est au télésiège Lago Verde.`, bimbi: 'Les enfants de moins de 8 ans skient gratuitement avec un adulte payant : il suffit de retirer la carte à la caisse.', telefono: 'Oui : achetez-le en ligne, activez-le sur le téléphone et passez les portillons avec le téléphone en poche. Moins de 8 ans : carte nécessaire.', arrivo: 'Le grand parking est à côté de la télécabine de Borgo Chiaro, 400 places. Le samedi il est complet vers 9h15 : navette gratuite depuis le parking du village toutes les 15 minutes.' },
-    de: { aperto: `Gerade sind ${aperti().length} von ${S.imp.length} Anlagen offen.${chiusi.length ? ' Geschlossen: ' + chiusi.join(', ') + '.' : ''}${lenti.length ? ' Langsamer: ' + lenti.join(', ') + '.' : ''} Die kürzeste Wartezeit oben gibt es am Sessellift Lago Verde.`, bimbi: 'Kinder unter 8 Jahren fahren mit einem zahlenden Erwachsenen gratis: Sie brauchen nur eine Keycard von der Kasse.', telefono: 'Ja: online kaufen, auf dem Handy aktivieren und mit dem Handy in der Tasche durch das Drehkreuz. Unter 8 Jahren braucht es eine Keycard.', arrivo: 'Der große Parkplatz liegt neben der Kabinenbahn Borgo Chiaro, 400 Plätze. Samstags ist er gegen 9:15 voll: Gratis-Shuttle vom Dorfparkplatz alle 15 Minuten.' }
+    it: { aperto: `Adesso sono aperti ${aperti().length} impianti su ${S.imp.length}.${chiusi.length ? ' Chiusi: ' + chiusi.join(', ') + '.' : ''}${lenti.length ? ' Rallentati: ' + lenti.join(', ') + '.' : ''} L'attesa più breve in quota è ${PER === 'monterosa' ? 'ad Alpe Ciarcerio' : 'alla Seggiovia Lago Verde'}.`, bimbi: 'Sotto gli 8 anni, con un adulto pagante, il bambino scia gratis: serve solo la tessera, che si ritira alla cassa.', telefono: 'Sì: lo compri online e lo attivi sul telefono, poi passi ai tornelli con il telefono in tasca. Sotto gli 8 anni serve la tessera.', arrivo: 'Il parcheggio grande è accanto alla cabinovia di ' + BORGO + '. Il sabato si riempie verso le 9:15: c\'è la navetta gratuita dal parcheggio del paese ogni 15 minuti.' },
+    en: { aperto: `${aperti().length} of ${S.imp.length} lifts are open now.${chiusi.length ? ' Closed: ' + chiusi.join(', ') + '.' : ''}${lenti.length ? ' Reduced speed: ' + lenti.join(', ') + '.' : ''} The shortest wait up high is at the ${NOMI.breveEn}.`, bimbi: 'Children under 8 ski free with a paying adult: they only need a keycard from the ticket office.', telefono: 'Yes: buy it online, activate it on your phone and go through the gates with the phone in your pocket. Children under 8 need a keycard.', arrivo: 'The main car park is next to the ' + BORGO + ' gondola. On Saturdays it fills up around 9:15: a free shuttle runs from the village car park every 15 minutes.' },
+    fr: { aperto: `${aperti().length} remontées sur ${S.imp.length} sont ouvertes.${chiusi.length ? ' Fermées : ' + chiusi.join(', ') + '.' : ''}${lenti.length ? ' Au ralenti : ' + lenti.join(', ') + '.' : ''} L'attente la plus courte en altitude est ${NOMI.breveFr}.`, bimbi: 'Les enfants de moins de 8 ans skient gratuitement avec un adulte payant : il suffit de retirer la carte à la caisse.', telefono: 'Oui : achetez-le en ligne, activez-le sur le téléphone et passez les portillons avec le téléphone en poche. Moins de 8 ans : carte nécessaire.', arrivo: 'Le grand parking est à côté de la télécabine de ' + BORGO + '. Le samedi il est complet vers 9h15 : navette gratuite depuis le parking du village toutes les 15 minutes.' },
+    de: { aperto: `Gerade sind ${aperti().length} von ${S.imp.length} Anlagen offen.${chiusi.length ? ' Geschlossen: ' + chiusi.join(', ') + '.' : ''}${lenti.length ? ' Langsamer: ' + lenti.join(', ') + '.' : ''} Die kürzeste Wartezeit oben gibt es ${PER === 'monterosa' ? 'an der Anlage Alpe Ciarcerio' : 'am Sessellift Lago Verde'}.`, bimbi: 'Kinder unter 8 Jahren fahren mit einem zahlenden Erwachsenen gratis: Sie brauchen nur eine Keycard von der Kasse.', telefono: 'Ja: online kaufen, auf dem Handy aktivieren und mit dem Handy in der Tasche durch das Drehkreuz. Unter 8 Jahren braucht es eine Keycard.', arrivo: 'Der große Parkplatz liegt neben der Kabinenbahn ' + BORGO + '. Samstags ist er gegen 9:15 voll: Gratis-Shuttle vom Dorfparkplatz alle 15 Minuten.' }
   }
   return R[l][k]
 }
@@ -470,7 +525,7 @@ function cGiro () {
 function cSmarriti () {
   const nome = h('input', { class: 'casella', placeholder: 'Il vostro nome', value: 'Giulia Rosset', 'aria-label': 'Nome' })
   const cosa = h('input', { class: 'casella', placeholder: 'Cosa avete perso', value: 'Guanto nero da sci, taglia M', 'aria-label': 'Cosa' })
-  const dove = h('input', { class: 'casella', placeholder: 'Dove, più o meno', value: 'Seggiovia Larici, verso le 11', 'aria-label': 'Dove' })
+  const dove = h('input', { class: 'casella', placeholder: 'Dove, più o meno', value: NOMI.smarrito + ', verso le 11', 'aria-label': 'Dove' })
   return h('div', {},
     h('h1', { style: { fontSize: '26px' } }, 'Oggetti smarriti'),
     h('p', { class: 'piccolo', style: { margin: '4px 0 12px' } }, 'Diteci cosa avete perso: se lo troviamo vi avvisiamo, e lo ritirate in cassa.'),
@@ -502,6 +557,24 @@ if (!SC || typeof SC !== 'object') SC = { nome: CHI, voci: {}, generale: '' }
 SC.voci ??= {}
 const salvaScelte = () => { try { localStorage.setItem(CHIAVE_SCELTE, JSON.stringify(SC)) } catch {} }
 const VOTI = [['si', 'Mi interessa'], ['no', 'Non mi interessa']]
+// gli altri reparti (Marco 1-12: «fammi una casella domande su cosa c'è in altri reparti»): li segnano e scrivono cosa fanno oggi
+const REPARTI = ['Biglietteria e casse', 'Noleggio', 'Scuole sci', 'Rifugi e ristoranti', 'Parcheggi e navette', 'Amministrazione e contabilità', 'Personale e turni', 'Marketing ed eventi', 'Sicurezza e soccorso piste', 'Innevamento e battipista', 'L\'estate: bike park e sentieri']
+// Marco 1-12: «metti un incontro con Giorgio, dicendogli che c'è la reale opportunità di farlo installare da noi»
+function casellaIncontro () {
+  SC.incontro ??= {}
+  const oggi = new Date(); const min = new Date(oggi.getTime() + 2 * 864e5).toISOString().slice(0, 10)
+  const giorno = h('input', { class: 'casella', type: 'date', min, value: SC.incontro.giorno ?? '', 'aria-label': 'Il giorno che preferite', oninput: e => { SC.incontro.giorno = e.target.value; salvaScelte() } })
+  const chip = (k, t) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(SC.incontro.quando === k), onclick: e => { SC.incontro.quando = k; salvaScelte(); e.currentTarget.parentNode.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c === e.currentTarget))) } }, t)
+  return h('div', { class: 'reparti' }, giorno, h('div', { class: 'chips' }, chip('mattina', 'Mattina'), chip('pomeriggio', 'Pomeriggio'), chip('indifferente', 'Indifferente')))
+}
+const testoIncontro = () => SC.incontro?.giorno ? `${new Date(SC.incontro.giorno + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}${SC.incontro.quando && SC.incontro.quando !== 'indifferente' ? ', ' + SC.incontro.quando : ''}` : ''
+function casellaReparti (righe = 3) {
+  SC.reparti ??= []
+  const nota = h('textarea', { class: 'casella', rows: righe, placeholder: 'Cosa fate oggi in questi reparti, con quali programmi, e cosa vi fa perdere più tempo', 'aria-label': 'Gli altri reparti', oninput: e => { SC.repartiNota = e.target.value; salvaScelte() } })
+  nota.value = SC.repartiNota ?? ''
+  const chip = r => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(SC.reparti.includes(r)), onclick: e => { const i = SC.reparti.indexOf(r); if (i < 0) SC.reparti.push(r); else SC.reparti.splice(i, 1); salvaScelte(); e.currentTarget.setAttribute('aria-pressed', String(i < 0)) } }, r)
+  return h('div', { class: 'reparti' }, h('div', { class: 'chips' }, REPARTI.map(chip)), nota)
+}
 const votabile = p => !!p.idea
 const parteScelte = () => GUIDA.filter(votabile)
 const ideeScelte = () => parteScelte().filter(p => SC.voci[p.idea]?.v === 'si')
@@ -542,17 +615,18 @@ function testoScelte () {
     return `· ${p.t}: ${voto}${v.c?.trim() ? ` — ${v.c.trim()}` : ''}` })
   const scelte = ideeScelte()
   const proposta = [1, 2, 3, 4].map(f => { const x = scelte.filter(p => p.fase === f); return x.length ? `${f}. ${FASE_NOME[f]}: ${x.map(p => p.t).join(', ')}` : null }).filter(Boolean)
-  return `Le scelte di ${SC.nome?.trim() || 'chi ha provato la demo'} sulla demo di Mirion per i comprensori\n\nIdea per idea:\n${righe.join('\n')}` +
-    (proposta.length ? `\n\nLa proposta con le idee scelte:\n${proposta.join('\n')}\nInstallazione: incontro di mezza giornata, preparazione con le vostre regole e i vostri testi, un'ora di formazione per ufficio, prova pilota di 4-6 settimane accanto a come lavorate oggi, poi si decide se estendere.` : '') +
+  return `Le scelte di ${SC.nome?.trim() || 'chi ha provato la demo'} sulla proposta di Marco Gianì per ${COMPRENSORIO}\n\n${testoIncontro() ? `Incontro proposto: ${testoIncontro()}.\n\n` : ''}Idea per idea:\n${righe.join('\n')}` +
+    (proposta.length ? `\n\nLa proposta con le idee scelte:\n${proposta.join('\n')}\nVe lo installiamo noi: settimana 1 incontro di mezza giornata, settimana 2 installazione e un'ora di formazione per ufficio, settimane 3-8 prova in stagione, poi decidete voi se estendere. Nulla da installare sui computer.` : '') +
+    (SC.reparti?.length || SC.repartiNota?.trim() ? `\n\nGli altri reparti:${SC.reparti?.length ? ' ' + SC.reparti.join(', ') + '.' : ''}${SC.repartiNota?.trim() ? '\n' + SC.repartiNota.trim() : ''}` : '') +
     (SC.generale?.trim() ? `\n\nCommento generale:\n${SC.generale.trim()}` : '')
 }
 function inviaScelte () {
   SC.inviato = new Date().toISOString(); salvaScelte()
-  location.href = `mailto:${DESTINATARIO}?subject=${encodeURIComponent('Scelte sulla demo di Mirion per i comprensori' + (SC.nome?.trim() ? ' · ' + SC.nome.trim() : ''))}&body=${encodeURIComponent(testoScelte())}`
+  location.href = `mailto:${DESTINATARIO}?subject=${encodeURIComponent((testoIncontro() ? 'Incontro per l\'installazione' : 'Scelte sulla proposta per ' + COMPRENSORIO) + (SC.nome?.trim() ? ' · ' + SC.nome.trim() : ''))}&body=${encodeURIComponent(testoScelte())}`
 }
 async function condividiScelte () {
   const t = testoScelte()
-  try { if (navigator.share) { await navigator.share({ title: 'Scelte sulla demo di Mirion', text: t }); return } } catch { return }
+  try { if (navigator.share) { await navigator.share({ title: 'Scelte sulla proposta per ' + COMPRENSORIO, text: t }); return } } catch { return }
   try { await navigator.clipboard.writeText(t); avviso('Testo copiato: incollatelo in un messaggio.') } catch { avviso('Non riesco a copiare: usate «Invia la mail».') }
 }
 function fineScelte () {
@@ -561,7 +635,7 @@ function fineScelte () {
   const gen = h('textarea', { class: 'casella', rows: 2, placeholder: 'Un commento generale: cosa manca, cosa cambiereste', 'aria-label': 'Commento generale', oninput: e => { SC.generale = e.target.value; salvaScelte() } })
   gen.value = SC.generale ?? ''
   return h('div', { class: 'nota-tendina fine-scelte' },
-    h('small', { class: 'piccolo' }, `Vi interessano ${conta('si')} idee, ${conta('no')} no, ${parti.length - conta('si') - conta('no')} da guardare.`), nome, gen,
+    h('small', { class: 'piccolo' }, `Vi interessano ${conta('si')} idee, ${conta('no')} no, ${parti.length - conta('si') - conta('no')} da guardare.`), h('small', { class: 'piccolo' }, 'Se vi va, un giorno per vederci (facoltativo)'), casellaIncontro(), nome, gen,
     SC.inviato ? h('small', { class: 'piccolo' }, `Ultimo invio: ${new Date(SC.inviato).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.`) : null)
 }
 function pScelte () {
@@ -577,39 +651,47 @@ function pScelte () {
         h('div', { class: 'lista' }, parti.map(p => { const v = SC.voci[p.idea] ?? {}; const voto = VOTI.find(x => x[0] === v.v)
           return h('button', { class: 'voce', type: 'button', style: { color: 'inherit', textAlign: 'left', width: '100%', background: 'none', border: 0, cursor: 'pointer' }, onclick: () => vaiGuida(GUIDA.indexOf(p)) }, h('span', { class: 'tondo' }, ic(v.v === 'si' ? 'check' : v.v === 'no' ? 'x' : 'eye')),
             h('div', { class: 't' }, h('b', {}, p.t), h('small', {}, v.c?.trim() ? v.c.trim() : 'Nessuna nota')), h('span', { class: 'pill ' + (v.v === 'si' ? 'ok' : v.v === 'no' ? 'no' : '') }, voto ? voto[1] : 'da guardare')) }))),
+      h('div', {},
+      h('div', { class: 'blocco', id: 'incontro', style: { marginTop: 0 } }, h('h2', {}, ic('calendar-dots'), `Se vi va, vediamoci${CHI ? ', ' + CHI : ''}`, h('span', { class: 'pill', style: { marginLeft: '8px' } }, 'facoltativo')),
+        h('p', { style: { margin: '0 0 10px' } }, 'Se le idee vi convincono, c\'è la possibilità concreta di installarle da voi, e potremmo occuparcene noi. Senza impegno: se volete indicate un giorno e passiamo a parlarne con calma.'),
+        casellaIncontro()),
+      h('div', { class: 'blocco', id: 'reparti' }, h('h2', {}, ic('squares-four'), 'E negli altri reparti?', h('span', { class: 'pill', style: { marginLeft: '8px' } }, 'facoltativo')),
+        h('p', { class: 'piccolo', style: { margin: '0 0 10px' } }, 'Solo se vi va: toccate i reparti dove vi farebbe comodo una mano e, se volete, scriveteci come lavorano oggi. Si può anche lasciare vuoto.'),
+        casellaReparti(4)),
       h('div', { class: 'blocco', id: 'manda' }, h('h2', {}, ic('paper-plane-tilt'), 'Mandatecelo'),
         h('label', { class: 'piccolo' }, 'Il vostro nome'), nome,
         h('label', { class: 'piccolo', style: { marginTop: '10px', display: 'block' } }, 'Commento generale'), gen,
         h('div', { class: 'azioni', style: { justifyContent: 'flex-start', marginTop: '12px' } },
           h('button', { class: 'bot', type: 'button', onclick: inviaScelte }, ic('paper-plane-right'), 'Invia la mail'),
           h('button', { class: 'quieto', type: 'button', onclick: condividiScelte }, ic('copy'), navigator.share ? 'Condividi' : 'Copia il testo')),
-        h('details', { style: { marginTop: '12px' } }, h('summary', { class: 'piccolo' }, 'Vedi il testo che parte'), h('pre', { class: 'anteprima-testo', style: { whiteSpace: 'pre-wrap' } }, testoScelte())))))
+        h('details', { style: { marginTop: '12px' } }, h('summary', { class: 'piccolo' }, 'Vedi il testo che parte'), h('pre', { class: 'anteprima-testo', style: { whiteSpace: 'pre-wrap' } }, testoScelte()))))))
 }
 
 // la guida: ogni passo con «idea» è una scelta; «fase» dice in quale fase della proposta finisce
 const GUIDA = [
-  { dove: '', t: 'Benvenuti nella demo', come: 'Mirion lavora accanto ai vostri sistemi: non cambia biglietteria, tornelli né prezzi.', d: (TEMA ? `I colori sono di ${TEMA.nome}, impianti e numeri sono di esempio` : 'Un comprensorio inventato, con dati di esempio') + ': si può toccare tutto. In ogni passo segnate con la V le idee che vi interessano e con la X quelle che no; se volete, lasciate una nota. Alla fine trovate la proposta, composta con le vostre scelte.' },
+  { dove: '', t: 'Benvenuti nella demo', come: 'L\'IA lavora accanto ai vostri sistemi: non cambia biglietteria, tornelli né prezzi.', d: (TEMA ? `Colori e nomi degli impianti sono di ${TEMA.nome}, stati e numeri sono di esempio` : 'Un comprensorio inventato, con dati di esempio') + ': si può toccare tutto. In ogni passo segnate con la V le idee che vi interessano e con la X quelle che no; se volete, lasciate una nota. Alla fine trovate la proposta, composta con le vostre scelte.' },
   { dove: '', sel: '.striscia-prova', t: 'La barra in alto', d: '«Ufficio» è il lato di chi lavora negli uffici e in direzione, «Pubblico» quello che vedono gli sciatori dal telefono.', fai: 'Toccate «Ufficio» per entrare.' },
-  { dove: 'u/oggi', idea: 'cruscotto', fase: 1, t: 'Il cruscotto della direzione', come: 'All\'inizio i numeri arrivano dai rapporti che già scaricate; poi dal vostro sistema di vendita.', d: 'Vendite, primi ingressi, impianti aperti, meteo e vendite per canale in una pagina.', fai: 'Toccate «Com\'è andata ieri?».' },
-  { dove: 'u/oggi', sel: '#propone', t: 'Mirion propone', come: 'Mirion prepara, voi approvate.', d: 'Le cose da fare per prime, già pronte: un avviso da pubblicare, i turni di sabato, il bollettino.', fai: 'Toccate «Pubblica l\'avviso».' },
-  { dove: 'u/posta', idea: 'posta', fase: 1, t: 'Le richieste in una casella', come: 'Basta inoltrare a Mirion la casella delle informazioni.', d: 'Mail, modulo del sito e social, già divisi per tipo. Per ognuna la risposta è pronta, anche in tedesco o in inglese.', fai: 'Toccate «Prepara la risposta» sulla prima.' },
-  { dove: 'u/pratiche', idea: 'pratiche', fase: 1, t: 'Rimborsi e reclami', come: 'Le regole sono le vostre, Mirion le applica.', d: 'Ogni richiesta diventa una pratica, dalla presa in carico alla chiusura, e a fine mese si vede di cosa si lamentano.', fai: 'Toccate «Riassumi il mese».' },
-  { dove: 'u/gruppi', idea: 'gruppi', fase: 2, t: 'Gruppi e convenzioni', come: 'All\'inizio sono richieste che l\'ufficio conferma; poi si collegano alla vendita.', d: 'Alberghi, scuole sci e scuole chiedono gli skipass da un modulo e ricevono il riepilogo.', fai: 'Toccate «Conferma» su un gruppo.' },
-  { dove: 'u/stagionali', idea: 'stagionali', fase: 1, t: 'Stagionali', come: 'Si parte dall\'elenco dei ruoli e dai vostri moduli.', d: 'Candidature, documenti, contratti, alloggi e corsi in scadenza, con i promemoria.', fai: 'Toccate «Ricorda» su una persona.' },
-  { dove: 'u/previsione', idea: 'previsione', fase: 3, t: 'L\'affluenza dei prossimi giorni', come: 'Serve lo storico delle vendite: lo chiediamo insieme al vostro fornitore.', d: 'Quante persone arriveranno e quante casse e persone servono, giorno per giorno.', fai: 'Toccate «Spiegami sabato».' },
-  { dove: 'u/comunica', idea: 'bollettino', fase: 1, t: 'Il bollettino del mattino', come: 'Si scrive dai dati della giornata; lo manda una persona.', d: 'Pronto ogni mattina in quattro lingue, per il sito e per comuni, alberghi e scuole sci.', fai: 'Toccate «Deutsch», poi «Manda a comuni, alberghi e scuole sci».' },
-  { dove: 'u/comunica', sel: '#post', idea: 'social', fase: 1, t: 'Post e newsletter', come: 'Pubblica sempre una persona; la newsletter va solo a chi ha dato il consenso.', d: 'Le idee per i social e la newsletter, legate a neve, meteo ed eventi.', fai: 'Toccate «Idee per i prossimi 3 post».' },
-  { dove: 'u/energia', idea: 'energia', fase: 2, t: 'Energia e fornitori', come: 'Dalle letture dei contatori e dalle fatture.', d: 'Consumi per impianto e per l\'innevamento, il rapporto di fine stagione, gli acquisti con le scadenze.', fai: 'Toccate «Rapporto di fine stagione».' },
-  { dove: 'p/montagna', idea: 'montagna', fase: 1, t: 'Oggi in montagna', come: 'Si aggiorna dalla pagina Impianti dell\'ufficio.', d: 'Il lato pubblico, dal telefono: impianti, meteo, avvisi e ultima corsa in una pagina.' },
-  { dove: 'p/montagna', sel: '#attese', idea: 'attese', fase: 3, t: 'Le attese stimate', come: 'Servono i passaggi ai tornelli, che chiediamo al vostro fornitore.', d: 'Quanti minuti di attesa a ogni partenza, sul sito e sugli schermi alle stazioni.' },
-  { dove: 'p/assistente', idea: 'assistente', fase: 1, t: 'L\'assistente in quattro lingue', come: 'Prima sul sito, poi anche su WhatsApp. Dice sempre che è un\'intelligenza artificiale.', d: 'Risponde con i dati di oggi e passa a una persona quando serve.', fai: 'Toccate «Deutsch» e poi una domanda.' },
-  { dove: 'p/giro', idea: 'giro', fase: 2, t: 'Il giro consigliato', come: 'Usa lo stato degli impianti che aggiorna l\'ufficio.', d: 'Livello e tempo disponibile: il giro giusto con gli impianti aperti adesso.', fai: 'Toccate «esperto» e «4 ore»: la cresta chiusa cambia il giro.' },
-  { dove: 'u/comunica', sel: '#avvisi-acquisti|.blocco:last-child', idea: 'avvisi', fase: 3, t: 'Avvisi a chi ha comprato online', come: 'Solo a chi ha dato il consenso all\'acquisto.', d: 'Chiusure per vento, ultima corsa, cambi del meteo, direttamente sul telefono.', fai: 'Toccate «Spento» per accendere un avviso.' },
-  { dove: 'p/smarriti', idea: 'smarriti', fase: 1, t: 'Oggetti smarriti', come: 'La segnalazione arriva subito nelle Richieste dell\'ufficio.', d: 'Chi perde qualcosa lo segnala dal telefono e viene avvisato quando si trova.', fai: 'Toccate «Manda la segnalazione».' },
-  { dove: 'p/parere', idea: 'parere', fase: 1, t: 'Il parere a fine giornata', come: 'Un codice QR alle partenze e nella mail d\'acquisto.', d: 'Due domande anonime; l\'ufficio vede la media e il riassunto di cosa piace e cosa no.', fai: 'Toccate «Riassumi i pareri».' },
-  { dove: 'u/impianti', idea: 'impianti', fase: 4, t: 'Gli impianti (abbozzo)', come: 'Mirion mostra e registra, non comanda mai un impianto.', d: 'Lo stato di ogni impianto, che aggiorna il pubblico. Più avanti: controlli di apertura, manutenzioni, segnalazioni dal campo.', fai: 'Chiudete un impianto e guardate «Oggi in montagna».' },
-  { dove: 'u/proposta', sel: '#fasi', t: 'La proposta', come: 'Si compone con le idee che avete segnato con la V.', d: 'Le idee scelte divise in fasi, come le installiamo e le regole che teniamo.' },
-  { dove: 'u/scelte', t: 'Mandateci le vostre scelte', come: 'Prepariamo la proposta definitiva solo con quello che vi serve.', d: 'Scrivete il vostro nome e, se volete, un commento.', fai: 'Toccate «Invia la mail».' }
+  { dove: 'u/oggi', idea: 'cruscotto', fase: 1, t: 'Il cruscotto della direzione', come: '1. Ogni mattina un vostro ufficio esporta il rapporto vendite e ingressi del giorno prima e lo trascina nella pagina. 2. L\'IA lo legge e aggiorna i numeri. 3. Quando SKIDATA ci dà l\'accesso ai dati (lo chiedete voi, lo configuriamo noi), i numeri arrivano da soli ogni pochi minuti.', d: 'Vendite, primi ingressi, impianti aperti, meteo e vendite per canale in una pagina.', fai: 'Toccate «Com\'è andata ieri?».' },
+  { dove: 'u/oggi', sel: '#propone', t: 'L\'IA propone', come: '1. L\'IA guarda richieste, meteo, impianti e affluenza. 2. Prepara le azioni già scritte. 3. Una persona le legge e le approva con un tocco; niente parte da solo.', d: 'Le cose da fare per prime, già pronte: un avviso da pubblicare, i turni di sabato, il bollettino.', fai: 'Toccate «Pubblica l\'avviso».' },
+  { dove: 'u/posta', idea: 'posta', fase: 1, t: 'Le richieste in una casella', come: '1. Mettete un inoltro automatico dalla casella info verso l\'indirizzo che vi diamo (5 minuti, vi guidiamo). 2. Colleghiamo il modulo del sito e i messaggi delle pagine social. 3. L\'IA divide per tipo e scrive la bozza; chi è in ufficio la corregge e la manda.', d: 'Mail, modulo del sito e social, già divisi per tipo. Per ognuna la risposta è pronta, anche in tedesco o in inglese.', fai: 'Toccate «Prepara la risposta» sulla prima.' },
+  { dove: 'u/pratiche', idea: 'pratiche', fase: 1, t: 'Rimborsi e reclami', come: '1. Ci date le regole che usate oggi (annullamento fino a 5 giorni prima, voucher, casi di chiusura impianti). 2. Le scriviamo nella pagina. 3. Ogni richiesta diventa una pratica con la risposta proposta secondo le regole; il rimborso lo fa sempre il vostro ufficio.', d: 'Ogni richiesta diventa una pratica, dalla presa in carico alla chiusura, e a fine mese si vede di cosa si lamentano.', fai: 'Toccate «Riassumi il mese».' },
+  { dove: 'u/gruppi', idea: 'gruppi', fase: 2, t: 'Gruppi e convenzioni', come: '1. Ci date l\'elenco di alberghi, scuole sci e convenzioni con le loro condizioni. 2. Ognuno riceve un link al proprio modulo. 3. La richiesta arriva qui con il riepilogo pronto; l\'ufficio emette gli skipass come oggi.', d: 'Alberghi, scuole sci e scuole chiedono gli skipass da un modulo e ricevono il riepilogo.', fai: 'Toccate «Conferma» su un gruppo.' },
+  { dove: 'u/stagionali', idea: 'stagionali', fase: 1, t: 'Stagionali', come: '1. Ci date i ruoli, i moduli e i documenti che chiedete. 2. Mettiamo il modulo di candidatura sul sito. 3. Documenti, contratti, alloggi e corsi finiscono in una scheda per persona, con promemoria delle scadenze.', d: 'Candidature, documenti, contratti, alloggi e corsi in scadenza, con i promemoria.', fai: 'Toccate «Ricorda» su una persona.' },
+  { dove: 'u/previsione', idea: 'previsione', fase: 3, t: 'L\'affluenza dei prossimi giorni', come: '1. Ci date lo storico delle vendite delle ultime stagioni (un export da SKIDATA o dalla vendita online). 2. Lo uniamo a meteo, calendario scolastico e festività. 3. Ogni giorno esce la stima per i 7 giorni successivi, con casse e persone suggerite.', d: 'Quante persone arriveranno e quante casse e persone servono, giorno per giorno.', fai: 'Toccate «Spiegami sabato».' },
+  { dove: 'u/comunica', idea: 'bollettino', fase: 1, t: 'Il bollettino del mattino', come: '1. Alle 7 l\'IA prende neve, meteo e stato impianti. 2. Scrive il bollettino in italiano, inglese, francese e tedesco. 3. Una persona lo rilegge e con un tocco va sul sito e nella mail a comuni, alberghi e scuole sci.', d: 'Pronto ogni mattina in quattro lingue, per il sito e per comuni, alberghi e scuole sci.', fai: 'Toccate «Deutsch», poi «Manda a comuni, alberghi e scuole sci».' },
+  { dove: 'u/comunica', sel: '#post', idea: 'social', fase: 1, t: 'Post e newsletter', come: '1. Collegate le pagine Facebook e Instagram con il vostro account (pochi clic). 2. L\'IA propone i post con foto e testo. 3. Pubblica una persona; la newsletter parte solo verso chi ha dato il consenso.', d: 'Le idee per i social e la newsletter, legate a neve, meteo ed eventi.', fai: 'Toccate «Idee per i prossimi 3 post».' },
+  { dove: 'u/energia', idea: 'energia', fase: 2, t: 'Energia e fornitori', come: '1. Ci girate le fatture dell\'energia e le letture dei contatori (anche foto). 2. L\'IA le legge e le divide per impianto e innevamento. 3. Ordini e scadenze dei fornitori finiscono in un\'unica lista con promemoria.', d: 'Consumi per impianto e per l\'innevamento, il rapporto di fine stagione, gli acquisti con le scadenze.', fai: 'Toccate «Rapporto di fine stagione».' },
+  { dove: 'p/montagna', idea: 'montagna', fase: 1, t: 'Oggi in montagna', come: '1. Mettiamo un link o una pagina sul vostro sito. 2. L\'ufficio aggiorna lo stato degli impianti dalla pagina Impianti. 3. Il pubblico vede subito le modifiche dal telefono, senza installare app.', d: 'Il lato pubblico, dal telefono: impianti, meteo, avvisi e ultima corsa in una pagina.' },
+  { dove: 'p/montagna', sel: '#attese', idea: 'attese', fase: 3, t: 'Le attese stimate', come: '1. Chiedete a SKIDATA di aprirci i passaggi ai tornelli (lo facciamo con voi). 2. Contiamo i passaggi per partenza ogni pochi minuti. 3. I minuti di attesa compaiono sul sito e, se volete, sugli schermi alle stazioni.', d: 'Quanti minuti di attesa a ogni partenza, sul sito e sugli schermi alle stazioni.' },
+  { dove: 'p/assistente', idea: 'assistente', fase: 1, t: 'L\'assistente in quattro lingue', come: '1. Ci date le domande frequenti e le risposte che date oggi. 2. Mettiamo la finestra di chat sul sito; più avanti anche su WhatsApp. 3. Risponde con i dati di oggi, dice sempre che è un\'IA e passa a una persona quando non sa.', d: 'Risponde con i dati di oggi e passa a una persona quando serve.', fai: 'Toccate «Deutsch» e poi una domanda.' },
+  { dove: 'p/giro', idea: 'giro', fase: 2, t: 'Il giro consigliato', come: '1. Ci indicate i giri che consigliate e le piste di ognuno. 2. Li colleghiamo agli impianti. 3. Quando un impianto si chiude, il giro cambia da solo.', d: 'Livello e tempo disponibile: il giro giusto con gli impianti aperti adesso.', fai: 'Toccate «esperto» e «4 ore»: l\'impianto chiuso cambia il giro.' },
+  { dove: 'u/comunica', sel: '#avvisi-acquisti|.blocco:last-child', idea: 'avvisi', fase: 3, t: 'Avvisi a chi ha comprato online', come: '1. Aggiungiamo la casella di consenso agli avvisi nell\'acquisto online. 2. Chi accetta riceve chiusure, ultima corsa e meteo sul telefono. 3. Lo avvisa l\'ufficio con un tocco dalla pagina Comunicazione.', d: 'Chiusure per vento, ultima corsa, cambi del meteo, direttamente sul telefono.', fai: 'Toccate «Spento» per accendere un avviso.' },
+  { dove: 'p/smarriti', idea: 'smarriti', fase: 1, t: 'Oggetti smarriti', come: '1. Mettiamo il modulo sul sito e un codice QR alle casse. 2. La segnalazione arriva nelle Richieste. 3. Quando l\'oggetto si trova, l\'ufficio avvisa la persona con un tocco.', d: 'Chi perde qualcosa lo segnala dal telefono e viene avvisato quando si trova.', fai: 'Toccate «Manda la segnalazione».' },
+  { dove: 'p/parere', idea: 'parere', fase: 1, t: 'Il parere a fine giornata', come: '1. Stampiamo un codice QR per le partenze e lo mettiamo nella mail d\'acquisto. 2. Due domande, anonime. 3. Ogni settimana l\'IA vi riassume cosa piace e cosa no.', d: 'Due domande anonime; l\'ufficio vede la media e il riassunto di cosa piace e cosa no.', fai: 'Toccate «Riassumi i pareri».' },
+  { dove: 'u/impianti', idea: 'impianti', fase: 4, t: 'Gli impianti (abbozzo)', come: '1. Partiamo da due o tre impianti con il direttore di esercizio. 2. Su tablet: controlli di apertura, segnalazioni con foto, manutenzioni. 3. L\'IA mostra e registra; non comanda mai un impianto.', d: 'Lo stato di ogni impianto, che aggiorna il pubblico. Più avanti: controlli di apertura, manutenzioni, segnalazioni dal campo.', fai: 'Chiudete un impianto e guardate «Oggi in montagna».' },
+  { dove: 'u/proposta', sel: '#fasi', t: 'Se vi interessa, ve lo installiamo noi', come: 'Si compone con le idee che avete segnato con la V.', d: 'Per ogni fase: cosa vi installiamo, in quanto tempo e cosa ci serve da voi.' },
+  { dove: 'u/scelte', sel: '#incontro', t: 'Se vi va, vediamoci', come: 'Senza impegno: veniamo noi, vediamo come lavorate e capiamo insieme se e da dove partire.', d: 'Se le idee vi convincono, c\'è la possibilità concreta di installarle da voi, e potremmo occuparcene noi.', fai: 'Se volete, indicate un giorno qui sotto.' },
+  { dove: 'u/scelte', sel: '#manda', t: 'Mandateci le vostre scelte', come: 'Le leggiamo e, se avete indicato un giorno, vi scriviamo per sentire se va bene.', d: 'Scrivete il vostro nome e, se volete, un commento.', fai: 'Toccate «Invia la mail».' }
 ]
 const trovaGuida = sel => sel ? sel.split('|').map(x => document.querySelector(x)).find(Boolean) ?? null : null
 const tastoCitato = p => { const t = p.fai?.match(/«([^»]+)»/)?.[1]; if (!t) return null
@@ -632,7 +714,9 @@ function cartaGuida () {
     h('div', { class: 'riga-t' }, h('span', { class: 'pill t' }, `Guida · ${n + 1} di ${GUIDA.length}`),
       h('button', { class: 'quieto', type: 'button', 'aria-label': S.guidaPiccola ? 'Apri la guida' : 'Riduci la guida', onclick: () => cambia(s => { s.guidaPiccola = !s.guidaPiccola }) }, ic(S.guidaPiccola ? 'caret-up' : 'caret-down'))),
     h('div', { class: 'corpo' }, h('b', {}, p.t), h('p', {}, p.d), p.fai ? h('p', { class: 'fai' }, h('b', {}, 'Provate: '), p.fai) : null,
-      p.come ? h('p', { class: 'come' }, h('b', {}, n === 0 ? '' : 'Come la facciamo funzionare: '), p.come) : null),
+      p.come ? (n === 0 || !/^1\. /.test(p.come) ? h('p', { class: 'come' }, p.come)
+        : h('details', { class: 'come come-t' }, h('summary', {}, 'Come la facciamo funzionare'),
+          h('ol', {}, p.come.split(/\s*\d\. /).filter(Boolean).map(x => h('li', {}, x))))) : null),
     sc?.tendina ?? (ultimo ? fineScelte() : null),
     h('div', { class: 'azioni' }, sc?.tasti ?? null, h('span', { class: 'spinta' }),
       n > 0 ? (sc ? h('button', { class: 'quieto tondo-g indietro', type: 'button', 'aria-label': 'Indietro', title: 'Indietro', onclick: () => vaiGuida(n - 1) }, ic('arrow-left')) : h('button', { class: 'quieto', type: 'button', onclick: () => vaiGuida(n - 1) }, ic('arrow-left'), 'Indietro')) : null,
@@ -647,7 +731,7 @@ function disegna () {
   document.getElementById('radice').replaceChildren(vista, cartaGuida() ?? '')
   document.body.classList.toggle('con-guida', S.guida != null)
   const g = S.guida != null && GUIDA[S.guida]
-  if (g && location.hash.replace(/^#/, '') === g.dove) puntoGuida(g)?.classList.add('guida-qui')
+  if (g && qui() === g.dove) puntoGuida(g)?.classList.add('guida-qui')
   misuraStriscia()
 }
 function misuraStriscia () {
@@ -657,5 +741,15 @@ function misuraStriscia () {
 }
 addEventListener('resize', misuraStriscia)
 let ultimo = location.hash
-addEventListener('hashchange', () => { const cambio = location.hash !== ultimo; ultimo = location.hash; disegna(); if (cambio) scrollTo({ top: 0 }) })
+// la guida si adatta alla pagina: se si cambia pagina da soli, salta al primo passo di quella pagina
+const qui = () => { const [l, pg] = location.hash.replace(/^#/, '').split('/'); return l === 'u' ? 'u/' + (pg || 'oggi') : l === 'p' ? 'p/' + (pg || 'montagna') : '' }
+function seguiPagina () {
+  if (S.guida == null) return
+  const ora = qui(); const att = GUIDA[S.guida]
+  if (att && att.dove === ora) return
+  const n = GUIDA.findIndex(p => p.dove === ora)
+  if (n >= 0) { S.guida = n; salva() }
+}
+addEventListener('hashchange', () => { const cambio = location.hash !== ultimo; ultimo = location.hash; seguiPagina(); disegna(); if (cambio) scrollTo({ top: 0 }) })
+seguiPagina()
 disegna()
