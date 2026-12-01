@@ -892,7 +892,8 @@ function inviaScelte () {
   const fatto = () => { SC.inviato = new Date().toISOString(); salvaScelte(); chiudi() }
   const apri = url => { fatto(); const w = window.open(url, '_blank'); if (w) w.opener = null; else location.href = url }
   const chiudi = () => { velo.remove() }
-  const scelta = (icona, nome, fai) => h('button', { class: 'quieto', type: 'button', onclick: fai }, ic(icona), nome)
+  // sui telefoni piccoli la finestra copre il tasto: il secondo clic di un doppio clic non deve scegliere da solo
+  const scelta = (icona, nome, fai) => h('button', { class: 'quieto', type: 'button', onclick: e => { if (Date.now() - aperta < 500) return; fai(e) } }, ic(icona), nome)
   const velo = h('div', { class: 'posta-velo', onclick: e => { if (e.target === velo && Date.now() - aperta > 600) chiudi() } },
     h('div', { class: 'posta-scelta card', role: 'dialog', 'aria-label': 'Con cosa mandare la mail' },
       h('b', {}, 'Con cosa la mandate?'),
@@ -900,7 +901,7 @@ function inviaScelte () {
       scelta('paper-plane-tilt', 'Outlook', () => apri(`https://outlook.office.com/mail/deeplink/compose?to=${a}&subject=${o}&body=${t}`)),
       scelta('paper-plane-right', 'L\'app di posta del dispositivo', () => { fatto(); const l = document.createElement('a'); l.href = `mailto:${a}?subject=${o}&body=${t}`; document.body.append(l); l.click(); l.remove() }),
       scelta('copy', 'Copia il testo', async () => { try { await navigator.clipboard.writeText(`A: ${DESTINATARIO}\nOggetto: ${oggetto}\n\n${testo}`); fatto(); avviso('Testo copiato: incollatelo in una mail a ' + DESTINATARIO) } catch { avviso('Non riesco a copiare da qui.') } }),
-      h('button', { class: 'quieto chiudi-posta', type: 'button', onclick: chiudi }, 'Chiudi')))
+      h('button', { class: 'quieto chiudi-posta', type: 'button', onclick: () => { if (Date.now() - aperta > 500) chiudi() } }, 'Chiudi')))
   const aperta = Date.now(); document.body.append(velo)
   velo.querySelector('.posta-scelta button')?.focus()
 }
