@@ -271,3 +271,9 @@ body.con-guida #radice { padding-bottom: 75vh; }
 .guida .tondo-g { transition: transform .2s, box-shadow .2s, background .2s, opacity .2s; }
 @keyframes accesa { 0% { transform: scale(.9); box-shadow: 0 0 0 0 color-mix(in srgb, var(--t) 70%, transparent); } 60% { transform: scale(1.15); } 100% { transform: scale(1.08); } }
 .guida .corpo { min-height: 64px; }
+/* scelta dell'app per mandare la mail (Marco 1-12) */
+.posta-velo { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.45); backdrop-filter: blur(4px); animation: sale .25s both; }
+.posta-scelta { width: min(360px, 100%); display: grid; gap: 8px; padding: 18px; background: color-mix(in srgb, var(--fondo) 85%, var(--t) 15%); border: 1px solid color-mix(in srgb, var(--t) 50%, transparent); }
+.posta-scelta > b { font-size: 17px; margin-bottom: 4px; }
+.posta-scelta .quieto { justify-content: flex-start; padding: 12px 14px; font-size: 15px; }
+.posta-scelta .chiudi-posta { justify-content: center; opacity: .8; }

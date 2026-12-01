@@ -879,9 +879,26 @@ function testoScelte () {
     (spenti.length ? `\n\nMessaggi automatici da non usare: ${spenti.join(', ')}` : '') +
     (SC.generale?.trim() ? `\n\nCommento generale:\n${SC.generale.trim()}` : '')
 }
+// Marco 1-12: col doppio clic la mail non partiva e non si poteva scegliere l'app. Ora «Invia la mail» apre una scelta
+// (Gmail, Outlook, l'app di posta, copia il testo); un secondo clic mentre la scelta è aperta non fa niente
 function inviaScelte () {
-  SC.inviato = new Date().toISOString(); salvaScelte()
-  location.href = `mailto:${DESTINATARIO}?subject=${encodeURIComponent('Scelte sulla demo di Mirion · ' + (SC.nome?.trim() || tema().agenzia))}&body=${encodeURIComponent(testoScelte())}`
+  if (document.querySelector('.posta-scelta')) return
+  const oggetto = 'Scelte sulla demo di Mirion · ' + (SC.nome?.trim() || tema().agenzia)
+  const testo = testoScelte(); const a = encodeURIComponent(DESTINATARIO), o = encodeURIComponent(oggetto), t = encodeURIComponent(testo)
+  const fatto = () => { SC.inviato = new Date().toISOString(); salvaScelte(); chiudi() }
+  const apri = url => { fatto(); const w = window.open(url, '_blank'); if (w) w.opener = null; else location.href = url }
+  const chiudi = () => { velo.remove() }
+  const scelta = (icona, nome, fai) => h('button', { class: 'quieto', type: 'button', onclick: fai }, ic(icona), nome)
+  const velo = h('div', { class: 'posta-velo', onclick: e => { if (e.target === velo && Date.now() - aperta > 600) chiudi() } },
+    h('div', { class: 'posta-scelta card', role: 'dialog', 'aria-label': 'Con cosa mandare la mail' },
+      h('b', {}, 'Con cosa la mandate?'),
+      scelta('paper-plane-tilt', 'Gmail', () => apri(`https://mail.google.com/mail/?view=cm&fs=1&to=${a}&su=${o}&body=${t}`)),
+      scelta('paper-plane-tilt', 'Outlook', () => apri(`https://outlook.office.com/mail/deeplink/compose?to=${a}&subject=${o}&body=${t}`)),
+      scelta('paper-plane-right', 'L\'app di posta del dispositivo', () => { fatto(); location.href = `mailto:${a}?subject=${o}&body=${t}` }),
+      scelta('copy', 'Copia il testo', async () => { try { await navigator.clipboard.writeText(`A: ${DESTINATARIO}\nOggetto: ${oggetto}\n\n${testo}`); fatto(); avviso('Testo copiato: incollatelo in una mail a ' + DESTINATARIO) } catch { avviso('Non riesco a copiare da qui.') } }),
+      h('button', { class: 'quieto chiudi-posta', type: 'button', onclick: chiudi }, 'Chiudi')))
+  const aperta = Date.now(); document.body.append(velo)
+  velo.querySelector('.posta-scelta button')?.focus()
 }
 async function condividiScelte () {
   const t = testoScelte()
@@ -1014,5 +1031,16 @@ function misuraStriscia () {
 }
 addEventListener('resize', misuraStriscia)
 let ultimo = location.hash
-addEventListener('hashchange', () => { const cambioPagina = location.hash.split('?')[0] !== ultimo.split('?')[0]; ultimo = location.hash; disegna(); if (cambioPagina) scrollTo({ top: 0 }) })
+// Marco 1-12: la guida si adatta alla pagina. Se si apre una pagina dal menu, salta al primo passo di quella pagina;
+// Avanti e Indietro continuano a portare da una pagina all'altra (come nella demo per Monterosa)
+const chiavePagina = d => { const [l, pg] = (d ?? '').split('?')[0].split('/'); return !l ? '' : l + '/' + (pg || (l === 'g' ? 'oggi' : 'cerca')) }
+function seguiPagina () {
+  if (S.guida == null) return
+  const ora = chiavePagina(location.hash.replace(/^#/, '')); const att = GUIDA[S.guida]
+  if (att && chiavePagina(att.dove) === ora) return
+  const n = GUIDA.findIndex(p => chiavePagina(p.dove) === ora)
+  if (n >= 0) { S.guida = n; notaAperta = null; salva() }
+}
+addEventListener('hashchange', () => { const cambioPagina = location.hash.split('?')[0] !== ultimo.split('?')[0]; ultimo = location.hash; seguiPagina(); disegna(); if (cambioPagina) scrollTo({ top: 0 }) })
+seguiPagina()
 disegna()
