@@ -216,7 +216,7 @@ function spiegazione (pag) {
 }
 function striscia (lato) {
   return h('div', { class: 'striscia-prova' },
-    h('span', { class: 'pill t' }, 'Demo'), h('b', { class: 'marchio' }, 'Mirion (IA)'),
+    h('span', { class: 'pill t' }, PER === 'monterosa' ? 'Lista di idee' : 'Demo'), h('b', { class: 'marchio' }, 'Mirion (IA)'),
     h('a', { class: 'chip', href: '#u/oggi', 'aria-pressed': String(lato === 'u') }, ic('dashboard'), ' Ufficio'),
     h('a', { class: 'chip', href: '#p/montagna', 'aria-pressed': String(lato === 'p') }, ic('monte'), ' Pubblico'),
     h('a', { class: 'quieto', href: '#' }, ic('squares-four'), 'Inizio'),
@@ -246,7 +246,7 @@ function porta () {
         h('span', {}, 'La vostra app, che vi creiamo noi, collegata direttamente all\'ufficio.'),
         h('ul', {}, h('li', {}, 'Oggi in montagna: impianti, attese, meteo'), h('li', {}, 'Assistente in quattro lingue'), h('li', {}, 'Giro consigliato per livello'), h('li', {}, 'Oggetti smarriti e parere a fine giornata')),
         h('span', { class: 'vai' }, 'Apri l\'app', ic('arrow-right')))),
-    h('p', { class: 'nota' }, TEMA ? `Demo preparata da Marco Gianì: non è un prodotto ufficiale di ${TEMA.nome}. I nomi degli impianti sono quelli veri; stati, persone e numeri sono inventati.` : 'Nomi, impianti e numeri sono inventati.'))))
+    h('p', { class: 'nota' }, TEMA ? `Lista di idee preparata da Marco Gianì: non è un prodotto ufficiale di ${TEMA.nome}. I nomi degli impianti sono quelli veri; stati, persone e numeri sono inventati.` : 'Nomi, impianti e numeri sono inventati.'))))
 }
 
 // ======================================================================
@@ -586,7 +586,7 @@ function casellaIncontro () {
     h('small', { class: 'piccolo' }, 'Oppure scrivete o chiamate direttamente Marco:'),
     h('div', { class: 'chips' },
       h('a', { class: 'chip', href: 'tel:' + TELEFONO }, ic('device-mobile'), ' Chiama'),
-      h('a', { class: 'chip', href: 'https://wa.me/' + TELEFONO.replace('+', '') + '?text=' + encodeURIComponent(`Buongiorno Marco, sono ${SC.nome?.trim() || CHI || ''}: ho visto la demo per ${COMPRENSORIO}.`), target: '_blank', rel: 'noopener' }, ic('chat'), ' WhatsApp'),
+      h('a', { class: 'chip', href: 'https://wa.me/' + TELEFONO.replace('+', '') + '?text=' + encodeURIComponent(`Buongiorno Marco, sono ${SC.nome?.trim() || CHI || ''}: ho visto ${PER === 'monterosa' ? 'la lista di idee' : 'la demo'} per ${COMPRENSORIO}.`), target: '_blank', rel: 'noopener' }, ic('chat'), ' WhatsApp'),
       h('a', { class: 'chip', href: 'sms:' + TELEFONO }, ic('paper-plane-right'), ' Messaggio')),
     h('small', { class: 'piccolo' }, '392 698 0523'))
 }
@@ -638,7 +638,7 @@ function testoScelte () {
   const parti = parteScelte(); const con = k => parti.filter(p => SC.voci[p.idea]?.v === k).map(p => p.t)
   const note = parti.filter(p => SC.voci[p.idea]?.c?.trim()).map(p => `· ${p.t}: ${SC.voci[p.idea].c.trim()}`)
   const si = con('si'), no = con('no')
-  return `Le scelte di ${SC.nome?.trim() || 'chi ha provato la demo'} sulla proposta per ${COMPRENSORIO}` +
+  return `Le scelte di ${SC.nome?.trim() || (PER === 'monterosa' ? 'chi ha visto le idee' : 'chi ha provato la demo')} sulla proposta per ${COMPRENSORIO}` +
     (testoIncontro() ? `\n\nIncontro proposto: ${testoIncontro()}.` : '') +
     `\n\nMi interessano (${si.length}): ${si.length ? si.join(', ') : 'nessuna indicata'}.` +
     (no.length ? `\nNon mi interessano: ${no.join(', ')}.` : '') +
@@ -646,9 +646,21 @@ function testoScelte () {
     (SC.reparti?.length || SC.repartiNota?.trim() ? `\n\nAltri reparti:${SC.reparti?.length ? ' ' + SC.reparti.join(', ') + '.' : ''}${SC.repartiNota?.trim() ? '\n' + SC.repartiNota.trim() : ''}` : '') +
     (SC.generale?.trim() ? `\n\nCommento:\n${SC.generale.trim()}` : '')
 }
-function inviaScelte () {
+// Marco 1-12: «se clicco due volte invia la mail non me la invia, e non mi dà la possibilità di scegliere l'app»:
+// il tasto apre una scelta con link veri (Gmail, Outlook, app di posta, copia), così funziona sempre e a ogni clic
+function oggettoScelte () { return (testoIncontro() ? 'Incontro per l\'installazione' : 'Scelte sulla proposta per ' + COMPRENSORIO) + (SC.nome?.trim() ? ' · ' + SC.nome.trim() : '') }
+function inviaScelte (e) {
   SC.inviato = new Date().toISOString(); salvaScelte()
-  location.href = `mailto:${DESTINATARIO}?subject=${encodeURIComponent((testoIncontro() ? 'Incontro per l\'installazione' : 'Scelte sulla proposta per ' + COMPRENSORIO) + (SC.nome?.trim() ? ' · ' + SC.nome.trim() : ''))}&body=${encodeURIComponent(testoScelte())}`
+  const dove = e?.currentTarget?.closest('.azioni'); if (!dove) return
+  dove.parentElement.querySelector('.scegli-posta')?.remove()
+  const ogg = encodeURIComponent(oggettoScelte()), corpo = encodeURIComponent(testoScelte()), a = encodeURIComponent(DESTINATARIO)
+  const fatto = () => avviso('Si apre la mail già scritta: controllate e premete Invia.')
+  dove.after(h('div', { class: 'scegli-posta' }, h('small', { class: 'piccolo' }, 'Con cosa volete mandarla?'),
+    h('div', { class: 'chips' },
+      h('a', { class: 'chip', href: `https://mail.google.com/mail/?view=cm&fs=1&to=${a}&su=${ogg}&body=${corpo}`, target: '_blank', rel: 'noopener', onclick: fatto }, ic('busta'), ' Gmail'),
+      h('a', { class: 'chip', href: `https://outlook.live.com/mail/0/deeplink/compose?to=${a}&subject=${ogg}&body=${corpo}`, target: '_blank', rel: 'noopener', onclick: fatto }, ic('busta'), ' Outlook'),
+      h('a', { class: 'chip', href: `mailto:${DESTINATARIO}?subject=${ogg}&body=${corpo}`, onclick: fatto }, ic('device-mobile'), ' App di posta')),
+    h('small', { class: 'piccolo' }, 'Indirizzo: ' + DESTINATARIO)))
 }
 // Marco 1-12: «la proposta non ci deve essere: alla fine avrà la lista di quello che vuole, senza descrizione di come si fa, direttamente sul suo pc»
 function testoLista () {
@@ -714,7 +726,7 @@ function pScelte () {
 
 // la guida: ogni passo con «idea» è una scelta; «fase» dice in quale fase della proposta finisce
 const GUIDA = [
-  { dove: '', t: PER === 'monterosa' ? 'Benvenuto, Giorgio' : 'Benvenuti nella demo', come: 'Lavora accanto ai sistemi che usate già, senza cambiare biglietteria, tornelli o prezzi: si adatta alle vostre regole.', d: (PER === 'monterosa' ? 'Giorgio, questa demo è fatta solo per lei e per Monterosa. ' : '') + (TEMA ? `Colori e nomi degli impianti sono di ${TEMA.nome}, stati e numeri sono di esempio` : 'Un comprensorio inventato, con dati di esempio') + ': si può toccare tutto. In ogni passo segnate con la V le idee che vi interessano e con la X quelle che no; se volete, lasciate una nota. Ogni idea ha un segno: «Innovativa» per le novità del settore, «Pensata da noi» per quelle nate guardando il vostro lavoro. Alla fine trovate la lista di quello che vi interessa, da salvare sul vostro computer.' },
+  { dove: '', t: PER === 'monterosa' ? 'Benvenuto, Giorgio' : 'Benvenuti nella demo', come: 'Lavora accanto ai sistemi che usate già, senza cambiare biglietteria, tornelli o prezzi: si adatta alle vostre regole.', d: (PER === 'monterosa' ? 'Giorgio, questa lista di idee è fatta solo per lei e per Monterosa, come mi aveva chiesto. Ogni idea si può provare. ' : '') + (TEMA ? `Colori e nomi degli impianti sono di ${TEMA.nome}, stati e numeri sono di esempio` : 'Un comprensorio inventato, con dati di esempio') + ': si può toccare tutto. In ogni passo segnate con la V le idee che vi interessano e con la X quelle che no; se volete, lasciate una nota. Ogni idea ha un segno: «Innovativa» per le novità del settore, «Pensata da noi» per quelle nate guardando il vostro lavoro. Alla fine trovate la lista di quello che vi interessa, da salvare sul vostro computer.' },
   { dove: '', sel: '.striscia-prova', t: 'La barra in alto', d: '«Ufficio» è il lato di chi lavora negli uffici e in direzione, «Pubblico» quello che vedono gli sciatori dal telefono.', fai: 'Toccate «Ufficio» per entrare.' },
   { dove: 'u/oggi', idea: 'cruscotto', fase: 1, t: 'Il cruscotto della direzione', come: '1. Ogni mattina si carica nella pagina il rapporto vendite e ingressi del giorno prima, esportato dal sistema di vendita. 2. L\'IA lo legge e aggiorna i numeri. 3. Quando il fornitore della biglietteria (qui SKIDATA) apre l\'accesso ai dati, i numeri arrivano da soli ogni pochi minuti.', d: 'Vendite, primi ingressi, impianti aperti, meteo e vendite per canale in una pagina.', fai: 'Toccate «Com\'è andata ieri?».' },
   { dove: 'u/oggi', sel: '#propone', t: 'L\'IA propone', come: '1. L\'IA guarda richieste, meteo, impianti e affluenza. 2. Prepara le azioni già scritte. 3. Una persona le legge e le approva con un tocco; niente parte da solo.', d: 'Le cose da fare per prime, già pronte: un avviso da pubblicare, i turni di sabato, il bollettino.', fai: 'Toccate «Pubblica l\'avviso».' },
