@@ -223,3 +223,45 @@ body.senza-copione .corpo { grid-template-columns: minmax(0, 1fr); }
 @media (prefers-reduced-motion: reduce) { .hub .filo.acceso, .hub.vivo .alone, .puntini i { animation: none; } }
 /* il tasto «Demo» (torna.js) col copione in basso: si nasconde, c'è «Tutte le demo» dentro il copione */
 @media (max-width: 1100px) { body:not(.senza-copione) .demo-torna { display: none !important; } }
+
+/* La palette del sito mirionsoftware.com (Marco, 1-12: «falla sulla palette del sito»): fondo quasi nero, carte scure, lilla,
+   rosa e arancio, luci viola, arancio e blu; titoli Bricolage Grotesque e testo Inter, gli stessi caratteri del sito (OFL). */
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 500; font-display: swap; src: url(caratteri-sito/bricolage-grotesque-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 700; font-display: swap; src: url(caratteri-sito/bricolage-grotesque-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 800; font-display: swap; src: url(caratteri-sito/bricolage-grotesque-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(caratteri-sito/inter-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url(caratteri-sito/inter-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url(caratteri-sito/inter-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url(caratteri-sito/inter-latin-700-normal.woff2) format("woff2"); }
+:root {
+  --fondo: #0f0a11; --carta: #1b151d; --carta-2: #211b23; --linea: #2f2831; --linea-forte: #3d3440;
+  --ink: #f4eef6; --sub: #c9bfcd; --tenue: #9a8f9e;
+  --viola: #b666ce; --lilla: #ebacff; --rosa: #d06ad8; --arancio: #ffa364; --blu: #48a0f4;
+  --t: var(--lilla); --t2: var(--arancio);
+  --vetro: color-mix(in srgb, var(--carta) 72%, transparent); --vetro2: var(--carta-2); --bordo: var(--linea-forte);
+  --ok: #57e39b; --ok-f: color-mix(in srgb, #57e39b 14%, transparent); --att: var(--arancio); --att-f: color-mix(in srgb, var(--arancio) 16%, transparent);
+  --titoli: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif; --corpo: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+body { font-family: var(--corpo); background: var(--fondo); }
+h1, h2, h3, .numeri .numero b, .bot.grande, .marchio-r b { font-family: var(--titoli); letter-spacing: -.02em; }
+.luci i { opacity: .3; filter: blur(80px); }
+.luci i:nth-child(1) { background: radial-gradient(circle, var(--viola), transparent 65%); left: auto; right: -20vmax; top: -26vmax; }
+.luci i:nth-child(2) { background: radial-gradient(circle, var(--blu), transparent 65%); right: auto; left: -24vmax; bottom: -30vmax; opacity: .16; }
+.luci i:nth-child(3) { background: radial-gradient(circle, var(--arancio), transparent 65%); opacity: .08; }
+.card { background: color-mix(in srgb, var(--carta) 78%, transparent); border-color: var(--linea-forte); box-shadow: 0 24px 70px rgba(0,0,0,.45); }
+.testata { background: color-mix(in srgb, var(--carta) 94%, transparent); }
+.copione { background: color-mix(in srgb, var(--carta-2) 92%, transparent); border-color: color-mix(in srgb, var(--arancio) 30%, var(--linea-forte)); }
+.bot { background: linear-gradient(90deg, var(--lilla), var(--arancio)); color: #1a0f1c; box-shadow: 0 10px 30px -12px var(--rosa); }
+.chip[aria-pressed="true"], .stella[aria-pressed="true"] { background: linear-gradient(90deg, var(--lilla), var(--arancio)); color: #1a0f1c; }
+.eroe h1 { background: linear-gradient(90deg, var(--lilla), var(--rosa) 50%, var(--arancio)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.eroe .sopra { color: var(--lilla); }
+.tondo { color: var(--lilla); }
+.blocco, .pilastro, .settore, .dolore, .agente, .srv, .regola-g, .numero { background: color-mix(in srgb, var(--carta-2) 80%, transparent); border-color: var(--linea); }
+.numeri .numero b { background: linear-gradient(90deg, var(--lilla), var(--arancio)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hub-box { background: rgba(0,0,0,.25); border-color: var(--linea); }
+.patto { background: color-mix(in srgb, #57e39b 10%, var(--carta)); }
+.tappa[aria-current] { background: color-mix(in srgb, var(--viola) 22%, transparent); }
+.fumetto.ia { background: color-mix(in srgb, var(--viola) 16%, transparent); border-color: color-mix(in srgb, var(--lilla) 55%, transparent); }
+.fumetto.lui { background: var(--carta-2); }
+.marchio-r .logo { background: linear-gradient(135deg, var(--lilla), var(--arancio)); color: #1a0f1c; }
+.casella { background: var(--carta-2); border-color: var(--linea-forte); }
