@@ -131,9 +131,15 @@ const TRATTI = {
   importa: '<path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4 15.5v2.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2.5"/>',
   bank: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M5 10v7M9.5 10v7M14.5 10v7M19 10v7"/><path d="M3.5 19.5h17"/>',
   mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.4"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5"/>',
+  messaggi: '<path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 16h-6l-4.5 4v-4H7a2.5 2.5 0 0 1-2.5-2.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/>',
+  agenda: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>',
+  social: '<circle cx="6.5" cy="12" r="2.3"/><circle cx="17.5" cy="6" r="2.3"/><circle cx="17.5" cy="18" r="2.3"/><path d="m8.6 10.9 6.8-3.8M8.6 13.1l6.8 3.8"/>',
   copia: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
   indietro: '<path d="m15 6-6 6 6 6"/>',
-  avanti: '<path d="m9 6 6 6-6 6"/>'
+  avanti: '<path d="m9 6 6 6-6 6"/>',
+  fatture: '<path d="M6.5 3.5h8l3 3v14h-11z"/><path d="M14.5 3.5v3h3"/><path d="M9 11h6M9 14.5h6M9 18h3.5"/>',
+  pagamenti: '<rect x="3" y="6" width="18" height="12.5" rx="2.4"/><path d="M3 10.5h18"/><path d="M7 15h3.5"/>',
+  imprese: '<path d="M4 20.5V8.5l6-3v15"/><path d="M10 20.5V10.5l10 3v7"/><path d="M3 20.5h18"/><path d="M7 11v.01M7 14.5v.01M13.5 15.5v.01M16.5 16.5v.01"/>'
 }
 export const ICONE = Object.keys(TRATTI)
 export function icona (nome, { classe = 'ic', titolo } = {}) {
