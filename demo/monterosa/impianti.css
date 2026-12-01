@@ -63,3 +63,8 @@ body.tema-monterosa .fase-p .num { color: #fff; }
 .guida details.come-t[open] summary::after { transform: rotate(-135deg); margin-top: 3px; }
 .guida details.come-t ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
 .guida details.come-t summary .pill.facile { font-weight: 600; font-size: 11.5px; margin-left: auto; text-transform: none; letter-spacing: 0; }
+.guida .corpo { overflow-x: hidden; } .guida .corpo > * { min-width: 0; overflow-wrap: anywhere; }
+.guida details.come-t summary { flex-wrap: wrap; }
+.lista-si { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.lista-si small { color: var(--sub); }
+@media print { .striscia-prova, .guida, nav, #incontro, #reparti, #manda, details, .azioni { display: none !important; } }

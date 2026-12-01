@@ -207,7 +207,8 @@ const SPIEGA = {
   comunica: ['Bollettino del mattino, post e newsletter in quattro lingue, preparati dai dati della giornata.', 'Pubblica sempre una persona.'],
   energia: ['Consumi per impianto e per l\'innevamento, e acquisti e scadenze dei fornitori.', null],
   impianti: ['Lo stato di ogni impianto, che aggiorna anche la pagina del pubblico. Più avanti, il giornale di servizio e le manutenzioni.', 'L\'IA mostra e registra: non comanda mai un impianto.'],
-  proposta: ['La nostra proposta, composta con le idee che avete scelto nella guida.', null]
+  proposta: ['La lista di quello che vi interessa, da salvare sul vostro computer.', null],
+  scelte: ['La lista di quello che vi interessa, da salvare sul vostro computer.', null]
 }
 function spiegazione (pag) {
   const x = SPIEGA[pag]; if (!x) return null
@@ -235,7 +236,7 @@ function porta () {
     TEMA ? h('div', { class: 'riga', style: { marginBottom: '10px' } }, logo(true)) : null,
     h('p', { class: 'sopra' }, TEMA ? `Proposta di Marco Gianì per ${TEMA.nome}${CHI ? ', alla cortese attenzione di ' + CHI : ''}` : CHI ? `Proposta di Marco Gianì per ${CHI}` : 'Proposta di Marco Gianì per i comprensori sciistici'),
     h('h1', {}, 'Gli uffici e il pubblico di un comprensorio, in una sola app'),
-    h('p', { class: 'sotto' }, `${TEMA ? `Con i colori e gli impianti di ${TEMA.nome}, ma stati, nomi delle persone e numeri di esempio.` : `Un comprensorio inventato, ${COMPRENSORIO}, con otto impianti e dati di esempio.`} L'IA lavora accanto a quello che usate già: biglietteria, tornelli e prezzi restano come sono. Si può toccare tutto; la guida in basso vi accompagna idea per idea e alla fine vi prepara la proposta.`),
+    h('p', { class: 'sotto' }, `${TEMA ? `Con i colori e gli impianti di ${TEMA.nome}, ma stati, nomi delle persone e numeri di esempio.` : `Un comprensorio inventato, ${COMPRENSORIO}, con otto impianti e dati di esempio.`} L'IA lavora accanto a quello che usate già: biglietteria, tornelli e prezzi restano come sono. Si può toccare tutto; la guida in basso vi accompagna idea per idea e alla fine trovate la lista di quello che vi interessa.`),
     h('nav', { class: 'lati', 'aria-label': 'I due lati' },
       h('a', { class: 'lato', href: '#u/oggi' }, h('span', { class: 'tondo' }, ic('dashboard')), h('b', {}, 'Ufficio e direzione'),
         h('span', {}, 'Dal computer o dal tablet.'),
@@ -254,7 +255,7 @@ function porta () {
 const VOCI = [
   ['oggi', 'Cruscotto', 'dashboard'], ['posta', 'Richieste', 'busta'], ['pratiche', 'Rimborsi e reclami', 'ricevuta'], ['gruppi', 'Gruppi e convenzioni', 'albergo'],
   ['stagionali', 'Stagionali', 'persone'], ['previsione', 'Affluenza', 'clessidra'], ['comunica', 'Comunicazione', 'megafono'], ['energia', 'Energia e fornitori', 'foglia'],
-  ['impianti', 'Impianti', 'funivia'], ['proposta', 'La proposta', 'target'], ['scelte', 'Le vostre scelte', 'check-square']
+  ['impianti', 'Impianti', 'funivia'], ['scelte', 'La vostra lista', 'check-square']
 ]
 function ufficio (pag) {
   document.body.classList.remove('lato-clienti')
@@ -262,7 +263,7 @@ function ufficio (pag) {
   const barra = h('nav', { class: 'barra card', 'aria-label': 'Sezioni' },
     h('div', { class: 'chi' }, logo(), h('div', {}, h('b', {}, COMPRENSORIO), h('small', {}, 'Ufficio e direzione'))),
     VOCI.map(([id, nome, i]) => h('a', { href: '#u/' + id, 'aria-current': pag === id ? 'page' : null }, ic(i), h('span', {}, nome), id === 'posta' && nuove ? h('span', { class: 'pill t', style: { marginLeft: 'auto', padding: '1px 8px' } }, nuove) : null)))
-  const P = { oggi: pOggi, posta: pPosta, pratiche: pPratiche, gruppi: pGruppi, stagionali: pStagionali, previsione: pPrevisione, comunica: pComunica, energia: pEnergia, impianti: pImpianti, proposta: pProposta, scelte: pScelte }
+  const P = { oggi: pOggi, posta: pPosta, pratiche: pPratiche, gruppi: pGruppi, stagionali: pStagionali, previsione: pPrevisione, comunica: pComunica, energia: pEnergia, impianti: pImpianti, proposta: pScelte, scelte: pScelte }
   const f = P[pag] ?? pOggi
   return h('div', {}, striscia('u'), h('div', { class: 'app' }, barra, h('section', { class: 'pagina card' }, spiegazione(P[pag] ? pag : 'oggi'), f())))
 }
@@ -403,10 +404,6 @@ function pImpianti () {
 }
 
 // ---------- la proposta: si compone con le idee scelte ----------
-// quanto ci vuole a noi per ogni idea, una volta avuto quello che serve (Marco 1-12: «che capisca come lo facciamo e che è semplice per noi»)
-const TEMPI = { cruscotto: '3 giorni', posta: '2 giorni', pratiche: '2 giorni', gruppi: '3 giorni', stagionali: '3 giorni', previsione: '1 settimana dai dati',
-  bollettino: '1 giorno', social: '1 giorno', energia: '3 giorni', montagna: '2 giorni', attese: '1 settimana dall\'accesso', assistente: '3 giorni',
-  giro: '1 giorno', app: '1 settimana', avvisi: '2 giorni', smarriti: '1 giorno', parere: '1 giorno', impianti: 'da decidere insieme' }
 // Marco 1-12: «la proposta deve essere molto diretta: ve lo installiamo in quanto, cosa serve ecc.»
 const SERVE = {
   cruscotto: 'I rapporti di vendita che già scaricate', posta: 'L\'inoltro della casella informazioni', pratiche: 'Le vostre regole per rimborsi e buoni',
@@ -420,31 +417,30 @@ function pProposta () {
   const scelte = ideeScelte()
   const per = f => scelte.filter(p => p.fase === f)
   const fasi = [
-    { n: 1, t: 'Partenza: uffici e app', quando: 'Pronta in 2 settimane', s: 'Poi 4-6 settimane di prova in stagione, accanto a come lavorate oggi.', idee: per(1) },
-    { n: 2, t: 'Il pubblico completo', quando: '3-4 settimane dopo la prova', s: 'Anche su WhatsApp, giro consigliato, gruppi e fornitori.', idee: per(2) },
-    { n: 3, t: 'Con i dati di vendita e tornelli', quando: '4-6 settimane da quando il fornitore apre i dati', s: 'Numeri in tempo reale, attese, previsioni, avvisi.', idee: per(3) },
+    { n: 1, t: 'Partenza: uffici e app', s: 'Poi una prova in stagione, accanto a come lavorate oggi.', idee: per(1) },
+    { n: 2, t: 'Il pubblico completo', quando: '2-3 mesi dopo la prova', s: 'Anche su WhatsApp, giro consigliato, gruppi e fornitori.', idee: per(2) },
+    { n: 3, t: 'Con i dati di vendita e tornelli', quando: '2-3 mesi da quando il fornitore apre i dati', s: 'Numeri in tempo reale, attese, previsioni, avvisi.', idee: per(3) },
     { n: 4, t: 'Gli impianti', quando: 'Da decidere insieme', s: 'Su due o tre impianti, con il direttore di esercizio.', idee: per(4) }
   ].filter(f => f.idee.length)
-  const tutte = fasi.length ? fasi : [{ n: 1, t: 'Partenza: uffici e app', quando: 'Pronta in 2 settimane', s: 'Segnate con la V le idee nella guida e qui compare la vostra proposta.', idee: [] }]
+  const tutte = fasi.length ? fasi : [{ n: 1, t: 'Partenza: uffici e app', s: 'Segnate con la V le idee nella guida e qui compare la vostra proposta.', idee: [] }]
   return h('div', {},
-    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'Se vi interessa, ve lo installiamo noi'), h('p', {}, scelte.length ? `Con le ${scelte.length} idee che avete segnato con la V. In due settimane dall'incontro la prima parte è al lavoro nei vostri uffici.` : 'In due settimane dall\'incontro la prima parte è al lavoro nei vostri uffici. Segnate con la V le idee nella guida: la proposta si compone da sola.'))),
-    h('div', { class: 'numeri' }, [['2 settimane', 'per partire'], ['Mezza giornata', 'di incontro per cominciare'], ['Niente', 'da installare sui computer'], ['1 persona', 'di riferimento da parte vostra']].map(([n, t]) => h('div', { class: 'numero' }, h('b', {}, n), h('span', {}, t)))),
+    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'Se vi interessa, ve lo installiamo noi'), h('p', {}, scelte.length ? `Con le ${scelte.length} idee che avete segnato con la V.` : 'Segnate con la V le idee nella guida: la proposta si compone da sola.'))),
+    h('div', { class: 'numeri' }, [['Mezza giornata', 'di incontro per cominciare'], ['Niente', 'da installare sui computer'], ['1 persona', 'di riferimento da parte vostra']].map(([n, t]) => h('div', { class: 'numero' }, h('b', {}, n), h('span', {}, t)))),
     h('div', { class: 'fasi-p', id: 'fasi', style: { marginTop: '16px' } }, tutte.map(f => h('div', { class: 'fase-p' },
-      h('header', {}, h('span', { class: 'num' }, f.n), h('b', {}, f.t), h('span', { class: 'pill t' }, f.quando)),
+      h('header', {}, h('span', { class: 'num' }, f.n), h('b', {}, f.t), ),
       h('small', { class: 'piccolo' }, f.s),
       f.idee.length ? h('div', { class: 'due-col serve' },
-        h('div', {}, h('small', { class: 'sopra' }, 'Cosa vi installiamo'), h('ul', {}, f.idee.map(p => h('li', {}, p.t, TEMPI[p.idea] ? h('span', { class: 'piccolo' }, ' · ' + TEMPI[p.idea]) : null)))),
+        h('div', {}, h('small', { class: 'sopra' }, 'Cosa vi installiamo'), h('ul', {}, f.idee.map(p => h('li', {}, p.t)))),
         h('div', {}, h('small', { class: 'sopra' }, 'Cosa ci serve da voi'), h('ul', {}, f.idee.map(p => SERVE[p.idea]).filter(Boolean).map(t => h('li', {}, t))))) : null))),
     h('div', { class: 'blocco', id: 'semplice' }, h('h2', {}, ic('check-circle'), 'Perché per noi è semplice'), h('div', { class: 'lista' }, [
       ['La base è già pronta', 'Non scriviamo un programma da zero: lo adattiamo alle vostre regole, ai vostri testi e ai vostri impianti.'],
       ['Si collega a quello che avete', 'Casella mail, sito e social si collegano in pochi minuti; i vostri sistemi restano come sono.'],
-      ['Niente da installare', 'Si apre dal browser, sul computer, sul tablet e sul telefono.'],
-      ['Ogni idea in pochi giorni', 'Nella guida, sotto «Come la facciamo funzionare», trovate i passi e i giorni che ci servono per ognuna.']].map(([t, s]) => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic('check')), h('div', { class: 't' }, h('b', {}, t), h('small', {}, s)), h('span'))))),
+      ['Niente da installare', 'Si apre dal browser, sul computer, sul tablet e sul telefono.']].map(([t, s]) => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic('check')), h('div', { class: 't' }, h('b', {}, t), h('small', {}, s)), h('span'))))),
     h('div', { class: 'due-col' },
       h('div', { class: 'blocco', id: 'installa' }, h('h2', {}, ic('target'), 'Come andiamo avanti'), h('ol', { class: 'passi-i' },
-        h('li', {}, h('div', {}, h('b', {}, 'Settimana 1 · incontro'), h('span', {}, 'Mezza giornata da voi: vediamo come lavorate e raccogliamo regole, testi e accessi.'))),
-        h('li', {}, h('div', {}, h('b', {}, 'Settimana 2 · installazione e formazione'), h('span', {}, 'Prepariamo tutto noi; un\'ora di formazione per ufficio, in presenza.'))),
-        h('li', {}, h('div', {}, h('b', {}, 'Settimane 3-8 · prova in stagione'), h('span', {}, 'Siamo raggiungibili ogni giorno. A metà e alla fine guardiamo insieme i numeri.'))),
+        h('li', {}, h('div', {}, h('b', {}, 'Incontro e materiali'), h('span', {}, 'Mezza giornata da voi per vedere come lavorate; poi raccogliamo regole, testi e accessi.'))),
+        h('li', {}, h('div', {}, h('b', {}, 'Installazione, prove e formazione'), h('span', {}, 'Prepariamo tutto, lo proviamo con voi e lo correggiamo; un\'ora di formazione per ufficio, in presenza.'))),
+        h('li', {}, h('div', {}, h('b', {}, 'Prova in stagione'), h('span', {}, 'Siamo raggiungibili ogni giorno. A metà e alla fine guardiamo insieme i numeri.'))),
         h('li', {}, h('div', {}, h('b', {}, 'Poi decidete voi'), h('span', {}, 'Se è servita, passiamo alle fasi successive. Se no, finisce lì.'))))),
       h('div', { class: 'blocco' }, h('h2', {}, ic('check-circle'), 'Da parte vostra, sempre'), h('div', { class: 'lista' }, [
         ['Una persona di riferimento', 'Un\'ora alla settimana durante la prova.'],
@@ -647,6 +643,18 @@ function inviaScelte () {
   SC.inviato = new Date().toISOString(); salvaScelte()
   location.href = `mailto:${DESTINATARIO}?subject=${encodeURIComponent((testoIncontro() ? 'Incontro per l\'installazione' : 'Scelte sulla proposta per ' + COMPRENSORIO) + (SC.nome?.trim() ? ' · ' + SC.nome.trim() : ''))}&body=${encodeURIComponent(testoScelte())}`
 }
+// Marco 1-12: «la proposta non ci deve essere: alla fine avrà la lista di quello che vuole, senza descrizione di come si fa, direttamente sul suo pc»
+function testoLista () {
+  const parti = parteScelte(); const si = parti.filter(p => SC.voci[p.idea]?.v === 'si')
+  return `${COMPRENSORIO} · quello che ci interessa\n${SC.nome?.trim() ? SC.nome.trim() + ', ' : ''}${new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}\n\n` +
+    (si.length ? si.map(p => `· ${p.t}${SC.voci[p.idea]?.c?.trim() ? ' — ' + SC.voci[p.idea].c.trim() : ''}`).join('\n') : 'Ancora nessuna idea segnata con la V.') +
+    (SC.reparti?.length ? `\n\nAltri reparti: ${SC.reparti.join(', ')}.` : '') + (SC.repartiNota?.trim() ? `\n${SC.repartiNota.trim()}` : '')
+}
+function salvaLista () {
+  const url = URL.createObjectURL(new Blob([testoLista()], { type: 'text/plain;charset=utf-8' }))
+  const a = h('a', { href: url, download: `${COMPRENSORIO} - quello che ci interessa.txt` }); document.body.append(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 2000); avviso('Lista salvata nella cartella Download del computer.')
+}
 async function condividiScelte () {
   const t = testoScelte()
   try { if (navigator.share) { await navigator.share({ title: 'Scelte sulla proposta per ' + COMPRENSORIO, text: t }); return } } catch { return }
@@ -667,13 +675,20 @@ function pScelte () {
   const gen = h('textarea', { class: 'casella', rows: 4, placeholder: 'Cosa manca, cosa cambiereste, cosa vi è piaciuto di più', 'aria-label': 'Commento generale', oninput: e => { SC.generale = e.target.value; salvaScelte() } })
   gen.value = SC.generale ?? ''
   return h('div', {},
-    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'Le vostre scelte'), h('p', {}, 'Quello che avete segnato idea per idea nella guida. Resta salvato su questo dispositivo: potete cambiarlo e poi mandarcelo.'))),
+    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'La vostra lista'), h('p', {}, 'Quello che vi interessa, dalle idee segnate nella guida. Potete salvarla sul vostro computer e, se volete, mandarcela.'))),
     h('div', { class: 'numeri' }, [['Vi interessano', conta('si')], ['Non vi interessano', conta('no')], ['Da guardare', parti.length - conta('si') - conta('no')]].map(([t, n]) => h('div', { class: 'numero' }, h('b', {}, n), h('span', {}, t)))),
     h('div', { class: 'due-col', style: { marginTop: '16px' } },
-      h('div', { class: 'blocco' }, h('h2', {}, ic('check-square'), 'Idea per idea'),
+      h('div', { class: 'blocco', id: 'lista' }, h('h2', {}, ic('check-square'), 'Quello che vi interessa'),
+        (() => { const si = parti.filter(p => SC.voci[p.idea]?.v === 'si'); return si.length
+          ? h('ol', { class: 'lista-si' }, si.map(p => h('li', {}, h('b', {}, p.t), SC.voci[p.idea]?.c?.trim() ? h('small', {}, ' — ' + SC.voci[p.idea].c.trim()) : null)))
+          : h('p', { class: 'vuoto' }, 'Segnate con la V nella guida le idee che vi interessano: compaiono qui.') })(),
+        h('div', { class: 'azioni', style: { justifyContent: 'flex-start', flexWrap: 'wrap', margin: '12px 0 4px' } },
+          h('button', { class: 'bot', type: 'button', onclick: salvaLista }, ic('download-simple'), 'Salva sul computer'),
+          h('button', { class: 'quieto', type: 'button', onclick: () => print() }, ic('file'), 'Stampa')),
+        h('details', { style: { marginTop: '12px' } }, h('summary', { class: 'piccolo' }, 'Tutte le idee, anche quelle da guardare'),
         h('div', { class: 'lista' }, parti.map(p => { const v = SC.voci[p.idea] ?? {}; const voto = VOTI.find(x => x[0] === v.v)
           return h('button', { class: 'voce', type: 'button', style: { color: 'inherit', textAlign: 'left', width: '100%', background: 'none', border: 0, cursor: 'pointer' }, onclick: () => vaiGuida(GUIDA.indexOf(p)) }, h('span', { class: 'tondo' }, ic(v.v === 'si' ? 'check' : v.v === 'no' ? 'x' : 'eye')),
-            h('div', { class: 't' }, h('b', {}, p.t), h('small', {}, v.c?.trim() ? v.c.trim() : 'Nessuna nota')), h('span', { class: 'pill ' + (v.v === 'si' ? 'ok' : v.v === 'no' ? 'no' : '') }, voto ? voto[1] : 'da guardare')) }))),
+            h('div', { class: 't' }, h('b', {}, p.t), h('small', {}, v.c?.trim() ? v.c.trim() : 'Nessuna nota')), h('span', { class: 'pill ' + (v.v === 'si' ? 'ok' : v.v === 'no' ? 'no' : '') }, voto ? voto[1] : 'da guardare')) })))),
       h('div', {},
       h('div', { class: 'blocco', id: 'incontro', style: { marginTop: 0 } }, h('h2', {}, ic('calendar-dots'), `Se vi va, vediamoci${CHI ? ', ' + CHI : ''}`, h('span', { class: 'pill', style: { marginLeft: '8px' } }, 'facoltativo')),
         h('p', { style: { margin: '0 0 10px' } }, 'Se le idee vi convincono, c\'è la possibilità concreta di installarle da voi, e potremmo occuparcene noi. Senza impegno: se volete indicate un giorno e passiamo a parlarne con calma.'),
@@ -692,28 +707,28 @@ function pScelte () {
 
 // la guida: ogni passo con «idea» è una scelta; «fase» dice in quale fase della proposta finisce
 const GUIDA = [
-  { dove: '', t: 'Benvenuti nella demo', come: 'Per noi è semplice: la base è già pronta e la adattiamo alle vostre regole. Lavora accanto ai vostri sistemi, senza cambiare biglietteria, tornelli o prezzi.', d: (TEMA ? `Colori e nomi degli impianti sono di ${TEMA.nome}, stati e numeri sono di esempio` : 'Un comprensorio inventato, con dati di esempio') + ': si può toccare tutto. In ogni passo segnate con la V le idee che vi interessano e con la X quelle che no; se volete, lasciate una nota. Alla fine trovate la proposta, composta con le vostre scelte.' },
+  { dove: '', t: 'Benvenuti nella demo', come: 'Lavora accanto ai sistemi che usate già, senza cambiare biglietteria, tornelli o prezzi: si adatta alle vostre regole.', d: (TEMA ? `Colori e nomi degli impianti sono di ${TEMA.nome}, stati e numeri sono di esempio` : 'Un comprensorio inventato, con dati di esempio') + ': si può toccare tutto. In ogni passo segnate con la V le idee che vi interessano e con la X quelle che no; se volete, lasciate una nota. Alla fine trovate la lista di quello che vi interessa, da salvare sul vostro computer.' },
   { dove: '', sel: '.striscia-prova', t: 'La barra in alto', d: '«Ufficio» è il lato di chi lavora negli uffici e in direzione, «Pubblico» quello che vedono gli sciatori dal telefono.', fai: 'Toccate «Ufficio» per entrare.' },
-  { dove: 'u/oggi', idea: 'cruscotto', fase: 1, t: 'Il cruscotto della direzione', come: '1. Ogni mattina un vostro ufficio esporta il rapporto vendite e ingressi del giorno prima e lo trascina nella pagina. 2. L\'IA lo legge e aggiorna i numeri. 3. Quando SKIDATA ci dà l\'accesso ai dati (lo chiedete voi, lo configuriamo noi), i numeri arrivano da soli ogni pochi minuti.', d: 'Vendite, primi ingressi, impianti aperti, meteo e vendite per canale in una pagina.', fai: 'Toccate «Com\'è andata ieri?».' },
+  { dove: 'u/oggi', idea: 'cruscotto', fase: 1, t: 'Il cruscotto della direzione', come: '1. Ogni mattina si carica nella pagina il rapporto vendite e ingressi del giorno prima, esportato dal sistema di vendita. 2. L\'IA lo legge e aggiorna i numeri. 3. Quando il fornitore della biglietteria (qui SKIDATA) apre l\'accesso ai dati, i numeri arrivano da soli ogni pochi minuti.', d: 'Vendite, primi ingressi, impianti aperti, meteo e vendite per canale in una pagina.', fai: 'Toccate «Com\'è andata ieri?».' },
   { dove: 'u/oggi', sel: '#propone', t: 'L\'IA propone', come: '1. L\'IA guarda richieste, meteo, impianti e affluenza. 2. Prepara le azioni già scritte. 3. Una persona le legge e le approva con un tocco; niente parte da solo.', d: 'Le cose da fare per prime, già pronte: un avviso da pubblicare, i turni di sabato, il bollettino.', fai: 'Toccate «Pubblica l\'avviso».' },
-  { dove: 'u/posta', idea: 'posta', fase: 1, t: 'Le richieste in una casella', come: '1. Mettete un inoltro automatico dalla casella info verso l\'indirizzo che vi diamo (5 minuti, vi guidiamo). 2. Colleghiamo il modulo del sito e i messaggi delle pagine social. 3. L\'IA divide per tipo e scrive la bozza; chi è in ufficio la corregge e la manda.', d: 'Mail, modulo del sito e social, già divisi per tipo. Per ognuna la risposta è pronta, anche in tedesco o in inglese.', fai: 'Toccate «Prepara la risposta» sulla prima.' },
-  { dove: 'u/pratiche', idea: 'pratiche', fase: 1, t: 'Rimborsi e reclami', come: '1. Ci date le regole che usate oggi (annullamento fino a 5 giorni prima, voucher, casi di chiusura impianti). 2. Le scriviamo nella pagina. 3. Ogni richiesta diventa una pratica con la risposta proposta secondo le regole; il rimborso lo fa sempre il vostro ufficio.', d: 'Ogni richiesta diventa una pratica, dalla presa in carico alla chiusura, e a fine mese si vede di cosa si lamentano.', fai: 'Toccate «Riassumi il mese».' },
-  { dove: 'u/gruppi', idea: 'gruppi', fase: 2, t: 'Gruppi e convenzioni', come: '1. Ci date l\'elenco di alberghi, scuole sci e convenzioni con le loro condizioni. 2. Ognuno riceve un link al proprio modulo. 3. La richiesta arriva qui con il riepilogo pronto; l\'ufficio emette gli skipass come oggi.', d: 'Alberghi, scuole sci e scuole chiedono gli skipass da un modulo e ricevono il riepilogo.', fai: 'Toccate «Conferma» su un gruppo.' },
-  { dove: 'u/stagionali', idea: 'stagionali', fase: 1, t: 'Stagionali', come: '1. Ci date i ruoli, i moduli e i documenti che chiedete. 2. Mettiamo il modulo di candidatura sul sito. 3. Documenti, contratti, alloggi e corsi finiscono in una scheda per persona, con promemoria delle scadenze.', d: 'Candidature, documenti, contratti, alloggi e corsi in scadenza, con i promemoria.', fai: 'Toccate «Ricorda» su una persona.' },
-  { dove: 'u/previsione', idea: 'previsione', fase: 3, t: 'L\'affluenza dei prossimi giorni', come: '1. Ci date lo storico delle vendite delle ultime stagioni (un export da SKIDATA o dalla vendita online). 2. Lo uniamo a meteo, calendario scolastico e festività. 3. Ogni giorno esce la stima per i 7 giorni successivi, con casse e persone suggerite.', d: 'Quante persone arriveranno e quante casse e persone servono, giorno per giorno.', fai: 'Toccate «Spiegami sabato».' },
-  { dove: 'u/comunica', idea: 'bollettino', fase: 1, t: 'Il bollettino del mattino', come: '1. Alle 7 l\'IA prende neve, meteo e stato impianti. 2. Scrive il bollettino in italiano, inglese, francese e tedesco. 3. Una persona lo rilegge e con un tocco va sul sito e nella mail a comuni, alberghi e scuole sci.', d: 'Pronto ogni mattina in quattro lingue, per il sito e per comuni, alberghi e scuole sci.', fai: 'Toccate «Deutsch», poi «Manda a comuni, alberghi e scuole sci».' },
-  { dove: 'u/comunica', sel: '#post', idea: 'social', fase: 1, t: 'Post e newsletter', come: '1. Collegate le pagine Facebook e Instagram con il vostro account (pochi clic). 2. L\'IA propone i post con foto e testo. 3. Pubblica una persona; la newsletter parte solo verso chi ha dato il consenso.', d: 'Le idee per i social e la newsletter, legate a neve, meteo ed eventi.', fai: 'Toccate «Idee per i prossimi 3 post».' },
-  { dove: 'u/energia', idea: 'energia', fase: 2, t: 'Energia e fornitori', come: '1. Ci girate le fatture dell\'energia e le letture dei contatori (anche foto). 2. L\'IA le legge e le divide per impianto e innevamento. 3. Ordini e scadenze dei fornitori finiscono in un\'unica lista con promemoria.', d: 'Consumi per impianto e per l\'innevamento, il rapporto di fine stagione, gli acquisti con le scadenze.', fai: 'Toccate «Rapporto di fine stagione».' },
-  { dove: 'p/montagna', idea: 'montagna', fase: 1, t: 'Oggi in montagna', come: '1. Mettiamo un link o una pagina sul vostro sito. 2. L\'ufficio aggiorna lo stato degli impianti dalla pagina Impianti. 3. Il pubblico vede subito le modifiche dal telefono, senza installare app.', d: 'Il lato pubblico, dal telefono: impianti, meteo, avvisi e ultima corsa in una pagina.' },
-  { dove: 'p/montagna', sel: '#attese', idea: 'attese', fase: 3, t: 'Le attese stimate', come: '1. Chiedete a SKIDATA di aprirci i passaggi ai tornelli (lo facciamo con voi). 2. Contiamo i passaggi per partenza ogni pochi minuti. 3. I minuti di attesa compaiono sul sito e, se volete, sugli schermi alle stazioni.', d: 'Quanti minuti di attesa a ogni partenza, sul sito e sugli schermi alle stazioni.' },
-  { dove: 'p/montagna', sel: '#app-integrazione', idea: 'app', fase: 1, t: 'La vostra app, collegata all\'ufficio', come: '1. Vi creiamo l\'app con il vostro logo e i vostri colori: si installa dal telefono con un tocco e, se volete, la mettiamo anche negli store. 2. È collegata direttamente all\'ufficio: quello che cambiate in ufficio compare subito nell\'app, e domande, smarriti e pareri arrivano subito in ufficio. 3. Dentro c\'è il tasto per il vostro negozio online; lo skipass sul telefono resta quello di oggi.', d: 'Il lato pubblico è la vostra app: la creiamo noi ed è collegata direttamente all\'ufficio, nei due sensi.', fai: 'Toccate «Installa l\'app».' },
-  { dove: 'p/assistente', idea: 'assistente', fase: 1, t: 'L\'assistente in quattro lingue', come: '1. Ci date le domande frequenti e le risposte che date oggi. 2. Mettiamo la finestra di chat sul sito; più avanti anche su WhatsApp. 3. Risponde con i dati di oggi, dice sempre che è un\'IA e passa a una persona quando non sa.', d: 'Risponde con i dati di oggi e passa a una persona quando serve.', fai: 'Toccate «Deutsch» e poi una domanda.' },
-  { dove: 'p/giro', idea: 'giro', fase: 2, t: 'Il giro consigliato', come: '1. Ci indicate i giri che consigliate e le piste di ognuno. 2. Li colleghiamo agli impianti. 3. Quando un impianto si chiude, il giro cambia da solo.', d: 'Livello e tempo disponibile: il giro giusto con gli impianti aperti adesso.', fai: 'Toccate «esperto» e «4 ore»: l\'impianto chiuso cambia il giro.' },
-  { dove: 'u/comunica', sel: '#avvisi-acquisti|.blocco:last-child', idea: 'avvisi', fase: 3, t: 'Avvisi a chi ha comprato online', come: '1. Aggiungiamo la casella di consenso agli avvisi nell\'acquisto online. 2. Chi accetta riceve chiusure, ultima corsa e meteo sul telefono. 3. Lo avvisa l\'ufficio con un tocco dalla pagina Comunicazione.', d: 'Chiusure per vento, ultima corsa, cambi del meteo, direttamente sul telefono.', fai: 'Toccate «Spento» per accendere un avviso.' },
-  { dove: 'p/smarriti', idea: 'smarriti', fase: 1, t: 'Oggetti smarriti', come: '1. Mettiamo il modulo sul sito e un codice QR alle casse. 2. La segnalazione arriva nelle Richieste. 3. Quando l\'oggetto si trova, l\'ufficio avvisa la persona con un tocco.', d: 'Chi perde qualcosa lo segnala dal telefono e viene avvisato quando si trova.', fai: 'Toccate «Manda la segnalazione».' },
-  { dove: 'p/parere', idea: 'parere', fase: 1, t: 'Il parere a fine giornata', come: '1. Stampiamo un codice QR per le partenze e lo mettiamo nella mail d\'acquisto. 2. Due domande, anonime. 3. Ogni settimana l\'IA vi riassume cosa piace e cosa no.', d: 'Due domande anonime; l\'ufficio vede la media e il riassunto di cosa piace e cosa no.', fai: 'Toccate «Riassumi i pareri».' },
-  { dove: 'u/impianti', idea: 'impianti', fase: 4, t: 'Gli impianti (abbozzo)', come: '1. Partiamo da due o tre impianti con il direttore di esercizio. 2. Su tablet: controlli di apertura, segnalazioni con foto, manutenzioni. 3. L\'IA mostra e registra; non comanda mai un impianto.', d: 'Lo stato di ogni impianto, che aggiorna il pubblico. Più avanti: controlli di apertura, manutenzioni, segnalazioni dal campo.', fai: 'Chiudete un impianto e guardate «Oggi in montagna».' },
-  { dove: 'u/proposta', sel: '#fasi', t: 'Se vi interessa, ve lo installiamo noi', come: 'Si compone con le idee che avete segnato con la V.', d: 'Per ogni fase: cosa vi installiamo, in quanto tempo e cosa ci serve da voi.' },
+  { dove: 'u/posta', idea: 'posta', fase: 1, t: 'Le richieste in una casella', come: '1. Dalla casella info si attiva un inoltro automatico verso la casella delle richieste (pochi minuti). 2. Si collegano il modulo del sito e i messaggi delle pagine social. 3. L\'IA divide per tipo e scrive la bozza; chi è in ufficio la corregge e la manda.', d: 'Mail, modulo del sito e social, già divisi per tipo. Per ognuna la risposta è pronta, anche in tedesco o in inglese.', fai: 'Toccate «Prepara la risposta» sulla prima.' },
+  { dove: 'u/pratiche', idea: 'pratiche', fase: 1, t: 'Rimborsi e reclami', come: '1. Si scrivono nella pagina le regole che si usano già (annullamento fino a 5 giorni prima, voucher, chiusura degli impianti). 2. Ogni richiesta diventa una pratica. 3. La risposta è proposta secondo le regole; il rimborso lo fa sempre l\'ufficio.', d: 'Ogni richiesta diventa una pratica, dalla presa in carico alla chiusura, e a fine mese si vede di cosa si lamentano.', fai: 'Toccate «Riassumi il mese».' },
+  { dove: 'u/gruppi', idea: 'gruppi', fase: 2, t: 'Gruppi e convenzioni', come: '1. Si inseriscono alberghi, scuole sci e convenzioni con le loro condizioni. 2. Ognuno riceve un link al proprio modulo. 3. La richiesta arriva con il riepilogo pronto; l\'ufficio emette gli skipass come sempre.', d: 'Alberghi, scuole sci e scuole chiedono gli skipass da un modulo e ricevono il riepilogo.', fai: 'Toccate «Conferma» su un gruppo.' },
+  { dove: 'u/stagionali', idea: 'stagionali', fase: 1, t: 'Stagionali', come: '1. Si inseriscono i ruoli, i moduli e i documenti richiesti. 2. Il modulo di candidatura va sul sito. 3. Documenti, contratti, alloggi e corsi finiscono in una scheda per persona, con promemoria delle scadenze.', d: 'Candidature, documenti, contratti, alloggi e corsi in scadenza, con i promemoria.', fai: 'Toccate «Ricorda» su una persona.' },
+  { dove: 'u/previsione', idea: 'previsione', fase: 3, t: 'L\'affluenza dei prossimi giorni', come: '1. Si carica lo storico delle vendite delle ultime stagioni, esportato dalla biglietteria o dalla vendita online. 2. Si unisce a meteo, calendario scolastico e festività. 3. Ogni giorno esce la stima per i 7 giorni successivi, con casse e persone suggerite.', d: 'Quante persone arriveranno e quante casse e persone servono, giorno per giorno.', fai: 'Toccate «Spiegami sabato».' },
+  { dove: 'u/comunica', idea: 'bollettino', fase: 1, t: 'Il bollettino del mattino', come: '1. Alle 7 l\'IA prende neve, meteo e stato degli impianti. 2. Scrive il bollettino in italiano, inglese, francese e tedesco. 3. Una persona lo rilegge e con un tocco va sul sito e nella mail a comuni, alberghi e scuole sci.', d: 'Pronto ogni mattina in quattro lingue, per il sito e per comuni, alberghi e scuole sci.', fai: 'Toccate «Deutsch», poi «Manda a comuni, alberghi e scuole sci».' },
+  { dove: 'u/comunica', sel: '#post', idea: 'social', fase: 1, t: 'Post e newsletter', come: '1. Le pagine Facebook e Instagram si collegano con il proprio account, in pochi clic. 2. L\'IA propone i post con foto e testo. 3. Pubblica una persona; la newsletter parte solo verso chi ha dato il consenso.', d: 'Le idee per i social e la newsletter, legate a neve, meteo ed eventi.', fai: 'Toccate «Idee per i prossimi 3 post».' },
+  { dove: 'u/energia', idea: 'energia', fase: 2, t: 'Energia e fornitori', come: '1. Si caricano le fatture dell\'energia e le letture dei contatori, anche in foto. 2. L\'IA le legge e le divide per impianto e innevamento. 3. Ordini e scadenze dei fornitori finiscono in un\'unica lista con promemoria.', d: 'Consumi per impianto e per l\'innevamento, il rapporto di fine stagione, gli acquisti con le scadenze.', fai: 'Toccate «Rapporto di fine stagione».' },
+  { dove: 'p/montagna', idea: 'montagna', fase: 1, t: 'Oggi in montagna', come: '1. La pagina si apre dall\'app e dal sito. 2. L\'ufficio aggiorna lo stato degli impianti dalla pagina Impianti. 3. Il pubblico vede subito le modifiche dal telefono.', d: 'Il lato pubblico, dal telefono: impianti, meteo, avvisi e ultima corsa in una pagina.' },
+  { dove: 'p/montagna', sel: '#attese', idea: 'attese', fase: 3, t: 'Le attese stimate', come: '1. Il fornitore della biglietteria (qui SKIDATA) apre l\'accesso ai passaggi ai tornelli. 2. I passaggi si contano per partenza ogni pochi minuti. 3. I minuti di attesa compaiono nell\'app, sul sito e, se si vuole, sugli schermi alle stazioni.', d: 'Quanti minuti di attesa a ogni partenza, sul sito e sugli schermi alle stazioni.' },
+  { dove: 'p/montagna', sel: '#app-integrazione', idea: 'app', fase: 1, t: 'La vostra app, collegata all\'ufficio', come: '1. L\'app si crea con il logo e i colori del comprensorio: si installa dal telefono con un tocco e può andare anche negli store. 2. È collegata direttamente all\'ufficio: quello che cambia in ufficio compare subito nell\'app, e domande, smarriti e pareri arrivano subito in ufficio. 3. Dentro c\'è il tasto per il negozio online; lo skipass sul telefono resta quello di oggi.', d: 'Il lato pubblico è la vostra app: la creiamo noi ed è collegata direttamente all\'ufficio, nei due sensi.', fai: 'Toccate «Installa l\'app».' },
+  { dove: 'p/assistente', idea: 'assistente', fase: 1, t: 'L\'assistente in quattro lingue', come: '1. Si caricano le domande frequenti e le risposte che si danno già. 2. La finestra di chat va nell\'app e sul sito; più avanti anche su WhatsApp. 3. Risponde con i dati di oggi, dice sempre che è un\'IA e passa a una persona quando non sa.', d: 'Risponde con i dati di oggi e passa a una persona quando serve.', fai: 'Toccate «Deutsch» e poi una domanda.' },
+  { dove: 'p/giro', idea: 'giro', fase: 2, t: 'Il giro consigliato', come: '1. Si inseriscono i giri consigliati e le piste di ognuno. 2. Si collegano agli impianti. 3. Quando un impianto si chiude, il giro cambia da solo.', d: 'Livello e tempo disponibile: il giro giusto con gli impianti aperti adesso.', fai: 'Toccate «esperto» e «4 ore»: l\'impianto chiuso cambia il giro.' },
+  { dove: 'u/comunica', sel: '#avvisi-acquisti|.blocco:last-child', idea: 'avvisi', fase: 3, t: 'Avvisi a chi ha comprato online', come: '1. Nell\'acquisto online si aggiunge la casella di consenso agli avvisi. 2. Chi accetta riceve chiusure, ultima corsa e meteo sul telefono. 3. L\'ufficio manda l\'avviso con un tocco dalla pagina Comunicazione.', d: 'Chiusure per vento, ultima corsa, cambi del meteo, direttamente sul telefono.', fai: 'Toccate «Spento» per accendere un avviso.' },
+  { dove: 'p/smarriti', idea: 'smarriti', fase: 1, t: 'Oggetti smarriti', come: '1. Il modulo va nell\'app, sul sito e in un codice QR alle casse. 2. La segnalazione arriva nelle Richieste. 3. Quando l\'oggetto si trova, l\'ufficio avvisa la persona con un tocco.', d: 'Chi perde qualcosa lo segnala dal telefono e viene avvisato quando si trova.', fai: 'Toccate «Manda la segnalazione».' },
+  { dove: 'p/parere', idea: 'parere', fase: 1, t: 'Il parere a fine giornata', come: '1. Un codice QR alle partenze e nella mail d\'acquisto. 2. Due domande, anonime. 3. Ogni settimana l\'IA riassume cosa piace e cosa no.', d: 'Due domande anonime; l\'ufficio vede la media e il riassunto di cosa piace e cosa no.', fai: 'Toccate «Riassumi i pareri».' },
+  { dove: 'u/impianti', idea: 'impianti', fase: 4, t: 'Gli impianti (abbozzo)', come: '1. Si parte da due o tre impianti, con il direttore di esercizio. 2. Su tablet: controlli di apertura, segnalazioni con foto, manutenzioni. 3. L\'IA mostra e registra; non comanda mai un impianto.', d: 'Lo stato di ogni impianto, che aggiorna il pubblico. Più avanti: controlli di apertura, manutenzioni, segnalazioni dal campo.', fai: 'Chiudete un impianto e guardate «Oggi in montagna».' },
+  { dove: 'u/scelte', sel: '#lista', t: 'La vostra lista', d: 'Qui trovate tutte le idee che avete segnato con la V. Potete salvarla sul computer o stamparla.', fai: 'Toccate «Salva sul computer».' },
   { dove: 'u/scelte', sel: '#incontro', t: 'Se vi va, vediamoci', come: 'Senza impegno: veniamo noi, vediamo come lavorate e capiamo insieme se e da dove partire.', d: 'Se le idee vi convincono, c\'è la possibilità concreta di installarle da voi, e potremmo occuparcene noi.', fai: 'Se volete, indicate un giorno qui sotto.' },
   { dove: 'u/scelte', sel: '#manda', t: 'Mandateci le vostre scelte', come: 'Le leggiamo e, se avete indicato un giorno, vi scriviamo per sentire se va bene.', d: 'Scrivete il vostro nome e, se volete, un commento.', fai: 'Toccate «Invia la mail».' }
 ]
@@ -739,12 +754,12 @@ function cartaGuida () {
       h('button', { class: 'quieto', type: 'button', 'aria-label': S.guidaPiccola ? 'Apri la guida' : 'Riduci la guida', onclick: () => cambia(s => { s.guidaPiccola = !s.guidaPiccola }) }, ic(S.guidaPiccola ? 'caret-up' : 'caret-down'))),
     h('div', { class: 'corpo' }, h('b', {}, p.t), h('p', {}, p.d), p.fai ? h('p', { class: 'fai' }, h('b', {}, 'Provate: '), p.fai) : null,
       p.come ? (n === 0 || !/^1\. /.test(p.come) ? h('p', { class: 'come' }, p.come)
-        : h('details', { class: 'come come-t' }, h('summary', {}, 'Come la facciamo funzionare', TEMPI[p.idea] ? h('span', { class: 'pill t facile' }, 'per noi: ' + TEMPI[p.idea]) : null),
+        : h('details', { class: 'come come-t' }, h('summary', {}, 'Come la faremmo funzionare noi'),
           h('ol', {}, p.come.split(/\s*\d\. /).filter(Boolean).map(x => h('li', {}, x))))) : null),
     sc?.tendina ?? (ultimo ? fineScelte() : null),
     h('div', { class: 'azioni' }, sc?.tasti ?? null, h('span', { class: 'spinta' }),
       n > 0 ? (sc ? h('button', { class: 'quieto tondo-g indietro', type: 'button', 'aria-label': 'Indietro', title: 'Indietro', onclick: () => vaiGuida(n - 1) }, ic('arrow-left')) : h('button', { class: 'quieto', type: 'button', onclick: () => vaiGuida(n - 1) }, ic('arrow-left'), 'Indietro')) : null,
-      ultimo ? [h('button', { class: 'quieto tondo-g', type: 'button', 'aria-label': 'Copia il testo', title: 'Copia il testo', onclick: condividiScelte }, ic('copy')),
+      ultimo ? [h('button', { class: 'quieto tondo-g', type: 'button', 'aria-label': 'Salva la lista sul computer', title: 'Salva la lista sul computer', onclick: salvaLista }, ic('download-simple')), h('button', { class: 'quieto tondo-g', type: 'button', 'aria-label': 'Copia il testo', title: 'Copia il testo', onclick: condividiScelte }, ic('copy')),
         h('button', { class: 'bot', type: 'button', onclick: inviaScelte }, ic('paper-plane-right'), 'Invia la mail')]
         : h('button', { class: 'bot', type: 'button', onclick: () => vaiGuida(n + 1) }, n === 0 ? 'Iniziamo' : 'Avanti', ic('arrow-right'))))
 }
