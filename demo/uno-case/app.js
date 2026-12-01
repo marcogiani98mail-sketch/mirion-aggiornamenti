@@ -881,8 +881,12 @@ function testoScelte () {
 }
 // Marco 1-12: col doppio clic la mail non partiva e non si poteva scegliere l'app. Ora «Invia la mail» apre una scelta
 // (Gmail, Outlook, l'app di posta, copia il testo); un secondo clic mentre la scelta è aperta non fa niente
+let ultimaApertura = 0
+addEventListener('pageshow', () => document.querySelectorAll('.posta-velo').forEach(v => v.remove()))
 function inviaScelte () {
-  if (document.querySelector('.posta-scelta')) return
+  // riapribile sempre: un doppio clic ravvicinato non apre due finestre, ma una finestra rimasta (es. tornando indietro da Gmail) si chiude e si riapre
+  if (Date.now() - ultimaApertura < 700 && document.querySelector('.posta-scelta')) return
+  document.querySelectorAll('.posta-velo').forEach(v => v.remove()); ultimaApertura = Date.now()
   const oggetto = 'Scelte sulla demo di Mirion · ' + (SC.nome?.trim() || tema().agenzia)
   const testo = testoScelte(); const a = encodeURIComponent(DESTINATARIO), o = encodeURIComponent(oggetto), t = encodeURIComponent(testo)
   const fatto = () => { SC.inviato = new Date().toISOString(); salvaScelte(); chiudi() }
@@ -894,7 +898,7 @@ function inviaScelte () {
       h('b', {}, 'Con cosa la mandate?'),
       scelta('paper-plane-tilt', 'Gmail', () => apri(`https://mail.google.com/mail/?view=cm&fs=1&to=${a}&su=${o}&body=${t}`)),
       scelta('paper-plane-tilt', 'Outlook', () => apri(`https://outlook.office.com/mail/deeplink/compose?to=${a}&subject=${o}&body=${t}`)),
-      scelta('paper-plane-right', 'L\'app di posta del dispositivo', () => { fatto(); location.href = `mailto:${a}?subject=${o}&body=${t}` }),
+      scelta('paper-plane-right', 'L\'app di posta del dispositivo', () => { fatto(); const l = document.createElement('a'); l.href = `mailto:${a}?subject=${o}&body=${t}`; document.body.append(l); l.click(); l.remove() }),
       scelta('copy', 'Copia il testo', async () => { try { await navigator.clipboard.writeText(`A: ${DESTINATARIO}\nOggetto: ${oggetto}\n\n${testo}`); fatto(); avviso('Testo copiato: incollatelo in una mail a ' + DESTINATARIO) } catch { avviso('Non riesco a copiare da qui.') } }),
       h('button', { class: 'quieto chiudi-posta', type: 'button', onclick: chiudi }, 'Chiudi')))
   const aperta = Date.now(); document.body.append(velo)
