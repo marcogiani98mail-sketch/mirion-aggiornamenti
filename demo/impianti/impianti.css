@@ -62,3 +62,4 @@ body.tema-monterosa .fase-p .num { color: #fff; }
 .guida details.come-t summary::after { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin-top: -3px; transition: transform .2s; }
 .guida details.come-t[open] summary::after { transform: rotate(-135deg); margin-top: 3px; }
 .guida details.come-t ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.guida details.come-t summary .pill.facile { font-weight: 600; font-size: 11.5px; margin-left: auto; text-transform: none; letter-spacing: 0; }

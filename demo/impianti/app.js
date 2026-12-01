@@ -403,6 +403,10 @@ function pImpianti () {
 }
 
 // ---------- la proposta: si compone con le idee scelte ----------
+// quanto ci vuole a noi per ogni idea, una volta avuto quello che serve (Marco 1-12: «che capisca come lo facciamo e che è semplice per noi»)
+const TEMPI = { cruscotto: '3 giorni', posta: '2 giorni', pratiche: '2 giorni', gruppi: '3 giorni', stagionali: '3 giorni', previsione: '1 settimana dai dati',
+  bollettino: '1 giorno', social: '1 giorno', energia: '3 giorni', montagna: '2 giorni', attese: '1 settimana dall\'accesso', assistente: '3 giorni',
+  giro: '1 giorno', avvisi: '2 giorni', smarriti: '1 giorno', parere: '1 giorno', impianti: 'da decidere insieme' }
 // Marco 1-12: «la proposta deve essere molto diretta: ve lo installiamo in quanto, cosa serve ecc.»
 const SERVE = {
   cruscotto: 'I rapporti di vendita che già scaricate', posta: 'L\'inoltro della casella informazioni', pratiche: 'Le vostre regole per rimborsi e buoni',
@@ -429,8 +433,13 @@ function pProposta () {
       h('header', {}, h('span', { class: 'num' }, f.n), h('b', {}, f.t), h('span', { class: 'pill t' }, f.quando)),
       h('small', { class: 'piccolo' }, f.s),
       f.idee.length ? h('div', { class: 'due-col serve' },
-        h('div', {}, h('small', { class: 'sopra' }, 'Cosa vi installiamo'), h('ul', {}, f.idee.map(p => h('li', {}, p.t)))),
+        h('div', {}, h('small', { class: 'sopra' }, 'Cosa vi installiamo'), h('ul', {}, f.idee.map(p => h('li', {}, p.t, TEMPI[p.idea] ? h('span', { class: 'piccolo' }, ' · ' + TEMPI[p.idea]) : null)))),
         h('div', {}, h('small', { class: 'sopra' }, 'Cosa ci serve da voi'), h('ul', {}, f.idee.map(p => SERVE[p.idea]).filter(Boolean).map(t => h('li', {}, t))))) : null))),
+    h('div', { class: 'blocco', id: 'semplice' }, h('h2', {}, ic('check-circle'), 'Perché per noi è semplice'), h('div', { class: 'lista' }, [
+      ['La base è già pronta', 'Non scriviamo un programma da zero: lo adattiamo alle vostre regole, ai vostri testi e ai vostri impianti.'],
+      ['Si collega a quello che avete', 'Casella mail, sito e social si collegano in pochi minuti; i vostri sistemi restano come sono.'],
+      ['Niente da installare', 'Si apre dal browser, sul computer, sul tablet e sul telefono.'],
+      ['Ogni idea in pochi giorni', 'Nella guida, sotto «Come la facciamo funzionare», trovate i passi e i giorni che ci servono per ognuna.']].map(([t, s]) => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic('check')), h('div', { class: 't' }, h('b', {}, t), h('small', {}, s)), h('span'))))),
     h('div', { class: 'due-col' },
       h('div', { class: 'blocco', id: 'installa' }, h('h2', {}, ic('target'), 'Come andiamo avanti'), h('ol', { class: 'passi-i' },
         h('li', {}, h('div', {}, h('b', {}, 'Settimana 1 · incontro'), h('span', {}, 'Mezza giornata da voi: vediamo come lavorate e raccogliamo regole, testi e accessi.'))),
@@ -611,14 +620,17 @@ function sceltaGuida (p) {
 }
 const FASE_NOME = { 1: 'Prova pilota', 2: 'Pubblico completo', 3: 'Con i dati di vendita e tornelli', 4: 'Impianti, più avanti' }
 function testoScelte () {
-  const righe = parteScelte().map(p => { const v = SC.voci[p.idea] ?? {}; const voto = VOTI.find(x => x[0] === v.v)?.[1] ?? 'non indicato'
-    return `· ${p.t}: ${voto}${v.c?.trim() ? ` — ${v.c.trim()}` : ''}` })
-  const scelte = ideeScelte()
-  const proposta = [1, 2, 3, 4].map(f => { const x = scelte.filter(p => p.fase === f); return x.length ? `${f}. ${FASE_NOME[f]}: ${x.map(p => p.t).join(', ')}` : null }).filter(Boolean)
-  return `Le scelte di ${SC.nome?.trim() || 'chi ha provato la demo'} sulla proposta di Marco Gianì per ${COMPRENSORIO}\n\n${testoIncontro() ? `Incontro proposto: ${testoIncontro()}.\n\n` : ''}Idea per idea:\n${righe.join('\n')}` +
-    (proposta.length ? `\n\nLa proposta con le idee scelte:\n${proposta.join('\n')}\nVe lo installiamo noi: settimana 1 incontro di mezza giornata, settimana 2 installazione e un'ora di formazione per ufficio, settimane 3-8 prova in stagione, poi decidete voi se estendere. Nulla da installare sui computer.` : '') +
-    (SC.reparti?.length || SC.repartiNota?.trim() ? `\n\nGli altri reparti:${SC.reparti?.length ? ' ' + SC.reparti.join(', ') + '.' : ''}${SC.repartiNota?.trim() ? '\n' + SC.repartiNota.trim() : ''}` : '') +
-    (SC.generale?.trim() ? `\n\nCommento generale:\n${SC.generale.trim()}` : '')
+  // corto apposta: un link mailto troppo lungo alcuni programmi di posta lo tagliano
+  const parti = parteScelte(); const con = k => parti.filter(p => SC.voci[p.idea]?.v === k).map(p => p.t)
+  const note = parti.filter(p => SC.voci[p.idea]?.c?.trim()).map(p => `· ${p.t}: ${SC.voci[p.idea].c.trim()}`)
+  const si = con('si'), no = con('no')
+  return `Le scelte di ${SC.nome?.trim() || 'chi ha provato la demo'} sulla proposta per ${COMPRENSORIO}` +
+    (testoIncontro() ? `\n\nIncontro proposto: ${testoIncontro()}.` : '') +
+    `\n\nMi interessano (${si.length}): ${si.length ? si.join(', ') : 'nessuna indicata'}.` +
+    (no.length ? `\nNon mi interessano: ${no.join(', ')}.` : '') +
+    (note.length ? `\n\nNote:\n${note.join('\n')}` : '') +
+    (SC.reparti?.length || SC.repartiNota?.trim() ? `\n\nAltri reparti:${SC.reparti?.length ? ' ' + SC.reparti.join(', ') + '.' : ''}${SC.repartiNota?.trim() ? '\n' + SC.repartiNota.trim() : ''}` : '') +
+    (SC.generale?.trim() ? `\n\nCommento:\n${SC.generale.trim()}` : '')
 }
 function inviaScelte () {
   SC.inviato = new Date().toISOString(); salvaScelte()
@@ -669,7 +681,7 @@ function pScelte () {
 
 // la guida: ogni passo con «idea» è una scelta; «fase» dice in quale fase della proposta finisce
 const GUIDA = [
-  { dove: '', t: 'Benvenuti nella demo', come: 'L\'IA lavora accanto ai vostri sistemi: non cambia biglietteria, tornelli né prezzi.', d: (TEMA ? `Colori e nomi degli impianti sono di ${TEMA.nome}, stati e numeri sono di esempio` : 'Un comprensorio inventato, con dati di esempio') + ': si può toccare tutto. In ogni passo segnate con la V le idee che vi interessano e con la X quelle che no; se volete, lasciate una nota. Alla fine trovate la proposta, composta con le vostre scelte.' },
+  { dove: '', t: 'Benvenuti nella demo', come: 'Per noi è semplice: la base è già pronta e la adattiamo alle vostre regole. Lavora accanto ai vostri sistemi, senza cambiare biglietteria, tornelli o prezzi.', d: (TEMA ? `Colori e nomi degli impianti sono di ${TEMA.nome}, stati e numeri sono di esempio` : 'Un comprensorio inventato, con dati di esempio') + ': si può toccare tutto. In ogni passo segnate con la V le idee che vi interessano e con la X quelle che no; se volete, lasciate una nota. Alla fine trovate la proposta, composta con le vostre scelte.' },
   { dove: '', sel: '.striscia-prova', t: 'La barra in alto', d: '«Ufficio» è il lato di chi lavora negli uffici e in direzione, «Pubblico» quello che vedono gli sciatori dal telefono.', fai: 'Toccate «Ufficio» per entrare.' },
   { dove: 'u/oggi', idea: 'cruscotto', fase: 1, t: 'Il cruscotto della direzione', come: '1. Ogni mattina un vostro ufficio esporta il rapporto vendite e ingressi del giorno prima e lo trascina nella pagina. 2. L\'IA lo legge e aggiorna i numeri. 3. Quando SKIDATA ci dà l\'accesso ai dati (lo chiedete voi, lo configuriamo noi), i numeri arrivano da soli ogni pochi minuti.', d: 'Vendite, primi ingressi, impianti aperti, meteo e vendite per canale in una pagina.', fai: 'Toccate «Com\'è andata ieri?».' },
   { dove: 'u/oggi', sel: '#propone', t: 'L\'IA propone', come: '1. L\'IA guarda richieste, meteo, impianti e affluenza. 2. Prepara le azioni già scritte. 3. Una persona le legge e le approva con un tocco; niente parte da solo.', d: 'Le cose da fare per prime, già pronte: un avviso da pubblicare, i turni di sabato, il bollettino.', fai: 'Toccate «Pubblica l\'avviso».' },
@@ -715,7 +727,7 @@ function cartaGuida () {
       h('button', { class: 'quieto', type: 'button', 'aria-label': S.guidaPiccola ? 'Apri la guida' : 'Riduci la guida', onclick: () => cambia(s => { s.guidaPiccola = !s.guidaPiccola }) }, ic(S.guidaPiccola ? 'caret-up' : 'caret-down'))),
     h('div', { class: 'corpo' }, h('b', {}, p.t), h('p', {}, p.d), p.fai ? h('p', { class: 'fai' }, h('b', {}, 'Provate: '), p.fai) : null,
       p.come ? (n === 0 || !/^1\. /.test(p.come) ? h('p', { class: 'come' }, p.come)
-        : h('details', { class: 'come come-t' }, h('summary', {}, 'Come la facciamo funzionare'),
+        : h('details', { class: 'come come-t' }, h('summary', {}, 'Come la facciamo funzionare', TEMPI[p.idea] ? h('span', { class: 'pill t facile' }, 'per noi: ' + TEMPI[p.idea]) : null),
           h('ol', {}, p.come.split(/\s*\d\. /).filter(Boolean).map(x => h('li', {}, x))))) : null),
     sc?.tendina ?? (ultimo ? fineScelte() : null),
     h('div', { class: 'azioni' }, sc?.tasti ?? null, h('span', { class: 'spinta' }),
