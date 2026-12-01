@@ -78,3 +78,9 @@ body.tema-monterosa .fase-p .num { color: #fff; }
 .casella-imp span { display: grid; gap: 2px; }
 .casella-imp small { color: var(--sub); }
 @media (max-width: 560px) { .imp { grid-template-columns: auto minmax(0,1fr); } .imp > .chips { grid-column: 2; flex-wrap: wrap; } }
+.lista-no-t { display: flex; align-items: center; gap: 6px; font-size: 15px; margin: 16px 0 6px; color: var(--sub); }
+.lista-no b { font-weight: 600; color: var(--sub); }
+/* Marco 1-12: la guida si deve poter scorrere anche sul PC quando è lunga (ultimo passo) */
+.guida { max-height: calc(100vh - 44px); max-height: calc(100dvh - 44px); overflow-y: auto; overscroll-behavior: contain; }
+.guida > * { flex-shrink: 0; }
+@media (max-width: 900px) { .guida { max-height: 52vh; max-height: 52dvh; } }

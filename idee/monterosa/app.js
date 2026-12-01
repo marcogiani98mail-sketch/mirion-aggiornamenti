@@ -670,15 +670,18 @@ function inviaScelte (e) {
 }
 // Marco 1-12: «la proposta non ci deve essere: alla fine avrà la lista di quello che vuole, senza descrizione di come si fa, direttamente sul suo pc»
 function testoLista () {
-  const parti = parteScelte(); const si = parti.filter(p => SC.voci[p.idea]?.v === 'si')
-  return `${COMPRENSORIO} · quello che ci interessa\n${SC.nome?.trim() ? SC.nome.trim() + ', ' : ''}${new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}\n\n` +
-    (si.length ? si.map(p => `· ${p.t}${SC.voci[p.idea]?.c?.trim() ? ' — ' + SC.voci[p.idea].c.trim() : ''}`).join('\n') : 'Ancora nessuna idea segnata con la V.') +
+  const parti = parteScelte(); const si = parti.filter(p => SC.voci[p.idea]?.v === 'si'), no = parti.filter(p => SC.voci[p.idea]?.v === 'no')
+  const riga = p => `· ${p.t}${SC.voci[p.idea]?.c?.trim() ? ' — ' + SC.voci[p.idea].c.trim() : ''}`
+  // Marco 1-12: «ovviamente segnala quali interessano e quali no»
+  return `${COMPRENSORIO} · le nostre scelte\n${SC.nome?.trim() ? SC.nome.trim() + ', ' : ''}${new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}\n\n` +
+    `CI INTERESSANO (${si.length})\n` + (si.length ? si.map(riga).join('\n') : 'Ancora nessuna idea segnata con la V.') +
+    (no.length ? `\n\nNON CI INTERESSANO (${no.length})\n` + no.map(riga).join('\n') : '') +
     (SC.impianti ? '\n\nAnche la parte tecnica degli impianti.' : '') +
     (SC.reparti?.length ? `\n\nAltri reparti: ${SC.reparti.join(', ')}.` : '') + (SC.repartiNota?.trim() ? `\n${SC.repartiNota.trim()}` : '')
 }
 function salvaLista () {
   const url = URL.createObjectURL(new Blob([testoLista()], { type: 'text/plain;charset=utf-8' }))
-  const a = h('a', { href: url, download: `${COMPRENSORIO} - quello che ci interessa.txt` }); document.body.append(a); a.click(); a.remove()
+  const a = h('a', { href: url, download: `${COMPRENSORIO} - le nostre scelte.txt` }); document.body.append(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 2000); avviso('Lista salvata nella cartella Download del computer.')
 }
 async function condividiScelte () {
@@ -701,13 +704,15 @@ function pScelte () {
   const gen = h('textarea', { class: 'casella', rows: 4, placeholder: 'Cosa manca, cosa cambiereste, cosa vi è piaciuto di più', 'aria-label': 'Commento generale', oninput: e => { SC.generale = e.target.value; salvaScelte() } })
   gen.value = SC.generale ?? ''
   return h('div', {},
-    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'La vostra lista'), h('p', {}, 'Quello che vi interessa, dalle idee segnate nella guida. Potete salvarla sul vostro computer e, se volete, mandarcela.'))),
+    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'La vostra lista'), h('p', {}, 'Le idee che vi interessano e quelle che no, come le avete segnate nella guida. Potete salvarla sul vostro computer e, se volete, mandarcela.'))),
     h('div', { class: 'numeri' }, [['Vi interessano', conta('si')], ['Non vi interessano', conta('no')], ['Da guardare', parti.length - conta('si') - conta('no')]].map(([t, n]) => h('div', { class: 'numero' }, h('b', {}, n), h('span', {}, t)))),
     h('div', { class: 'due-col', style: { marginTop: '16px' } },
       h('div', { class: 'blocco', id: 'lista' }, h('h2', {}, ic('check-square'), 'Quello che vi interessa'),
-        (() => { const si = parti.filter(p => SC.voci[p.idea]?.v === 'si'); return si.length
-          ? h('ol', { class: 'lista-si' }, si.map(p => h('li', {}, h('b', {}, p.t), SC.voci[p.idea]?.c?.trim() ? h('small', {}, ' — ' + SC.voci[p.idea].c.trim()) : null)))
-          : h('p', { class: 'vuoto' }, 'Segnate con la V nella guida le idee che vi interessano: compaiono qui.') })(),
+        (() => { const voce = p => h('li', {}, h('b', {}, p.t), SC.voci[p.idea]?.c?.trim() ? h('small', {}, ' — ' + SC.voci[p.idea].c.trim()) : null)
+          const si = parti.filter(p => SC.voci[p.idea]?.v === 'si'), no = parti.filter(p => SC.voci[p.idea]?.v === 'no')
+          return [si.length ? h('ol', { class: 'lista-si' }, si.map(voce)) : h('p', { class: 'vuoto' }, 'Segnate con la V nella guida le idee che vi interessano: compaiono qui.'),
+            h('h3', { class: 'lista-no-t' }, ic('x'), `Non vi interessano (${no.length})`),
+            no.length ? h('ul', { class: 'lista-si lista-no' }, no.map(voce)) : h('p', { class: 'vuoto' }, 'Le idee segnate con la X compaiono qui.')] })(),
         h('div', { class: 'azioni', style: { justifyContent: 'flex-start', flexWrap: 'wrap', margin: '12px 0 4px' } },
           h('button', { class: 'bot', type: 'button', onclick: salvaLista }, ic('download-simple'), 'Salva sul computer'),
           h('button', { class: 'quieto', type: 'button', onclick: () => print() }, ic('file'), 'Stampa')),
