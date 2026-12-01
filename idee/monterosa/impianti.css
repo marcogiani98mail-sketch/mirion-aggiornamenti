@@ -73,3 +73,8 @@ body.tema-monterosa .fase-p .num { color: #fff; }
 .guida .riga-t .tag-noi { background: color-mix(in srgb, var(--acc, #00a0e0) 18%, transparent); color: inherit; }
 .scegli-posta { display: grid; gap: 6px; margin-top: 10px; }
 .scegli-posta .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.casella-imp { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; margin-top: 12px; }
+.casella-imp input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--acc, #00a0e0); flex: none; }
+.casella-imp span { display: grid; gap: 2px; }
+.casella-imp small { color: var(--sub); }
+@media (max-width: 560px) { .imp { grid-template-columns: auto minmax(0,1fr); } .imp > .chips { grid-column: 2; flex-wrap: wrap; } }

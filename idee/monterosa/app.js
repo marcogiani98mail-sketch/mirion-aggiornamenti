@@ -399,8 +399,7 @@ function pImpianti () {
     h('div', { class: 'blocco', id: 'stato', style: { marginTop: 0 } }, h('h2', {}, ic('funivia'), 'Stato adesso'),
       S.imp.map(i => h('div', { class: 'imp' }, h('span', { class: 'semaforo ' + (i.stato === 'chiuso' ? 'no' : i.stato === 'rallentato' ? 'att' : '') }), h('div', { class: 't' }, h('b', {}, i.nome), h('small', {}, [i.tipo, `${num(i.saliti)} persone salite oggi`].filter(Boolean).join(' · '))),
         h('div', { class: 'chips stretti' }, ['aperto', 'rallentato', 'chiuso'].map(st => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(i.stato === st), onclick: () => cambia(s => { const x = s.imp.find(y => y.id === i.id); x.stato = st; x.nota = st === 'chiuso' ? 'Chiuso dall\'ufficio' : st === 'rallentato' ? 'Velocità ridotta' : null; x.attesa = st === 'chiuso' ? 0 : st === 'rallentato' ? Math.max(10, x.attesa) : Math.min(x.attesa, 6); avviso(`${i.nome}: ${st}. Aggiornato anche per il pubblico.`) }) }, st)))))),
-    h('div', { class: 'blocco', id: 'abbozzo' }, h('h2', {}, ic('notebook'), 'Più avanti, se vi interessa'),
-      h('div', { class: 'lista' }, [['check-square', 'Controlli di apertura su tablet', 'La lista di ogni impianto, con firma del capo servizio, ora e foto; accanto al registro di oggi.'], ['gear-six', 'Manutenzioni e scadenze', 'Ordini di lavoro con foto e storico per impianto; le scadenze le decide il direttore di esercizio.'], ['warning', 'Segnalazioni dal campo', 'Un guasto segnalato con una foto o un vocale arriva al reparto giusto.'], ['book-open-text', 'Le procedure a portata di mano', 'Risposte dai manuali degli impianti, con la pagina citata.']].map(([i, t, s]) => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic(i)), h('div', { class: 't' }, h('b', {}, t), h('small', {}, s)), h('span', { class: 'pill' }, 'abbozzo'))))))
+    casellaImpianti())
 }
 
 // ---------- la proposta: si compone con le idee scelte ----------
@@ -591,6 +590,12 @@ function casellaIncontro () {
     h('small', { class: 'piccolo' }, '392 698 0523'))
 }
 const testoIncontro = () => SC.incontro?.giorno ? `${new Date(SC.incontro.giorno + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}${SC.incontro.quando && SC.incontro.quando !== 'indifferente' ? ', ' + SC.incontro.quando : ''}` : ''
+// Marco 1-12 11:47: «togli le cose relative agli impianti e mettila come casella spuntabile»
+function casellaImpianti () {
+  const box = h('input', { type: 'checkbox', id: 'parte-impianti', onchange: e => { SC.impianti = e.target.checked; salvaScelte() } }); box.checked = !!SC.impianti
+  return h('label', { class: 'blocco casella-imp', for: 'parte-impianti' }, box,
+    h('span', {}, h('b', {}, 'Mi interessa anche la parte tecnica degli impianti'), h('small', {}, 'Facoltativo: se la spuntate, ne parliamo a voce.')))
+}
 function casellaReparti (righe = 3) {
   SC.reparti ??= []
   const nota = h('textarea', { class: 'casella', rows: righe, placeholder: 'Cosa fate oggi in questi reparti, con quali programmi, e cosa vi fa perdere più tempo', 'aria-label': 'Gli altri reparti', oninput: e => { SC.repartiNota = e.target.value; salvaScelte() } })
@@ -643,6 +648,7 @@ function testoScelte () {
     `\n\nMi interessano (${si.length}): ${si.length ? si.join(', ') : 'nessuna indicata'}.` +
     (no.length ? `\nNon mi interessano: ${no.join(', ')}.` : '') +
     (note.length ? `\n\nNote:\n${note.join('\n')}` : '') +
+    (SC.impianti ? '\n\nMi interessa anche la parte tecnica degli impianti.' : '') +
     (SC.reparti?.length || SC.repartiNota?.trim() ? `\n\nAltri reparti:${SC.reparti?.length ? ' ' + SC.reparti.join(', ') + '.' : ''}${SC.repartiNota?.trim() ? '\n' + SC.repartiNota.trim() : ''}` : '') +
     (SC.generale?.trim() ? `\n\nCommento:\n${SC.generale.trim()}` : '')
 }
@@ -667,6 +673,7 @@ function testoLista () {
   const parti = parteScelte(); const si = parti.filter(p => SC.voci[p.idea]?.v === 'si')
   return `${COMPRENSORIO} · quello che ci interessa\n${SC.nome?.trim() ? SC.nome.trim() + ', ' : ''}${new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}\n\n` +
     (si.length ? si.map(p => `· ${p.t}${SC.voci[p.idea]?.c?.trim() ? ' — ' + SC.voci[p.idea].c.trim() : ''}`).join('\n') : 'Ancora nessuna idea segnata con la V.') +
+    (SC.impianti ? '\n\nAnche la parte tecnica degli impianti.' : '') +
     (SC.reparti?.length ? `\n\nAltri reparti: ${SC.reparti.join(', ')}.` : '') + (SC.repartiNota?.trim() ? `\n${SC.repartiNota.trim()}` : '')
 }
 function salvaLista () {
@@ -704,6 +711,7 @@ function pScelte () {
         h('div', { class: 'azioni', style: { justifyContent: 'flex-start', flexWrap: 'wrap', margin: '12px 0 4px' } },
           h('button', { class: 'bot', type: 'button', onclick: salvaLista }, ic('download-simple'), 'Salva sul computer'),
           h('button', { class: 'quieto', type: 'button', onclick: () => print() }, ic('file'), 'Stampa')),
+        casellaImpianti(),
         h('details', { style: { marginTop: '12px' } }, h('summary', { class: 'piccolo' }, 'Tutte le idee, anche quelle da guardare'),
         h('div', { class: 'lista' }, parti.map(p => { const v = SC.voci[p.idea] ?? {}; const voto = VOTI.find(x => x[0] === v.v)
           return h('button', { class: 'voce', type: 'button', style: { color: 'inherit', textAlign: 'left', width: '100%', background: 'none', border: 0, cursor: 'pointer' }, onclick: () => vaiGuida(GUIDA.indexOf(p)) }, h('span', { class: 'tondo' }, ic(v.v === 'si' ? 'check' : v.v === 'no' ? 'x' : 'eye')),
@@ -747,7 +755,6 @@ const GUIDA = [
   { dove: 'u/comunica', sel: '#avvisi-acquisti|.blocco:last-child', idea: 'avvisi', fase: 3, t: 'Avvisi a chi ha comprato online', come: '1. Nell\'acquisto online si aggiunge la casella di consenso agli avvisi. 2. Chi accetta riceve chiusure, ultima corsa e meteo sul telefono. 3. L\'ufficio manda l\'avviso con un tocco dalla pagina Comunicazione.', d: 'Chiusure per vento, ultima corsa, cambi del meteo, direttamente sul telefono.', fai: 'Toccate «Spento» per accendere un avviso.' },
   { dove: 'p/smarriti', idea: 'smarriti', fase: 1, t: 'Oggetti smarriti', come: '1. Il modulo va nell\'app, sul sito e in un codice QR alle casse. 2. La segnalazione arriva nelle Richieste. 3. Quando l\'oggetto si trova, l\'ufficio avvisa la persona con un tocco.', d: 'Chi perde qualcosa lo segnala dal telefono e viene avvisato quando si trova.', fai: 'Toccate «Manda la segnalazione».' },
   { dove: 'p/parere', idea: 'parere', fase: 1, t: 'Il parere a fine giornata', come: '1. Un codice QR alle partenze e nella mail d\'acquisto. 2. Due domande, anonime. 3. Ogni settimana l\'IA riassume cosa piace e cosa no.', d: 'Due domande anonime; l\'ufficio vede la media e il riassunto di cosa piace e cosa no.', fai: 'Toccate «Riassumi i pareri».' },
-  { dove: 'u/impianti', idea: 'impianti', fase: 4, t: 'Gli impianti (abbozzo)', come: '1. Si parte da due o tre impianti, con il direttore di esercizio. 2. Su tablet: controlli di apertura, segnalazioni con foto, manutenzioni. 3. L\'IA mostra e registra; non comanda mai un impianto.', d: 'Lo stato di ogni impianto, che aggiorna il pubblico. Più avanti: controlli di apertura, manutenzioni, segnalazioni dal campo.', fai: 'Chiudete un impianto e guardate «Oggi in montagna».' },
   { dove: 'u/scelte', sel: '#lista', t: 'La vostra lista', d: 'Qui trovate tutte le idee che avete segnato con la V. Potete salvarla sul computer o stamparla.', fai: 'Toccate «Salva sul computer».' },
   { dove: 'u/scelte', sel: '#incontro', t: 'Se vi va, vediamoci', come: 'Senza impegno: veniamo noi, vediamo come lavorate e capiamo insieme se e da dove partire.', d: 'Se le idee vi convincono, c\'è la possibilità concreta di installarle da voi, e potremmo occuparcene noi.', fai: 'Se volete, indicate un giorno qui sotto, oppure scrivete o chiamate Marco.' },
   { dove: 'u/scelte', sel: '#manda', t: 'Mandateci le vostre scelte', come: 'Le leggiamo e, se avete indicato un giorno, vi scriviamo per sentire se va bene.', d: 'Scrivete il vostro nome e, se volete, un commento.', fai: 'Toccate «Invia la mail».' }
