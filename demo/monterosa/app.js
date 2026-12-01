@@ -8,7 +8,7 @@
 // Niente prezzi e niente dettagli tecnici nei testi (regola di Marco per le demo ai clienti, 30-11).
 import { ic as icona } from './icone.js'
 
-const CHI = (new URLSearchParams(location.search).get('chi') ?? '').trim().slice(0, 40)
+const CHI = ((new URLSearchParams(location.search).get('chi') ?? '').trim() || (globalThis.DEMO_PER === 'monterosa' ? 'Giorgio' : '')).slice(0, 40)
 const CHIAVE = 'impianti-v1' + (CHI ? '-' + CHI.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '') : '')
 const DESTINATARIO = 'marcogiani98mail@gmail.com' // l'indirizzo che Marco ha dato per le scelte delle demo (30-11)
 // il tema per un comprensorio vero (Marco, 1-12: «usa loghi e palette Monterosa»): la pagina demo/monterosa/ mette
@@ -234,8 +234,8 @@ function porta () {
   document.body.classList.remove('lato-clienti')
   return h('div', {}, striscia(''), h('div', { class: 'porta' }, h('section', { class: 'card' },
     TEMA ? h('div', { class: 'riga', style: { marginBottom: '10px' } }, logo(true)) : null,
-    h('p', { class: 'sopra' }, TEMA ? `Proposta di Marco Gianì per ${TEMA.nome}${CHI ? ', alla cortese attenzione di ' + CHI : ''}` : CHI ? `Proposta di Marco Gianì per ${CHI}` : 'Proposta di Marco Gianì per i comprensori sciistici'),
-    h('h1', {}, 'Gli uffici e il pubblico di un comprensorio, in una sola app'),
+    h('p', { class: 'sopra' }, PER === 'monterosa' ? 'Preparata da Marco Gianì solo per Giorgio Munari · Monterosa Ski' : TEMA ? `Proposta di Marco Gianì per ${TEMA.nome}${CHI ? ', alla cortese attenzione di ' + CHI : ''}` : CHI ? `Proposta di Marco Gianì per ${CHI}` : 'Proposta di Marco Gianì per i comprensori sciistici'),
+    h('h1', {}, PER === 'monterosa' ? 'Giorgio, le idee per gli uffici e il pubblico di Monterosa' : 'Gli uffici e il pubblico di un comprensorio, in una sola app'),
     h('p', { class: 'sotto' }, `${TEMA ? `Con i colori e gli impianti di ${TEMA.nome}, ma stati, nomi delle persone e numeri di esempio.` : `Un comprensorio inventato, ${COMPRENSORIO}, con otto impianti e dati di esempio.`} L'IA lavora accanto a quello che usate già: biglietteria, tornelli e prezzi restano come sono. Si può toccare tutto; la guida in basso vi accompagna idea per idea e alla fine trovate la lista di quello che vi interessa.`),
     h('nav', { class: 'lati', 'aria-label': 'I due lati' },
       h('a', { class: 'lato', href: '#u/oggi' }, h('span', { class: 'tondo' }, ic('dashboard')), h('b', {}, 'Ufficio e direzione'),
@@ -576,12 +576,19 @@ const VOTI = [['si', 'Mi interessa'], ['no', 'Non mi interessa']]
 // gli altri reparti (Marco 1-12: «fammi una casella domande su cosa c'è in altri reparti»): li segnano e scrivono cosa fanno oggi
 const REPARTI = ['Biglietteria e casse', 'Noleggio', 'Scuole sci', 'Rifugi e ristoranti', 'Parcheggi e navette', 'Amministrazione e contabilità', 'Personale e turni', 'Marketing ed eventi', 'Sicurezza e soccorso piste', 'Innevamento e battipista', 'L\'estate: bike park e sentieri']
 // Marco 1-12: «metti un incontro con Giorgio, dicendogli che c'è la reale opportunità di farlo installare da noi»
+const TELEFONO = '+393926980523'
 function casellaIncontro () {
   SC.incontro ??= {}
   const oggi = new Date(); const min = new Date(oggi.getTime() + 2 * 864e5).toISOString().slice(0, 10)
   const giorno = h('input', { class: 'casella', type: 'date', min, value: SC.incontro.giorno ?? '', 'aria-label': 'Il giorno che preferite', oninput: e => { SC.incontro.giorno = e.target.value; salvaScelte() } })
   const chip = (k, t) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(SC.incontro.quando === k), onclick: e => { SC.incontro.quando = k; salvaScelte(); e.currentTarget.parentNode.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c === e.currentTarget))) } }, t)
-  return h('div', { class: 'reparti' }, giorno, h('div', { class: 'chips' }, chip('mattina', 'Mattina'), chip('pomeriggio', 'Pomeriggio'), chip('indifferente', 'Indifferente')))
+  return h('div', { class: 'reparti' }, giorno, h('div', { class: 'chips' }, chip('mattina', 'Mattina'), chip('pomeriggio', 'Pomeriggio'), chip('indifferente', 'Indifferente')),
+    h('small', { class: 'piccolo' }, 'Oppure scrivete o chiamate direttamente Marco:'),
+    h('div', { class: 'chips' },
+      h('a', { class: 'chip', href: 'tel:' + TELEFONO }, ic('device-mobile'), ' Chiama'),
+      h('a', { class: 'chip', href: 'https://wa.me/' + TELEFONO.replace('+', '') + '?text=' + encodeURIComponent(`Buongiorno Marco, sono ${SC.nome?.trim() || CHI || ''}: ho visto la demo per ${COMPRENSORIO}.`), target: '_blank', rel: 'noopener' }, ic('chat'), ' WhatsApp'),
+      h('a', { class: 'chip', href: 'sms:' + TELEFONO }, ic('paper-plane-right'), ' Messaggio')),
+    h('small', { class: 'piccolo' }, '392 698 0523'))
 }
 const testoIncontro = () => SC.incontro?.giorno ? `${new Date(SC.incontro.giorno + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}${SC.incontro.quando && SC.incontro.quando !== 'indifferente' ? ', ' + SC.incontro.quando : ''}` : ''
 function casellaReparti (righe = 3) {
@@ -691,7 +698,7 @@ function pScelte () {
             h('div', { class: 't' }, h('b', {}, p.t), h('small', {}, v.c?.trim() ? v.c.trim() : 'Nessuna nota')), h('span', { class: 'pill ' + (v.v === 'si' ? 'ok' : v.v === 'no' ? 'no' : '') }, voto ? voto[1] : 'da guardare')) })))),
       h('div', {},
       h('div', { class: 'blocco', id: 'incontro', style: { marginTop: 0 } }, h('h2', {}, ic('calendar-dots'), `Se vi va, vediamoci${CHI ? ', ' + CHI : ''}`, h('span', { class: 'pill', style: { marginLeft: '8px' } }, 'facoltativo')),
-        h('p', { style: { margin: '0 0 10px' } }, 'Se le idee vi convincono, c\'è la possibilità concreta di installarle da voi, e potremmo occuparcene noi. Senza impegno: se volete indicate un giorno e passiamo a parlarne con calma.'),
+        h('p', { style: { margin: '0 0 10px' } }, 'Se le idee vi convincono, c\'è la possibilità concreta di installarle da voi, e potremmo occuparcene noi. Senza impegno: indicate un giorno, oppure scrivete o chiamate direttamente.'),
         casellaIncontro()),
       h('div', { class: 'blocco', id: 'reparti' }, h('h2', {}, ic('squares-four'), 'E negli altri reparti?', h('span', { class: 'pill', style: { marginLeft: '8px' } }, 'facoltativo')),
         h('p', { class: 'piccolo', style: { margin: '0 0 10px' } }, 'Solo se vi va: toccate i reparti dove vi farebbe comodo una mano e, se volete, scriveteci come lavorano oggi. Si può anche lasciare vuoto.'),
@@ -707,7 +714,7 @@ function pScelte () {
 
 // la guida: ogni passo con «idea» è una scelta; «fase» dice in quale fase della proposta finisce
 const GUIDA = [
-  { dove: '', t: 'Benvenuti nella demo', come: 'Lavora accanto ai sistemi che usate già, senza cambiare biglietteria, tornelli o prezzi: si adatta alle vostre regole.', d: (TEMA ? `Colori e nomi degli impianti sono di ${TEMA.nome}, stati e numeri sono di esempio` : 'Un comprensorio inventato, con dati di esempio') + ': si può toccare tutto. In ogni passo segnate con la V le idee che vi interessano e con la X quelle che no; se volete, lasciate una nota. Alla fine trovate la lista di quello che vi interessa, da salvare sul vostro computer.' },
+  { dove: '', t: PER === 'monterosa' ? 'Benvenuto, Giorgio' : 'Benvenuti nella demo', come: 'Lavora accanto ai sistemi che usate già, senza cambiare biglietteria, tornelli o prezzi: si adatta alle vostre regole.', d: (PER === 'monterosa' ? 'Giorgio, questa demo è fatta solo per lei e per Monterosa. ' : '') + (TEMA ? `Colori e nomi degli impianti sono di ${TEMA.nome}, stati e numeri sono di esempio` : 'Un comprensorio inventato, con dati di esempio') + ': si può toccare tutto. In ogni passo segnate con la V le idee che vi interessano e con la X quelle che no; se volete, lasciate una nota. Alla fine trovate la lista di quello che vi interessa, da salvare sul vostro computer.' },
   { dove: '', sel: '.striscia-prova', t: 'La barra in alto', d: '«Ufficio» è il lato di chi lavora negli uffici e in direzione, «Pubblico» quello che vedono gli sciatori dal telefono.', fai: 'Toccate «Ufficio» per entrare.' },
   { dove: 'u/oggi', idea: 'cruscotto', fase: 1, t: 'Il cruscotto della direzione', come: '1. Ogni mattina si carica nella pagina il rapporto vendite e ingressi del giorno prima, esportato dal sistema di vendita. 2. L\'IA lo legge e aggiorna i numeri. 3. Quando il fornitore della biglietteria (qui SKIDATA) apre l\'accesso ai dati, i numeri arrivano da soli ogni pochi minuti.', d: 'Vendite, primi ingressi, impianti aperti, meteo e vendite per canale in una pagina.', fai: 'Toccate «Com\'è andata ieri?».' },
   { dove: 'u/oggi', sel: '#propone', t: 'L\'IA propone', come: '1. L\'IA guarda richieste, meteo, impianti e affluenza. 2. Prepara le azioni già scritte. 3. Una persona le legge e le approva con un tocco; niente parte da solo.', d: 'Le cose da fare per prime, già pronte: un avviso da pubblicare, i turni di sabato, il bollettino.', fai: 'Toccate «Pubblica l\'avviso».' },
@@ -729,7 +736,7 @@ const GUIDA = [
   { dove: 'p/parere', idea: 'parere', fase: 1, t: 'Il parere a fine giornata', come: '1. Un codice QR alle partenze e nella mail d\'acquisto. 2. Due domande, anonime. 3. Ogni settimana l\'IA riassume cosa piace e cosa no.', d: 'Due domande anonime; l\'ufficio vede la media e il riassunto di cosa piace e cosa no.', fai: 'Toccate «Riassumi i pareri».' },
   { dove: 'u/impianti', idea: 'impianti', fase: 4, t: 'Gli impianti (abbozzo)', come: '1. Si parte da due o tre impianti, con il direttore di esercizio. 2. Su tablet: controlli di apertura, segnalazioni con foto, manutenzioni. 3. L\'IA mostra e registra; non comanda mai un impianto.', d: 'Lo stato di ogni impianto, che aggiorna il pubblico. Più avanti: controlli di apertura, manutenzioni, segnalazioni dal campo.', fai: 'Chiudete un impianto e guardate «Oggi in montagna».' },
   { dove: 'u/scelte', sel: '#lista', t: 'La vostra lista', d: 'Qui trovate tutte le idee che avete segnato con la V. Potete salvarla sul computer o stamparla.', fai: 'Toccate «Salva sul computer».' },
-  { dove: 'u/scelte', sel: '#incontro', t: 'Se vi va, vediamoci', come: 'Senza impegno: veniamo noi, vediamo come lavorate e capiamo insieme se e da dove partire.', d: 'Se le idee vi convincono, c\'è la possibilità concreta di installarle da voi, e potremmo occuparcene noi.', fai: 'Se volete, indicate un giorno qui sotto.' },
+  { dove: 'u/scelte', sel: '#incontro', t: 'Se vi va, vediamoci', come: 'Senza impegno: veniamo noi, vediamo come lavorate e capiamo insieme se e da dove partire.', d: 'Se le idee vi convincono, c\'è la possibilità concreta di installarle da voi, e potremmo occuparcene noi.', fai: 'Se volete, indicate un giorno qui sotto, oppure scrivete o chiamate Marco.' },
   { dove: 'u/scelte', sel: '#manda', t: 'Mandateci le vostre scelte', come: 'Le leggiamo e, se avete indicato un giorno, vi scriviamo per sentire se va bene.', d: 'Scrivete il vostro nome e, se volete, un commento.', fai: 'Toccate «Invia la mail».' }
 ]
 const trovaGuida = sel => sel ? sel.split('|').map(x => document.querySelector(x)).find(Boolean) ?? null : null
