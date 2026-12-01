@@ -241,10 +241,10 @@ function porta () {
         h('span', {}, 'Dal computer o dal tablet.'),
         h('ul', {}, h('li', {}, 'Cruscotto con vendite, ingressi, meteo'), h('li', {}, 'Richieste del pubblico in una casella, con la risposta pronta'), h('li', {}, 'Rimborsi, reclami, gruppi e convenzioni'), h('li', {}, 'Stagionali, affluenza prevista, comunicazione in quattro lingue')),
         h('span', { class: 'vai' }, 'Apri l\'ufficio', ic('arrow-right'))),
-      h('a', { class: 'lato cl', href: '#p/montagna' }, h('span', { class: 'tondo' }, ic('monte')), h('b', {}, 'Il pubblico'),
-        h('span', {}, 'Dal telefono, senza installare niente.'),
+      h('a', { class: 'lato cl', href: '#p/montagna' }, h('span', { class: 'tondo' }, ic('monte')), h('b', {}, `L'app ${BREVE} per il pubblico`),
+        h('span', {}, 'La vostra app, che vi creiamo noi, collegata direttamente all\'ufficio.'),
         h('ul', {}, h('li', {}, 'Oggi in montagna: impianti, attese, meteo'), h('li', {}, 'Assistente in quattro lingue'), h('li', {}, 'Giro consigliato per livello'), h('li', {}, 'Oggetti smarriti e parere a fine giornata')),
-        h('span', { class: 'vai' }, 'Apri il lato pubblico', ic('arrow-right')))),
+        h('span', { class: 'vai' }, 'Apri l\'app', ic('arrow-right')))),
     h('p', { class: 'nota' }, TEMA ? `Demo preparata da Marco Gianì: non è un prodotto ufficiale di ${TEMA.nome}. I nomi degli impianti sono quelli veri; stati, persone e numeri sono inventati.` : 'Nomi, impianti e numeri sono inventati.'))))
 }
 
@@ -406,7 +406,7 @@ function pImpianti () {
 // quanto ci vuole a noi per ogni idea, una volta avuto quello che serve (Marco 1-12: «che capisca come lo facciamo e che è semplice per noi»)
 const TEMPI = { cruscotto: '3 giorni', posta: '2 giorni', pratiche: '2 giorni', gruppi: '3 giorni', stagionali: '3 giorni', previsione: '1 settimana dai dati',
   bollettino: '1 giorno', social: '1 giorno', energia: '3 giorni', montagna: '2 giorni', attese: '1 settimana dall\'accesso', assistente: '3 giorni',
-  giro: '1 giorno', avvisi: '2 giorni', smarriti: '1 giorno', parere: '1 giorno', impianti: 'da decidere insieme' }
+  giro: '1 giorno', app: '1 settimana', avvisi: '2 giorni', smarriti: '1 giorno', parere: '1 giorno', impianti: 'da decidere insieme' }
 // Marco 1-12: «la proposta deve essere molto diretta: ve lo installiamo in quanto, cosa serve ecc.»
 const SERVE = {
   cruscotto: 'I rapporti di vendita che già scaricate', posta: 'L\'inoltro della casella informazioni', pratiche: 'Le vostre regole per rimborsi e buoni',
@@ -414,18 +414,18 @@ const SERVE = {
   bollettino: 'A chi mandate il bollettino oggi', social: 'L\'accesso alle pagine social', energia: 'Letture dei contatori e fatture dell\'energia',
   montagna: 'Un collegamento dal vostro sito', attese: 'I passaggi ai tornelli, dal vostro fornitore', assistente: 'Le domande frequenti e le vostre risposte',
   giro: 'Piste e impianti di ogni giro', avvisi: 'Il consenso agli avvisi nell\'acquisto online', smarriti: 'Dove tenete gli oggetti trovati',
-  parere: 'Dove mettere il codice QR', impianti: 'Un incontro con il direttore di esercizio'
+  parere: 'Dove mettere il codice QR', app: 'Logo, colori e i testi del vostro sito', impianti: 'Un incontro con il direttore di esercizio'
 }
 function pProposta () {
   const scelte = ideeScelte()
   const per = f => scelte.filter(p => p.fase === f)
   const fasi = [
-    { n: 1, t: 'Partenza: uffici e sito', quando: 'Pronta in 2 settimane', s: 'Poi 4-6 settimane di prova in stagione, accanto a come lavorate oggi.', idee: per(1) },
+    { n: 1, t: 'Partenza: uffici e app', quando: 'Pronta in 2 settimane', s: 'Poi 4-6 settimane di prova in stagione, accanto a come lavorate oggi.', idee: per(1) },
     { n: 2, t: 'Il pubblico completo', quando: '3-4 settimane dopo la prova', s: 'Anche su WhatsApp, giro consigliato, gruppi e fornitori.', idee: per(2) },
     { n: 3, t: 'Con i dati di vendita e tornelli', quando: '4-6 settimane da quando il fornitore apre i dati', s: 'Numeri in tempo reale, attese, previsioni, avvisi.', idee: per(3) },
     { n: 4, t: 'Gli impianti', quando: 'Da decidere insieme', s: 'Su due o tre impianti, con il direttore di esercizio.', idee: per(4) }
   ].filter(f => f.idee.length)
-  const tutte = fasi.length ? fasi : [{ n: 1, t: 'Partenza: uffici e sito', quando: 'Pronta in 2 settimane', s: 'Segnate con la V le idee nella guida e qui compare la vostra proposta.', idee: [] }]
+  const tutte = fasi.length ? fasi : [{ n: 1, t: 'Partenza: uffici e app', quando: 'Pronta in 2 settimane', s: 'Segnate con la V le idee nella guida e qui compare la vostra proposta.', idee: [] }]
   return h('div', {},
     h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'Se vi interessa, ve lo installiamo noi'), h('p', {}, scelte.length ? `Con le ${scelte.length} idee che avete segnato con la V. In due settimane dall'incontro la prima parte è al lavoro nei vostri uffici.` : 'In due settimane dall\'incontro la prima parte è al lavoro nei vostri uffici. Segnate con la V le idee nella guida: la proposta si compone da sola.'))),
     h('div', { class: 'numeri' }, [['2 settimane', 'per partire'], ['Mezza giornata', 'di incontro per cominciare'], ['Niente', 'da installare sui computer'], ['1 persona', 'di riferimento da parte vostra']].map(([n, t]) => h('div', { class: 'numero' }, h('b', {}, n), h('span', {}, t)))),
@@ -466,7 +466,7 @@ function pubblico (pag) {
   const SCHEDE = [['montagna', 'Oggi', 'monte'], ['assistente', 'Chiedi', 'chat'], ['giro', 'Il giro', 'mappa'], ['smarriti', 'Smarriti', 'borsa'], ['parere', 'Parere', 'stella']]
   const P = { montagna: cMontagna, assistente: cAssistente, giro: cGiro, smarriti: cSmarriti, parere: cParere }
   return h('div', {}, striscia('p'), h('div', { class: 'cliente-app' },
-    h('div', { class: 'cliente-testa' }, logo(), h('div', {}, h('b', {}, COMPRENSORIO), h('small', {}, 'Dal telefono, senza app da installare'))),
+    h('div', { class: 'cliente-testa' }, logo(), h('div', {}, h('b', {}, COMPRENSORIO), h('small', {}, `L'app di ${BREVE} · collegata all'ufficio`))),
     h('section', { class: 'card pagina' }, (P[pag] ?? cMontagna)()),
     h('nav', { class: 'schede-c', 'aria-label': 'Sezioni' }, SCHEDE.map(([id, n, i]) => h('a', { href: '#p/' + id, 'aria-current': pag === id ? 'page' : null }, ic(i), n)))))
 }
@@ -486,6 +486,17 @@ function cMontagna () {
     S.fatte.avvisoVento || lenta.length ? h('div', { class: 'spiega', id: 'avvisi' }, h('span', { class: 'tondo' }, ic('vento')), h('div', {}, h('b', {}, 'Avviso'), h('p', {}, lenta.map(i => `${i.nome}: ${i.stato === 'chiuso' ? 'chiusa' : 'velocità ridotta, ' + i.attesa + ' minuti di attesa'}.`).join(' ') + ' Consigliata ' + (PER === 'monterosa' ? 'la cabinovia ' : 'la ') + NOMI.alt + '.'), h('small', {}, 'Chi ha comprato online e ha dato il consenso riceve l\'avviso anche sul telefono.'))) : null,
     h('div', { class: 'meteo' }, [['-6°', 'In quota'], ['20 cm', 'Neve fresca'], ['45 km/h', 'Vento'], ['16:15', 'Ultima corsa']].map(([b, s]) => h('div', {}, h('b', {}, b), h('span', {}, s)))),
     h('div', { class: 'blocco', id: 'attese' }, h('h2', {}, ic('clock'), 'Impianti e attese stimate'), S.imp.map(i => rigaImpianto(i, true))),
+    // Marco 1-12: «metti anche un'integrazione diretta con l'applicazione… no, quella che gli creiamo»: il lato pubblico È la loro app,
+    // fatta da noi, collegata direttamente all'ufficio. Lo skipass resta nel loro negozio online e in key2ski (SKIDATA)
+    h('div', { class: 'blocco', id: 'app-integrazione' }, h('h2', {}, ic('device-mobile'), `L'app di ${BREVE}, collegata all'ufficio`),
+      h('p', { class: 'piccolo', style: { margin: '0 0 10px' } }, 'Questa è l\'app che vi creiamo, con il vostro logo e i vostri colori. Parla direttamente con l\'ufficio: niente da copiare a mano.'),
+      h('div', { class: 'due-col serve' },
+        h('div', {}, h('small', { class: 'sopra' }, 'Dall\'ufficio all\'app, subito'), h('ul', {}, ['Stato degli impianti e attese', 'Avvisi di vento, chiusure e ultima corsa', 'Il bollettino del mattino', 'Il giro consigliato che cambia da solo'].map(t => h('li', {}, t)))),
+        h('div', {}, h('small', { class: 'sopra' }, 'Dall\'app all\'ufficio, subito'), h('ul', {}, ['Le domande all\'assistente che servono a una persona', 'Gli oggetti smarriti', 'Il parere a fine giornata'].map(t => h('li', {}, t))))),
+      h('div', { class: 'azioni', style: { justifyContent: 'flex-start', flexWrap: 'wrap', marginTop: '10px' } },
+        h('button', { class: 'bot', type: 'button', onclick: () => avviso('Si installa dal telefono con un tocco, senza passare dagli store. Se volete, la mettiamo anche negli store.') }, ic('download-simple'), 'Installa l\'app'),
+        h('a', { class: 'quieto', href: '#u/impianti' }, ic('arrows-clockwise'), 'Provate: cambiate un impianto in ufficio'),
+        h('button', { class: 'quieto', type: 'button', onclick: () => avviso('Si apre il vostro negozio online, già sul giorno scelto. Lo skipass sul telefono resta quello di oggi.') }, ic('arrow-square-out'), 'Compra lo skipass'))),
     h('div', { class: 'azioni', style: { justifyContent: 'flex-start', marginTop: '14px' } }, h('a', { class: 'bot', href: '#p/giro' }, ic('mappa'), 'Il giro consigliato per me'), h('a', { class: 'quieto', href: '#p/assistente' }, ic('chat'), 'Fai una domanda')))
 }
 // l'assistente: domande pronte nelle quattro lingue, risposte dai dati della demo
@@ -695,6 +706,7 @@ const GUIDA = [
   { dove: 'u/energia', idea: 'energia', fase: 2, t: 'Energia e fornitori', come: '1. Ci girate le fatture dell\'energia e le letture dei contatori (anche foto). 2. L\'IA le legge e le divide per impianto e innevamento. 3. Ordini e scadenze dei fornitori finiscono in un\'unica lista con promemoria.', d: 'Consumi per impianto e per l\'innevamento, il rapporto di fine stagione, gli acquisti con le scadenze.', fai: 'Toccate «Rapporto di fine stagione».' },
   { dove: 'p/montagna', idea: 'montagna', fase: 1, t: 'Oggi in montagna', come: '1. Mettiamo un link o una pagina sul vostro sito. 2. L\'ufficio aggiorna lo stato degli impianti dalla pagina Impianti. 3. Il pubblico vede subito le modifiche dal telefono, senza installare app.', d: 'Il lato pubblico, dal telefono: impianti, meteo, avvisi e ultima corsa in una pagina.' },
   { dove: 'p/montagna', sel: '#attese', idea: 'attese', fase: 3, t: 'Le attese stimate', come: '1. Chiedete a SKIDATA di aprirci i passaggi ai tornelli (lo facciamo con voi). 2. Contiamo i passaggi per partenza ogni pochi minuti. 3. I minuti di attesa compaiono sul sito e, se volete, sugli schermi alle stazioni.', d: 'Quanti minuti di attesa a ogni partenza, sul sito e sugli schermi alle stazioni.' },
+  { dove: 'p/montagna', sel: '#app-integrazione', idea: 'app', fase: 1, t: 'La vostra app, collegata all\'ufficio', come: '1. Vi creiamo l\'app con il vostro logo e i vostri colori: si installa dal telefono con un tocco e, se volete, la mettiamo anche negli store. 2. È collegata direttamente all\'ufficio: quello che cambiate in ufficio compare subito nell\'app, e domande, smarriti e pareri arrivano subito in ufficio. 3. Dentro c\'è il tasto per il vostro negozio online; lo skipass sul telefono resta quello di oggi.', d: 'Il lato pubblico è la vostra app: la creiamo noi ed è collegata direttamente all\'ufficio, nei due sensi.', fai: 'Toccate «Installa l\'app».' },
   { dove: 'p/assistente', idea: 'assistente', fase: 1, t: 'L\'assistente in quattro lingue', come: '1. Ci date le domande frequenti e le risposte che date oggi. 2. Mettiamo la finestra di chat sul sito; più avanti anche su WhatsApp. 3. Risponde con i dati di oggi, dice sempre che è un\'IA e passa a una persona quando non sa.', d: 'Risponde con i dati di oggi e passa a una persona quando serve.', fai: 'Toccate «Deutsch» e poi una domanda.' },
   { dove: 'p/giro', idea: 'giro', fase: 2, t: 'Il giro consigliato', come: '1. Ci indicate i giri che consigliate e le piste di ognuno. 2. Li colleghiamo agli impianti. 3. Quando un impianto si chiude, il giro cambia da solo.', d: 'Livello e tempo disponibile: il giro giusto con gli impianti aperti adesso.', fai: 'Toccate «esperto» e «4 ore»: l\'impianto chiuso cambia il giro.' },
   { dove: 'u/comunica', sel: '#avvisi-acquisti|.blocco:last-child', idea: 'avvisi', fase: 3, t: 'Avvisi a chi ha comprato online', come: '1. Aggiungiamo la casella di consenso agli avvisi nell\'acquisto online. 2. Chi accetta riceve chiusure, ultima corsa e meteo sul telefono. 3. Lo avvisa l\'ufficio con un tocco dalla pagina Comunicazione.', d: 'Chiusure per vento, ultima corsa, cambi del meteo, direttamente sul telefono.', fai: 'Toccate «Spento» per accendere un avviso.' },
