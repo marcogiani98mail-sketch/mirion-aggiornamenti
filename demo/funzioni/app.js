@@ -401,26 +401,80 @@ function piede (dopo) {
 }
 
 // ---------- il copione di Sava ----------
+// il copione si può riscrivere dal tablet (Marco, 1-12: «rendi il testo personalizzabile sulle cose che deve dire lui»): le modifiche
+// stanno sotto «mirion-demo:funzioni-copione», per tappa; le domande di «Il vostro lavoro» e «Il tempo» anche per settore.
+// «Nuovo cliente» non le tocca; «Testi originali» rimette quelli di partenza di quella tappa.
+const CHIAVE_P = 'mirion-demo:funzioni-copione'
+let MIO; try { MIO = JSON.parse(localStorage.getItem(CHIAVE_P) ?? '{}') } catch { MIO = {} }
+const salvaMio = () => { try { localStorage.setItem(CHIAVE_P, JSON.stringify(MIO)) } catch {} }
+const chiaveDom = t => (t === 'inizio' || t === 'domande') && S.settore ? t + ':' + S.settore : t
+function testi (t) {
+  const C = COPIONE[t], X = SET(), m = MIO[t] ?? {}
+  const base = [...C.chiedi, ...(t === 'inizio' || t === 'domande' ? (S.settore ? X.domande : []) : [])]
+  return { apri: m.apri ?? C.apri, mostra: m.mostra ?? C.mostra, obiezioni: m.obiezioni ?? C.obiezioni, chiedi: MIO[chiaveDom(t)]?.chiedi ?? base, mio: Boolean(MIO[t] || MIO[chiaveDom(t)]?.chiedi) }
+}
+let modifica = false
+const area = (valore, righe = 3) => { const a = h('textarea', { class: 'casella mod', rows: String(Math.max(righe, Math.ceil(valore.length / 38))) }); a.value = valore; return a }
 function copione () {
-  const t = tappa(), C = COPIONE[t], X = SET()
+  const t = tappa(), T = testi(t)
   const chiesta = (k, d) => {
     const b = h('button', { class: 'domanda', type: 'button', 'aria-pressed': String(Boolean(S.chieste[k])) }, h('span', { class: 'spunta-t' }, ic('check')), h('span', {}, d))
     b.onclick = () => { S.chieste[k] = !S.chieste[k]; salva(); b.setAttribute('aria-pressed', String(S.chieste[k])) }
     return b
   }
-  const domande = [...C.chiedi, ...(t === 'inizio' || t === 'domande' ? (S.settore ? X.domande : []) : [])]
-  return h('aside', { class: 'copione card' + (S.copionePiccolo ? ' piccolo' : ''), 'aria-label': 'Copione per Sava' },
-    h('div', { class: 'riga-t testa-c' }, h('span', { class: 'pill tema' }, ic('copione'), 'Copione · ', TAPPE.find(x => x.id === t).nome),
-      h('button', { class: 'quieto tondo-b', type: 'button', 'aria-label': S.copionePiccolo ? 'Apri il copione' : 'Riduci il copione', onclick: () => { S.copionePiccolo = !S.copionePiccolo; salva(); aggiornaCopione() } }, ic(S.copionePiccolo ? 'caret-up' : 'caret-down'))),
+  const testa = h('div', { class: 'riga-t testa-c' }, h('span', { class: 'pill tema' }, ic('copione'), 'Copione · ', TAPPE.find(x => x.id === t).nome),
+    h('div', { class: 'azioni' },
+      T.mio && !modifica ? h('span', { class: 'pill mio' }, 'vostro') : null,
+      modifica ? null : h('button', { class: 'quieto tondo-b', type: 'button', 'aria-label': 'Modifica il copione', title: 'Modifica il copione', onclick: () => { modifica = true; S.copionePiccolo = false; aggiornaCopione() } }, ic('pencil-simple')),
+      h('button', { class: 'quieto tondo-b', type: 'button', 'aria-label': S.copionePiccolo ? 'Apri il copione' : 'Riduci il copione', onclick: () => { S.copionePiccolo = !S.copionePiccolo; salva(); aggiornaCopione() } }, ic(S.copionePiccolo ? 'caret-up' : 'caret-down'))))
+  if (modifica) return h('aside', { class: 'copione card in-modifica', 'aria-label': 'Copione per Sava, in modifica' }, testa, corpoModifica(t, T))
+  return h('aside', { class: 'copione card' + (S.copionePiccolo ? ' piccolo' : ''), 'aria-label': 'Copione per Sava' }, testa,
     h('div', { class: 'corpo-c' },
-      h('p', { class: 'sopra' }, 'Apri così'), h('blockquote', {}, C.apri),
-      h('p', { class: 'sopra' }, 'Chiedi'), h('div', { class: 'domande' }, domande.map((d, k) => chiesta(t + k + d.length, d))),
-      h('p', { class: 'sopra' }, 'Fai toccare'), h('p', { class: 'mostra' }, ic('target'), ' ', C.mostra),
-      h('p', { class: 'sopra' }, 'Se dice…'), h('div', { class: 'obiezioni' }, C.obiezioni.map(([o, r]) => h('details', {}, h('summary', {}, '«', o, '»'), h('p', {}, r)))),
+      h('p', { class: 'sopra' }, 'Apri così'), h('blockquote', {}, T.apri),
+      h('p', { class: 'sopra' }, 'Chiedi'), h('div', { class: 'domande' }, T.chiedi.map((d, k) => chiesta(t + k + d.length, d))),
+      h('p', { class: 'sopra' }, 'Fai toccare'), h('p', { class: 'mostra' }, ic('target'), ' ', T.mostra),
+      h('p', { class: 'sopra' }, 'Se dice…'), h('div', { class: 'obiezioni' }, T.obiezioni.map(([o, r]) => h('details', {}, h('summary', {}, '«', o, '»'), h('p', {}, r)))),
       h('div', { class: 'azioni', style: { justifyContent: 'flex-start', marginTop: '14px' } },
         h('button', { class: 'quieto', type: 'button', onclick: mostraContatti }, ic('users-three'), `Contatti raccolti (${CONTATTI.length})`),
         h('button', { class: 'quieto', type: 'button', onclick: nuovoCliente }, ic('arrow-counter-clockwise'), 'Nuovo cliente'),
+        h('button', { class: 'quieto', type: 'button', onclick: () => copia(copioneIntero()) }, ic('copy'), 'Copia il copione'),
         window.top === window ? h('a', { class: 'quieto', href: '../' }, ic('squares-four'), 'Tutte le demo') : null)))
+}
+// il copione in modifica: ogni frase è una casella; domande e risposte si aggiungono e si tolgono
+function corpoModifica (t, T) {
+  const apri = area(T.apri, 4), mostra = area(T.mostra, 3)
+  const domande = h('div', { class: 'domande' }), obiez = h('div', { class: 'obiezioni' })
+  const rigaDomanda = d => { const i = area(d, 1); i.maxLength = 200; const r = h('div', { class: 'riga-mod' }, i, h('button', { class: 'quieto tondo-b', type: 'button', 'aria-label': 'Togli la domanda', onclick: () => r.remove() }, ic('x'))); return r }
+  const rigaObiezione = ([o, risp]) => { const i = h('input', { class: 'casella mod', maxlength: '120', placeholder: 'Il cliente dice…' }); i.value = o; const a = area(risp, 3); a.placeholder = 'Voi rispondete…'; const r = h('div', { class: 'ob-mod' }, h('div', { class: 'riga-mod' }, i, h('button', { class: 'quieto tondo-b', type: 'button', 'aria-label': 'Togli la risposta', onclick: () => r.remove() }, ic('x'))), a); return r }
+  domande.append(...T.chiedi.map(rigaDomanda)); obiez.append(...T.obiezioni.map(rigaObiezione))
+  const fine = () => { modifica = false; aggiornaCopione() }
+  const salvaTutto = () => {
+    const pulito = x => x.replace(/\s+/g, ' ').trim()
+    MIO[t] = { apri: pulito(apri.value), mostra: pulito(mostra.value), obiezioni: [...obiez.querySelectorAll('.ob-mod')].map(r => [pulito(r.querySelector('input').value), pulito(r.querySelector('textarea').value)]).filter(([o]) => o) }
+    MIO[chiaveDom(t)] = { ...(chiaveDom(t) === t ? MIO[t] : MIO[chiaveDom(t)]), chiedi: [...domande.querySelectorAll('textarea')].map(i => pulito(i.value)).filter(Boolean) }
+    salvaMio(); fine(); avviso('Copione salvato su questo tablet.')
+  }
+  const originali = e => {
+    const b = e.currentTarget
+    if (!b.dataset.sicuro) { b.dataset.sicuro = '1'; b.lastChild.textContent = 'Tocca ancora per confermare'; return }
+    delete MIO[t]; delete MIO[chiaveDom(t)]; salvaMio(); fine(); avviso('Rimessi i testi originali di questa tappa.')
+  }
+  return h('div', { class: 'corpo-c' },
+    h('p', { class: 'piccolo nota-mod' }, 'Scrivete come parlate voi. Si salva solo su questo tablet, tappa per tappa.'),
+    h('p', { class: 'sopra' }, 'Apri così'), apri,
+    h('p', { class: 'sopra' }, 'Chiedi'), domande,
+    h('button', { class: 'quieto', type: 'button', onclick: () => { const r = rigaDomanda(''); domande.append(r); r.querySelector('textarea').focus() } }, ic('plus'), 'Aggiungi una domanda'),
+    h('p', { class: 'sopra' }, 'Fai toccare'), mostra,
+    h('p', { class: 'sopra' }, 'Se dice…'), obiez,
+    h('button', { class: 'quieto', type: 'button', onclick: () => { const r = rigaObiezione(['', '']); obiez.append(r); r.querySelector('input').focus() } }, ic('plus'), 'Aggiungi una risposta'),
+    h('div', { class: 'azioni salva-mod' },
+      h('button', { class: 'quieto pericolo', type: 'button', onclick: originali }, ic('arrow-counter-clockwise'), 'Testi originali'),
+      h('button', { class: 'quieto', type: 'button', onclick: fine }, 'Annulla'),
+      h('button', { class: 'bot piccolo-b', type: 'button', onclick: salvaTutto }, ic('check'), 'Salva')))
+}
+// tutto il copione in testo, per mandarlo a Marco o tenerlo da parte
+function copioneIntero () {
+  return TAPPE.map((x, i) => { const T = testi(x.id); return [`${i + 1}. ${x.nome.toUpperCase()}`, `Apri così: ${T.apri}`, 'Chiedi:', ...T.chiedi.map(d => '- ' + d), `Fai toccare: ${T.mostra}`, 'Se dice:', ...T.obiezioni.map(([o, r]) => `- «${o}» ${r}`)].join('\n') }).join('\n\n')
 }
 function aggiornaCopione () {
   const vecchio = document.querySelector('.copione'); document.body.classList.toggle('senza-copione', !S.copione)
@@ -469,5 +523,5 @@ function disegna () {
   document.querySelector('.tappa[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
   scrollTo({ top: 0 })
 }
-addEventListener('hashchange', disegna)
+addEventListener('hashchange', () => { modifica = false; disegna() })
 disegna()

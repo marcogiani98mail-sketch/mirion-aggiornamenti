@@ -1,4 +1,4 @@
-// L'IA del kit, in un punto solo (piano del 30-11-2026). Regola di Marco: tutto funziona anche SENZA IA; l'IA (Claude Haiku) è
+// L'IA del kit, in un punto solo (piano del 30-11-2026). Regola del proprietario: tutto funziona anche SENZA IA; l'IA (Claude Haiku) è
 // un di più. Per questo ogni «card IA» ha per forza il suo `senzaIA(input)`, che dà un risultato utile senza chiamare il modello:
 // si usa quando l'IA è spenta, quando il cliente o il mese hanno finito il tetto, o quando il modello non risponde bene.
 // Il modulo è puro: gira in Node e nel browser, non importa niente di node:, non va in rete. La chiamata vera la fa chi lo usa

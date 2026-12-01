@@ -5,7 +5,7 @@ import { ESTENSIONI_KIT, BANK, registroDelKit } from '../estensioni/catalogo.js'
 import { CATALOGO } from '../../js/catalogo-estensioni.js'
 import { PERSONE_DI_PARTENZA } from '../ruoli.js'
 
-const [marco, sava, claudio] = PERSONE_DI_PARTENZA
+const [proprietario, socio, fondatore] = PERSONE_DI_PARTENZA
 const tester = { id: 't1', nome: 'Massimo', ruolo: 'tester', prodotti: ['alpha'] }
 const cliente = { id: 'c1', nome: 'Laura', ruolo: 'cliente', prodotti: ['alpha'] }
 const opp = { id: 'o1', nome: 'Monterosa', ruolo: 'opportunita' }
@@ -40,7 +40,7 @@ const fuori = { leggi: () => salvato, scrivi: s => { salvato = JSON.parse(JSON.s
 const reg = registroDelKit(fuori)
 assert.equal(reg.tutte().length, ESTENSIONI_KIT.length)
 for (const e of reg.tutte()) { assert.equal(reg.accesa(REGIA, e.id), false); assert.equal(reg.accesa('alpha', e.id), false) }
-assert.deepEqual(reg.attive(REGIA, marco), [])
+assert.deepEqual(reg.attive(REGIA, proprietario), [])
 
 assert.equal(reg.accendi(REGIA, 'bank'), true); reg.accendi(REGIA, 'mail'); reg.accendi('alpha', 'fatture')
 reg.accendi(REGIA, 'bank') // la seconda volta non riscrive
@@ -67,17 +67,17 @@ const inMemoria = creaRegistro({ definizioni: [BANK] }); inMemoria.accendi(REGIA
 // ---- attive: rispettano i ruoli e il contenitore ----
 const ids = l => l.map(e => e.id)
 reg.spegni(REGIA, 'mail') // ogni registro tiene la sua copia: si spegne anche qui
-assert.deepEqual(ids(reg.attive(REGIA, marco)), ['bank'])
-assert.deepEqual(ids(reg.attive(REGIA, sava)), ['bank']) // Sava vede i conti
+assert.deepEqual(ids(reg.attive(REGIA, proprietario)), ['bank'])
+assert.deepEqual(ids(reg.attive(REGIA, socio)), ['bank']) // il socio vede i conti
 reg.accendi(REGIA, 'agenda')
-assert.deepEqual(ids(reg.attive(REGIA, claudio)), ['agenda']) // Claudio non vede i conti: Bank no, Agenda sì
+assert.deepEqual(ids(reg.attive(REGIA, fondatore)), ['agenda']) // il fondatore di Fit non vede i conti: Bank no, Agenda sì
 assert.deepEqual(reg.attive(REGIA, tester), []) // tester e clienti non entrano nella regia
 assert.deepEqual(reg.attive(REGIA, opp), []); assert.deepEqual(reg.attive(REGIA, null), [])
 assert.deepEqual(ids(reg.attive('alpha', cliente)), ['fatture']) // nel suo prodotto il cliente ha le sue fatture
 assert.deepEqual(ids(reg.attive('alpha', tester)), ['fatture'])
-assert.deepEqual(reg.attive('alpha', claudio), []) // Alpha non è dato a Claudio
+assert.deepEqual(reg.attive('alpha', fondatore), []) // Alpha non è dato al fondatore di Fit
 assert.deepEqual(reg.attive('alpha', { ...cliente, stato: 'pausa' }), [])
-assert.deepEqual(ids(reg.attive('alpha', marco)), ['fatture']) // il proprietario entra in tutti i prodotti
+assert.deepEqual(ids(reg.attive('alpha', proprietario)), ['fatture']) // il proprietario entra in tutti i prodotti
 assert.equal(entraNelContenitore(cliente, REGIA), false); assert.equal(entraNelContenitore(cliente, 'alpha'), true)
 
 // ---- il catalogo: tutte le voci di oggi più Bank, tutte nello stampo ----

@@ -1,4 +1,4 @@
-// Chi entra e con quali accessi (Marco, 30-11-2026: «sava in maniera stretta, le altre persone come tester, clienti o
+// Chi entra e con quali accessi (30-11-2026: «il socio in maniera stretta, le altre persone come tester, clienti o
 // opportunità di contatti»). Un ruolo per persona, lo decide solo il proprietario. Chi non ha un ruolo non entra.
 //   entra:    dove può entrare: 'mirion' (la regia), 'prodotto' (solo il prodotto che gli è dato), null (da nessuna parte)
 //   vede:     'tutto' | 'conti' compresi o no | 'assegnati' (solo i prodotti e le task date a lui)
@@ -16,12 +16,46 @@ export const RUOLI = {
   opportunita: { nome: 'Opportunità', entra: null, vede: null, gesti: [] }
 }
 
-// Le persone di oggi (la tabella del piano). I prodotti dati a chi vede solo «assegnati» stanno in persona.prodotti.
+// Le persone di oggi (la tabella del piano), per ruolo e senza nomi veri: il codice del kit e della regia finisce su un sito
+// pubblico. I nomi veri si danno solo a chi guarda, con conNomi() (nella regia vengono dal browser, «mirion-regia:nomi»).
+// I prodotti dati a chi vede solo «assegnati» stanno in persona.prodotti.
 export const PERSONE_DI_PARTENZA = [
-  { id: 'marco', nome: 'Marco', ruolo: 'proprietario' },
-  { id: 'sava', nome: 'Sava', ruolo: 'socio' },
-  { id: 'claudio', nome: 'Claudio', ruolo: 'fondatore', prodotti: ['fit', 'trainer'] }
+  { id: 'proprietario', nome: 'Tu', ruolo: 'proprietario' },
+  { id: 'socio', nome: 'Il socio', ruolo: 'socio' },
+  { id: 'fondatore', nome: 'Il fondatore di Mirion Fit', ruolo: 'fondatore', prodotti: ['fit', 'trainer'] }
 ]
+
+// I nomi veri, solo su questo computer: { proprietario: '…', socio: '…', fondatore: '…' } (JSON nel browser, mai nel codice).
+export const CHIAVE_NOMI = 'mirion-regia:nomi'
+const NOME_MAX = 40
+
+// Le persone con i nomi dati (id → nome). Un nome vuoto o che non è un testo lascia quello di partenza; non cambia nient'altro.
+export function conNomi (persone, nomi) {
+  const n = nomi && typeof nomi === 'object' ? nomi : {}
+  return (persone ?? []).map(p => {
+    const v = typeof n[p.id] === 'string' ? n[p.id].trim().slice(0, NOME_MAX) : ''
+    return v ? { ...p, nome: v } : p
+  })
+}
+
+// Solo i nomi buoni, puliti (per salvarli): id delle persone di partenza → testo non vuoto.
+export function pulisciNomi (nomi) {
+  const fuori = {}
+  for (const p of PERSONE_DI_PARTENZA) {
+    const v = typeof nomi?.[p.id] === 'string' ? nomi[p.id].trim().slice(0, NOME_MAX) : ''
+    if (v) fuori[p.id] = v
+  }
+  return fuori
+}
+
+// I nomi salvati nel browser (archivio = localStorage o uno finto). Niente, rotto o bloccato → {}.
+export function leggiNomi (archivio) {
+  try {
+    const a = archivio === undefined ? globalThis.localStorage ?? null : archivio
+    const v = JSON.parse(a?.getItem(CHIAVE_NOMI) ?? 'null')
+    return v && typeof v === 'object' && !Array.isArray(v) ? pulisciNomi(v) : {}
+  } catch { return {} }
+}
 
 const ruoloDi = persona => RUOLI[persona?.ruolo] ?? null
 

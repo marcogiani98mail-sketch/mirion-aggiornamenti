@@ -1,5 +1,5 @@
-// Lo stampo delle estensioni (Marco, 30-11-2026: Bank, Mail, Social e le altre non sono fisse in Mirion: sono estensioni del
-// kit, SPENTE, che si accendono solo quando servono, nella regia di Marco o in un prodotto per un cliente). Solo dati e
+// Lo stampo delle estensioni (30-11-2026: Bank, Mail, Social e le altre non sono fisse in Mirion: sono estensioni del
+// kit, SPENTE, che si accendono solo quando servono, nella regia del proprietario o in un prodotto per un cliente). Solo dati e
 // contratto: niente card disegnate, niente rete, niente localStorage. Gira uguale in Node e nella pagina.
 //
 // Una definizione:
@@ -12,7 +12,7 @@
 //   pagine: [{ id, nome, icona, parola, gruppo, cosa, api }]  le card singole. Ognuna funziona A MANO, senza IA e senza API;
 //                              api (facoltativo) è l'id del servizio che, se collegato, la riempie da solo
 //   carteIA: [{ id, nome, icona, cosa }]  quello che fa Claude Haiku in più: facoltative, mai l'unico modo di fare una cosa
-// Il registro tiene chi è accesa in quale contenitore ('regia' = la Mirion di Marco, oppure l'id di un prodotto: 'alpha'…).
+// Il registro tiene chi è accesa in quale contenitore ('regia' = la Mirion del proprietario, oppure l'id di un prodotto: 'alpha'…).
 import { RUOLI, entraInMirion, entraNelProdotto } from './ruoli.js'
 
 const ID = /^[a-z0-9-]{2,30}$/

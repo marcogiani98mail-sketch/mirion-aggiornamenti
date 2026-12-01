@@ -10,7 +10,7 @@
 // Versione e conflitti: ogni valore ha la sua versione (1, 2, 3…). Chi scrive dicendo la versione che ha letto riceve un errore
 // «conflitto» se nel frattempo qualcun altro l'ha cambiata, invece di cancellare il suo lavoro. Il controllo è semplice: dentro lo
 // stesso magazzino le scritture sulla stessa chiave vanno in fila; fra due computer diversi resta un attimo scoperto, che per due
-// persone (Marco e Sava) basta.
+// persone (il proprietario e il socio) basta.
 // Gira sia in Node sia nel browser: niente import di node:.
 
 // ── gli adattatori ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -161,8 +161,8 @@ export function spazio (magazzino, { prodotto, persona = COMUNE }) {
 // ── il registro delle chiavi del browser di oggi ─────────────────────────────────────────────────────────────────────────────
 
 // Le chiavi che la Mirion di oggi tiene nel browser (app/js, prefissi «mirion:» e «mirion-»; 30-11-2026) e dove andranno:
-//   cervello  il magazzino di Marco (le note del Cervello e la cartella dati del server di Mirion): scelte e testi suoi
-//   supabase  dati che servono su più computer o a più persone (Sava, i tester, i trainer): accanto a alpha_kv
+//   cervello  il magazzino del proprietario (le note del Cervello e la cartella dati del server di Mirion): scelte e testi suoi
+//   supabase  dati che servono su più computer o a più persone (il socio, i tester, i trainer): accanto a alpha_kv
 //   browser   resta nel browser: è solo comodità di chi guarda (cosa è aperto, l'ordine, un segno «già visto», una copia veloce)
 // variabile: la chiave continua con un pezzo che cambia (un id, un giorno). archivio: 'local' o 'session'.
 const r = (chiave, dove, file, cosa, extra = {}) => ({ chiave, dove, file, cosa, archivio: 'local', variabile: false, ...extra })
@@ -170,9 +170,9 @@ const V = { variabile: true }
 
 export const REGISTRO_BROWSER = [
   // Alpha e la beta
-  r('mirion-alpha:token', 'browser', 'alpha.js', 'l\'accesso di Marco ad Alpha (lo usa anche la regia): un accesso resta nel browser di chi entra'),
+  r('mirion-alpha:token', 'browser', 'alpha.js', 'l\'accesso del proprietario ad Alpha (lo usa anche la regia): un accesso resta nel browser di chi entra'),
   r('mirion-alpha:api', 'browser', 'alpha.js', 'l\'indirizzo del server di Alpha scelto su questo computer'),
-  r('mirion-beta:settore', 'supabase', 'alpha.js', 'il settore della beta «la vostra» di Marco e Sava'),
+  r('mirion-beta:settore', 'supabase', 'alpha.js', 'il settore della beta «la vostra» del proprietario e del socio'),
   r('mirion-beta:titoli', 'supabase', 'alpha.js', 'i titoli delle pagine della beta'),
   r('mirion-beta:info', 'supabase', 'alpha.js', 'le informazioni della beta'),
   r('mirion-beta:misure', 'supabase', 'alpha.js', 'le misure delle card della beta sulla scrivania'),
@@ -191,12 +191,12 @@ export const REGISTRO_BROWSER = [
   r('mirion:schede-mie-quando', 'supabase', 'schede-pronte.js', 'quando sono cambiate le schede del trainer'),
   r('mirion:fit-trainer-insieme', 'browser', 'prodotto.js', 'segno: Fit e Trainer già messi insieme'),
   // persone, estensioni, edizioni
-  r('mirion:accessi-servizi', 'supabase', 'accessi-servizi.js', 'chi ha accesso a quale servizio: serve alla regia «Persone e accessi», con Sava'),
+  r('mirion:accessi-servizi', 'supabase', 'accessi-servizi.js', 'chi ha accesso a quale servizio: serve alla regia «Persone e accessi», con il socio'),
   r('mirion:estensioni', 'cervello', 'estensioni.js', 'quali estensioni sono accese'),
   r('mirion:estensioni-api', 'cervello', 'estensioni.js', 'quale servizio ha scelto ogni estensione (senza chiavi vere)'),
   r('mirion:edizioni', 'cervello', 'edizioni.js', 'quali estensioni entrano nelle edizioni Azienda e Pubblico'),
-  r('mirion:mail-modelli', 'cervello', 'estensioni/mail.js', 'le risposte pronte scritte da Marco'),
-  r('mirion:fatte-no', 'cervello', 'fatte-diario.js', 'le proposte del diario a cui Marco ha detto «No»'),
+  r('mirion:mail-modelli', 'cervello', 'estensioni/mail.js', 'le risposte pronte scritte dal proprietario'),
+  r('mirion:fatte-no', 'cervello', 'fatte-diario.js', 'le proposte del diario a cui il proprietario ha detto «No»'),
   // la scrivania
   r('mirion:riquadri-locali', 'cervello', 'su-misura.js', 'le card che il server della 0.1.60 scartava: la disposizione va nel magazzino'),
   r('mirion:scrivania-est:', 'cervello', 'scrivania.js', 'la disposizione della scrivania di un selettore, che il server di oggi non conosce', V),
@@ -219,7 +219,8 @@ export const REGISTRO_BROWSER = [
   r('mirion:mail-tendina', 'browser', 'estensioni/mail.js', 'la tendina aperta o chiusa nella posta'),
   r('mirion:social-tendina', 'browser', 'centro-api.js', 'la tendina aperta o chiusa nelle API dei social'),
   // il kit
-  r('mirion-dati:', 'browser', '../kit/dati.js', 'le comodità tenute dal magazzino del kit con l\'adattatore del browser', V)
+  r('mirion-dati:', 'browser', '../kit/dati.js', 'le comodità tenute dal magazzino del kit con l\'adattatore del browser', V),
+  r('mirion-regia:nomi', 'browser', '../kit/ruoli.js', 'i nomi veri delle persone di partenza (proprietario, socio, fondatore): solo su questo computer, mai nel codice pubblico (li scrive la regia, «Persone e accessi»)')
 ]
 
 // Testi che cominciano come le chiavi ma non sono chiavi del browser: il grep li trova, il registro li sa.

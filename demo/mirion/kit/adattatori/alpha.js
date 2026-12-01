@@ -1,5 +1,5 @@
 // Il pannello di Mirion Alpha, ricavato dalla risposta di GET /admin/clienti (alpha/server/nucleo.js), quella che la casella
-// «Alpha» di Mirion legge già. Alpha non si tocca: resta pulita (Marco, 29-11).
+// «Alpha» di Mirion legge già. Alpha non si tocca: resta pulita (29-11).
 import { creaPannello } from '../pannello.js'
 
 const DOLLARO_IN_EURO = 0.93 // stima per mostrare i costi di Haiku in euro; i consumi di Alpha sono in dollari

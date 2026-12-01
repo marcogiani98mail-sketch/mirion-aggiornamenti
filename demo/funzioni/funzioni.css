@@ -265,3 +265,14 @@ h1, h2, h3, .numeri .numero b, .bot.grande, .marchio-r b { font-family: var(--ti
 .fumetto.lui { background: var(--carta-2); }
 .marchio-r .logo { background: linear-gradient(135deg, var(--lilla), var(--arancio)); color: #1a0f1c; }
 .casella { background: var(--carta-2); border-color: var(--linea-forte); }
+
+/* il copione in modifica (Marco, 1-12: testo personalizzabile) */
+.copione.in-modifica { border-color: var(--lilla); }
+.copione .casella.mod { font-size: 14.5px; padding: 10px 12px; min-height: 0; line-height: 1.45; }
+.copione textarea.casella.mod { resize: vertical; }
+.riga-mod { display: flex; gap: 6px; align-items: flex-start; } .riga-mod .casella { flex: 1; }
+.ob-mod { display: grid; gap: 6px; padding: 10px; border-radius: 14px; background: rgba(255,255,255,.04); }
+.copione .domande + .quieto, .copione .obiezioni + .quieto { margin-top: 8px; }
+.nota-mod { margin: 4px 0 0; }
+.salva-mod { position: sticky; bottom: -16px; margin: 16px -18px -16px; padding: 12px 18px; background: var(--carta-2); justify-content: flex-end; z-index: 2; border-top: 1px solid var(--linea); }
+.pill.mio { background: color-mix(in srgb, var(--lilla) 20%, transparent); color: var(--lilla); }
