@@ -73,3 +73,23 @@ h1, h2, h3, .testa h1, .porta h1, .marchio, .numero b, .lato b, .guida .corpo > 
 .striscia-prova .pill .ic { width: 14px; height: 14px; }
 .porta .nota { color: var(--sub); font-size: 14px; margin-top: 18px; }
 @media (max-width: 900px) { .ingresso-tessera { padding-top: 24px; } }
+
+/* 1-12 17:10, Marco «risolvi»: nella settimana le card uscivano dalle colonne dei giorni quando il blocco è stretto (metà pagina).
+   Le colonne vanno a capo da sole e il testo lungo si spezza dentro la card. */
+.settimana-i { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+.giorno-i { min-width: 0; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.evento { min-width: 0; overflow-wrap: anywhere; }
+/* la guida aperta non copre più la pagina sugli schermi larghi: la pagina si stringe a sinistra e lascia il posto alla guida */
+@media (min-width: 1100px) { body.con-guida #radice { padding-right: 410px; } }
+@media (min-width: 1100px) and (max-width: 1700px) { body.con-guida .due-col { grid-template-columns: minmax(0, 1fr); } body.con-guida .due-col > div + div > .blocco:first-child { margin-top: 16px; } }
+/* 1-12 17:12, Marco «è appiccicato, fallo bene»: uno spazio solo e uguale (20px) fra tutti i riquadri: numeri, blocchi, colonne */
+.pagina { --aria: 20px; }
+.numeri { gap: 12px; }
+.pagina .blocco { margin-top: var(--aria); }
+.due-col { gap: var(--aria); margin-top: var(--aria); }
+.due-col > div > .blocco:first-child { margin-top: 0; }
+.due-col > div > .blocco + .blocco { margin-top: var(--aria); }
+.settimana-i { gap: 12px; margin-top: 4px; }
+.giorno-i { padding: 12px; gap: 10px; border-radius: 16px; }
+.giorno-i h3 { margin-bottom: 2px; }
+.evento { padding: 10px 12px; gap: 3px; line-height: 1.3; }

@@ -350,9 +350,21 @@ function pAdesso () {
       h('div', { class: 'blocco' }, h('h2', {}, ic('presa'), 'Collegati'), collegati.length
         ? h('div', { class: 'chips' }, collegati.map(i => h('span', { class: 'pill tema' }, ic(COLLEGAMENTI[i].ic), COLLEGAMENTI[i].nome)))
         : h('p', { class: 'piccolo' }, 'Ancora niente. ', h('a', { href: '#collegamenti' }, 'Collegate un programma'), ' e qui arrivano i suoi dati.'))),
+    gestionale(),
     h('div', { class: 'patto' }, ic('cruscotto'), h('span', {}, h('b', {}, 'Funziona anche senza IA. '), 'Ogni cosa si fa anche a mano, da qui: l\'IA aiuta, ma non è indispensabile.')),
     piede('fine')
   ]
+}
+
+// il gestionale completo del settore, quando c'è (le demo della tessera, telefono/demo/nicchie: Marco 1-12, «mettili anche sulla
+// demo del tablet di Sava»): si apre senza codice con ?n=
+const GESTIONALI = { ospitalita: ['bb', 'B&B e case vacanza'], artigiano: ['ar', 'artigiani e imprese'], estetica: ['be', 'estetica e parrucchieri'], ristorante: ['ri', 'ristoranti e agriturismi'] }
+function gestionale () {
+  const g = GESTIONALI[S.settore]
+  if (!g) return null
+  return h('div', { class: 'blocco gestionale' }, h('div', { class: 'riga-t' },
+    h('div', { class: 't' }, h('h2', {}, ic('cruscotto'), 'Il gestionale completo per ' + g[1]), h('small', {}, 'La demo guidata del vostro settore, con tutte le pagine: si tocca tutto.')),
+    h('a', { class: 'bot', href: '../tessera/?n=' + g[0] }, 'Apri il gestionale', ic('arrow-right'))))
 }
 
 // ---------- 7. il prossimo passo ----------

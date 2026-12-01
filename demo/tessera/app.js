@@ -349,7 +349,8 @@ function cartaGuida () {
         h('button', { class: 'quieto', type: 'button', 'aria-label': S.guidaPiccola ? 'Apri la guida' : 'Riduci la guida', onclick: () => cambia(s => { s.guidaPiccola = !s.guidaPiccola }) }, ic(S.guidaPiccola ? 'caret-up' : 'caret-down')),
         h('button', { class: 'quieto', type: 'button', 'aria-label': 'Chiudi la guida', onclick: () => { cambia(s => { s.guida = null }); avviso('La guida si riapre dal tasto «Guida» in alto.') } }, ic('x')))),
     h('div', { class: 'corpo' }, h('b', {}, p.t), h('p', {}, p.d), p.fai ? h('p', { class: 'fai' }, h('b', {}, 'Provate: '), p.fai) : null,
-      p.come ? h('p', { class: 'come' }, h('b', {}, n === 0 || ultimo ? '' : 'Come lo facciamo: '), p.come) : null),
+      // 1-12 17:12, Marco: «come lo facciamo toglilo»: la riga resta solo nel primo e nell'ultimo passo (istruzioni), non nei passi delle pagine
+      p.come && (n === 0 || ultimo) ? h('p', { class: 'come' }, p.come) : null),
     sc?.tendina ?? null,
     h('div', { class: 'azioni' }, sc?.tasti ?? null, h('span', { class: 'spinta' }),
       n > 0 ? h('button', { class: 'quieto tondo-g indietro', type: 'button', 'aria-label': 'Indietro', title: 'Indietro', onclick: () => vaiGuida(n - 1) }, ic('arrow-left')) : null,
