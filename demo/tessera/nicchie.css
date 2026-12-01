@@ -1,0 +1,75 @@
+/* Le demo per settore: sopra lo stile di Mirion Alpha (stile.css) e della demo immobiliare (immobiliare.css), solo i pezzi nuovi. */
+/* La palette delle tessere e del sito mirionsoftware.com (Marco, 1-12: «le demo riesci a farle con questa palette di colori»):
+   nero caldo, lilla, rosa e arancio del marchio, luci viola/arancio/azzurre, titoli Bricolage Grotesque e testo Inter (OFL). */
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 500; font-display: swap; src: url("caratteri-sito/bricolage-grotesque-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 700; font-display: swap; src: url("caratteri-sito/bricolage-grotesque-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 800; font-display: swap; src: url("caratteri-sito/bricolage-grotesque-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("caratteri-sito/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url("caratteri-sito/inter-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("caratteri-sito/inter-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url("caratteri-sito/inter-latin-700-normal.woff2") format("woff2"); }
+:root, body, body.lato-clienti {
+  --fondo: #0f0a11; --carta: #1b151d; --t: #ebacff; --t2: #ffa364; --rosa: #d06ad8; --viola: #b666ce; --azzurro: #48a0f4;
+  --ink: #f4eef6; --sub: #c9bfcd; --tenue: #9a8f9e;
+  --vetro: rgba(27,21,29,.72); --vetro2: rgba(61,52,64,.55); --bordo: #3d3440;
+}
+body { font-family: "Inter", "Segoe UI", system-ui, sans-serif; font-size: 15px; background: var(--fondo); }
+h1, h2, h3, .testa h1, .porta h1, .marchio, .numero b, .lato b, .guida .corpo > b, .barra .chi b, .posta-scelta > b { font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; letter-spacing: -.02em; }
+.porta h1, .testa h1 { font-weight: 800; letter-spacing: -.03em; }
+.card { background: rgba(27,21,29,.78); border-color: #3d3440; box-shadow: 0 24px 70px rgba(0,0,0,.45); }
+.luci i { opacity: .28; }
+.luci i:nth-child(1) { background: radial-gradient(circle, var(--viola), transparent 65%); }
+.luci i:nth-child(2) { background: radial-gradient(circle, var(--t2), transparent 65%); opacity: .16; }
+.luci i:nth-child(3) { background: radial-gradient(circle, var(--azzurro), transparent 65%); opacity: .12; }
+/* il gradiente del marchio: lilla, rosa, arancio, con il testo scuro sopra come sulla tessera */
+.bot, .chip[aria-pressed="true"], .interruttore[aria-checked="true"], .lato .tondo, .ingresso-tessera .logo, .barra .chi .logo, .guida .tondo-g.voto-si[aria-pressed="true"], .guida .tondo-g.voto-no[aria-pressed="true"], .progresso i, .orizz span.b i, .passo.fatto .n {
+  background: linear-gradient(90deg, var(--t), var(--rosa) 50%, var(--t2)); color: #1a0f1c; border-color: transparent; }
+.guida .tondo-g.voto-si[aria-pressed="true"], .guida .tondo-g.voto-no[aria-pressed="true"] { color: #1a0f1c; }
+.lato.cl .tondo { background: linear-gradient(135deg, var(--azzurro), var(--t)); }
+.sopra, .pill.t, .striscia-prova .pill.t { letter-spacing: .14em; }
+.pill.t { background: linear-gradient(90deg, var(--t), var(--t2)); color: #1a0f1c; }
+.numero.caldo b, .porta h1 { background: linear-gradient(90deg, var(--t), var(--rosa) 50%, var(--t2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.porta h1 { background: none; color: var(--ink); }
+.porta h1 + .sotto { color: var(--sub); }
+.ia { background: color-mix(in srgb, var(--viola) 12%, var(--carta)); border-color: color-mix(in srgb, var(--viola) 55%, transparent); }
+.ia .cursore { background: var(--t); }
+.spiega { background: color-mix(in srgb, var(--viola) 9%, transparent); border-color: color-mix(in srgb, var(--viola) 45%, transparent); }
+.guida, .striscia-prova, .posta-scelta { background: color-mix(in srgb, var(--fondo) 88%, var(--viola) 12%); border-color: #3d3440; }
+.barra a[aria-current="page"] { background: color-mix(in srgb, var(--viola) 26%, transparent); }
+.guida-qui { outline-color: var(--t); }
+.evento { border-left-color: var(--c, var(--t)); }
+.voce.fatta .tondo { background: var(--ok-f); color: var(--ok); }
+.voce.fatta .t b { opacity: .75; }
+.voce-auto .t small em { font-style: normal; font-weight: 800; color: var(--ink); }
+.voce-auto .interruttore { justify-self: end; }
+.posto-ia:empty { display: none; }
+.due-col > div > .blocco:first-child { margin-top: 0; }
+.agente-blocco { border-color: color-mix(in srgb, var(--t) 40%, transparent); }
+/* il telefono del cliente, in piccolo */
+.telefonino { max-width: 300px; margin: 6px auto 0; padding: 18px 14px 16px; border-radius: 34px; border: 2px solid rgba(255,255,255,.16); background: rgba(0,0,0,.22); display: grid; gap: 8px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.telefonino .tel-testa { text-align: center; padding-bottom: 6px; border-bottom: 1px solid var(--bordo); }
+.telefonino .tel-testa b { display: block; } .telefonino .tel-testa small { color: var(--sub); }
+.telefonino .tel-riga { padding: 10px 12px; border-radius: 14px; background: var(--vetro); display: grid; gap: 1px; font-size: 14px; }
+.telefonino .tel-riga small { color: var(--sub); }
+.telefonino .tel-riga.scelta { background: color-mix(in srgb, var(--t) 24%, transparent); outline: 1px solid color-mix(in srgb, var(--t) 60%, transparent); }
+.telefonino .bot { width: 100%; margin-top: 4px; }
+/* la lista finale */
+.campo-l { display: grid; gap: 4px; margin-top: 8px; }
+.contatto { display: grid; gap: 8px; }
+.contatto .chip { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); }
+.contatto .chip .ic { width: 16px; height: 16px; }
+.nota-privacy { margin-top: 10px; opacity: .85; }
+#manda .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+#manda textarea.casella { min-height: 70px; }
+/* l'ingresso con la tessera */
+.ingresso-tessera { max-width: 620px; }
+.ingresso-tessera .logo { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; margin: 0 0 14px; background: linear-gradient(135deg, var(--t), var(--t2)); color: var(--fondo); }
+.ingresso-tessera .logo .ic { width: 34px; height: 34px; }
+.ingresso-tessera .codice-tessera { flex: 1 1 220px; font-size: 20px; letter-spacing: .08em; text-transform: uppercase; font-weight: 800; }
+.ingresso-tessera .errore { color: var(--no); margin: 10px 0 0; }
+.ingresso-tessera .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.ingresso-tessera .chip { display: inline-flex; gap: 6px; align-items: center; text-decoration: none; color: var(--ink); }
+.ingresso-tessera .chip .ic { width: 16px; height: 16px; }
+.striscia-prova .pill .ic { width: 14px; height: 14px; }
+.porta .nota { color: var(--sub); font-size: 14px; margin-top: 18px; }
+@media (max-width: 900px) { .ingresso-tessera { padding-top: 24px; } }
