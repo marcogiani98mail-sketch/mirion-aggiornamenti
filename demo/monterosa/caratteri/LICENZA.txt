@@ -1,0 +1,3 @@
+Nunito (nunito-latin.woff2, nunito-latin-ext.woff2), presi da Google Fonts e tenuti qui per non chiamare Google a ogni apertura.
+Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+Licenza: SIL Open Font License 1.1, https://openfontlicense.org

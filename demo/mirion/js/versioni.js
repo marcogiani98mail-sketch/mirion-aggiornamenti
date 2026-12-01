@@ -4,6 +4,12 @@
 // dopo un aggiornamento (server/rotte-sistema.mjs) leggono da qui. Niente DOM: lo usa anche il server.
 // A ogni versione nuova: una voce in cima, con le novità dette come le direbbe chi usa Mirion.
 export const VERSIONI = [
+  { versione: '0.1.65', data: '2026-11-30', titolo: 'Le API e quanto si usano, nella regia nuova', novita: [
+    'Nella regia nuova, la scheda «API e uso»: per ogni API collegata (Claude, Google, Meta, WhatsApp, Stripe, Telegram, Cal.com, Microsoft, LinkedIn, TikTok) vedi se funziona adesso e quante chiamate fa oggi, in 7 e in 30 giorni, giorno per giorno, con gli errori.',
+    'Mirion conta da sola ogni chiamata alle API: mai indirizzi, chiavi o contenuti, solo numeri.',
+    'La regia ha il suo aspetto: i temi Prugna, Mare, Salvia, Ambra e «La tua», da scegliere in alto a destra, con le icone sulle schede.',
+    'In «Numeri e costi» le spese di Claude sono in dollari, come le conta Anthropic.',
+  ] },
   { versione: '0.1.64', data: '2026-11-29', titolo: 'Haiku lavora nella dashboard, e gli accessi in Flussi', novita: [
     'Claude (Haiku) scrive davvero: prima a volte la risposta arrivava vuota e restava il testo fisso. Se non scrive, Mirion ti dice perché (chiave, credito, tetto di spesa).',
     'In Adesso, «Cosa fare prima»: le 3 cose da fare per prime (scadute, poi oggi, poi per data). «Scegli con Haiku» le sceglie fra tutte e ti dice perché.',
