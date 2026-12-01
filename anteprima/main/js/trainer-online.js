@@ -22,6 +22,12 @@ export function accesso (href = location.href) {
   if (CHIAVE.test(o || '')) scriviLS(K.chiave, o)
   if (/^[A-Za-z0-9._~-]{10,1500}$/.test(a || '')) scriviLS(K.a, a)
   const chiave = CHIAVE.test(o || '') ? o : leggiLS(K.chiave)
+  // (28-11-2026, Claudio senza accesso dopo aver tolto e rimesso l'icona): su iPhone l'icona della Home prende l'indirizzo che
+  // Safari ha in quel momento, e togliendola si cancellano i dati di quell'icona. Se la chiave è sul telefono ma non
+  // nell'indirizzo, la rimettiamo nell'indirizzo: così un'icona aggiunta di nuovo la tiene.
+  if (u && CHIAVE.test(chiave || '') && !CHIAVE.test(o || '') && typeof location !== 'undefined' && href === location.href) {
+    try { u.searchParams.set('o', chiave); const aa = leggiLS(K.a); if (aa && !u.searchParams.get('a')) u.searchParams.set('a', aa); history.replaceState(history.state, '', u.href) } catch { /* resta com'è */ }
+  }
   return { chiave: CHIAVE.test(chiave || '') ? chiave : null, a: leggiLS(K.a) }
 }
 
@@ -51,7 +57,7 @@ export function cliente (o, tutto = false) {
   const messaggi = Array.isArray(o.messaggi) ? o.messaggi : [], progressi = Array.isArray(o.progressi) ? o.progressi : []
   const ultimo = messaggi.at(-1)
   const foto = p?.persona?.foto
-  const base = { id: o.id, nome: o.nome || o.etichetta || 'Cliente', consenso: o.consenso, ultimo: o.ultimo ?? null, collegato: Boolean(p), online: true, tolto: Boolean(o.tolto),
+  const base = { id: o.id, nome: o.nome || o.etichetta || 'Cliente', consenso: o.consenso, ultimo: o.ultimo ?? null, collegato: Boolean(p), online: true, tolto: Boolean(o.tolto), bloccato: o.bloccato ?? null,
     ...(FOTO.test(foto || '') ? { faccia: foto } : {}), ...(o.scheda ? { scheda: o.scheda } : {}) }
   if (tutto) return { ...base, piatto: p, checkin: [], messaggi: messaggi.slice(-200), progressi: progressi.slice().reverse() }
   const giorni = p?.completo?.giorni ?? []
@@ -65,20 +71,23 @@ export function cliente (o, tutto = false) {
 // il traduttore: api(url, corpo) con le stesse risposte della Mirion del computer
 export function creaOnline ({ prendi = fetch, qr = null, href } = {}) {
   const { chiave, a } = accesso(href)
-  let ultimo = null // l'ultima risposta del server, per la pagina di un cliente
+  let ultimo = null, quando = 0, inCorso = null // l'ultima risposta del server (per la pagina di un cliente) e quando è arrivata
   async function server (metodo, corpo) {
-    if (!chiave) throw Object.assign(new Error('Questo telefono non ha ancora l’accesso: sul computer apri Mirion → Clienti → «Sul telefono» e inquadra il QR.'), { accesso: true })
+    if (!chiave) throw Object.assign(new Error('Questo telefono non ha ancora l’accesso a Mirion Trainer. Chiedi il QR a chi gestisce la tua palestra e inquadralo con la fotocamera (se hai Mirion sul computer: Clienti → «Sul telefono»).'), { accesso: true })
     const base = await indirizzo(prendi)
     const r = await prendi(base + '/api/trainer', { method: metodo, cache: 'no-store', headers: { authorization: 'Bearer ' + chiave, ...(corpo ? { 'content-type': 'application/json' } : {}) }, ...(corpo ? { body: JSON.stringify(corpo) } : {}) })
     const d = await r.json().catch(() => ({ errore: 'risposta illeggibile' }))
-    if (r.status === 401) throw Object.assign(new Error('L’accesso di questo telefono è stato tolto o è scaduto: chiedine uno nuovo dal computer (Clienti → «Sul telefono»).'), { accesso: true })
+    if (r.status === 401) throw Object.assign(new Error('L’accesso di questo telefono è stato tolto o è scaduto. Chiedi un QR nuovo a chi gestisce la tua palestra (se hai Mirion sul computer: Clienti → «Sul telefono»).'), { accesso: true })
     if (!r.ok || d?.errore) throw new Error(d?.errore ?? `Mirion Fit online risponde ${r.status}`)
     return d
   }
-  async function tutti () {
-    ultimo = await server('GET')
-    return ultimo
+  // una lettura alla volta (28-11-2026, Marco: «Trainer molto più lenta che Fit»): il server legge i clienti uno per uno, quindi
+  // due richieste insieme (la vista e «Le mie schede») ne facevano due intere; adesso la seconda aspetta la prima
+  function tutti () {
+    inCorso ??= server('GET').then(d => { ultimo = d; quando = Date.now(); return d }).finally(() => { inCorso = null })
+    return inCorso
   }
+  const recente = () => (ultimo && Date.now() - quando < 30_000 ? ultimo : null)
   const trova = async id => { const d = ultimo ?? await tutti(); const o = (d.clienti ?? []).find(x => x.id === id && x.consenso && !x.tolto); if (!o) throw new Error('cliente sconosciuto'); return o }
 
   return {
@@ -95,6 +104,14 @@ export function creaOnline ({ prendi = fetch, qr = null, href } = {}) {
       if (url !== '/api/clienti' || !corpo) throw new Error('non disponibile dal telefono')
       if (corpo.azione === 'messaggio') { const r = await server('POST', { azione: 'messaggio', id: corpo.id, testo: corpo.testo }); const o = await trova(corpo.id).catch(() => null); if (o) o.messaggi = [...(o.messaggi ?? []), r.messaggio]; return r }
       if (corpo.azione === 'scheda') { const r = await server('POST', { azione: 'scheda', id: corpo.id, scheda: corpo.scheda }); const o = await trova(corpo.id).catch(() => null); if (o) o.scheda = r.scheda; return r }
+      // «Le mie schede» del trainer (27-11): le stesse della Mirion sul computer, sul server per questo trainer
+      if (corpo.azione === 'mie-schede') {
+        if (Array.isArray(corpo.schede)) return server('POST', { azione: 'mie-schede', schede: corpo.schede })
+        const d = recente() ?? await tutti(); return d.mie ?? { schede: [], quando: null }
+      }
+      // l'accesso a Mirion Fit (28-11-2026): un cliente in pausa, o (solo il titolare) Mirion Fit chiusa a tutti
+      if (corpo.azione === 'blocca' || corpo.azione === 'sblocca') { const o = await trova(corpo.id); const r = await server('POST', { azione: corpo.azione === 'blocca' ? 'blocca-cliente' : 'sblocca-cliente', id: o.id }); o.bloccato = r.bloccato; ultimo = null; return r }
+      if (corpo.azione === 'fit-chiudi' || corpo.azione === 'fit-apri') { const r = await server('POST', { azione: 'fit-chiuso', chiuso: corpo.azione === 'fit-chiudi' }); ultimo = null; return r }
       if (corpo.azione === 'commenta') { const r = await server('POST', { azione: 'commenta', id: corpo.id, progresso: corpo.progresso, testo: corpo.testo }); ultimo = null; return r }
       if (corpo.azione === 'invita-online' || corpo.azione === 'invita') {
         const r = await server('POST', { azione: 'invita', etichetta: corpo.etichetta ?? '' })

@@ -14,13 +14,14 @@ const tinta = (nome, base) => {
   return `${n >> 16},${(n >> 8) & 255},${n & 255}`
 }
 
-export function accendiStelle () {
+export function accendiStelle ({ ferme = false } = {}) {
   if (stato || typeof document === 'undefined') return
   const tela = document.createElement('canvas')
   tela.className = 'spazio-stelle'; tela.setAttribute('aria-hidden', 'true')
   document.body.prepend(tela)
   const ctx = tela.getContext('2d')
-  const fermo = matchMedia('(prefers-reduced-motion: reduce)')
+  // ferme: le stelle ci sono ma non si muovono (Mirion Trainer sul telefono, 27-11-2026, Marco: «leva tutte le animazioni»)
+  const fermo = ferme ? { matches: true } : matchMedia('(prefers-reduced-motion: reduce)')
   let L = 0, H = 0, stelle = [], cadente = null, prossima = 0, ultimo = 0, giro = 0, colori = []
 
   function semina () {
@@ -91,7 +92,9 @@ export function accendiStelle () {
     giro = requestAnimationFrame(passo)
   }
   let attesa = null
-  const ridimensiona = () => { clearTimeout(attesa); attesa = setTimeout(() => { semina(); parti() }, 150) }
+  // ferme, sul telefono (28-11-2026): la barra del browser che compare e sparisce mentre scorri cambia solo l'altezza; lì non si
+  // riseminano le stelle (era un ridisegno di tutto il cielo a ogni scorrimento), basta una larghezza nuova
+  const ridimensiona = () => { if (ferme && innerWidth === L && Math.abs(innerHeight - H) < 160) return; clearTimeout(attesa); attesa = setTimeout(() => { semina(); parti() }, 150) }
   const visibile = () => { if (!document.hidden) parti() }
   // un altro tema: le stelle se ne vanno; un'altra sfumatura: le stelle cambiano colore
   const guarda = new MutationObserver(() => { if (document.body.dataset.stile !== 'spazio') spegniStelle() })

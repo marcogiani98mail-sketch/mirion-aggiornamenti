@@ -12,8 +12,6 @@ import { griglia, iconeCard } from './riquadri.js'
 import { MISURA, salva, pulsanteAnnulla } from './su-misura.js'
 import { apriInvio } from './invio.js'
 import { numerino } from './notifiche-squadra.js'
-import { accessiApp } from './accessi-app.js'
-import { accessiBeta, eDiMarco } from './accessi-beta.js'
 
 const ORA = iso => new Date(iso).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 let ultimo = null
@@ -39,10 +37,7 @@ export async function mostra (stanza) {
   const parti = await storicoEMessaggi(d, rifai)
   const caselle = { punto: puntoSquadra(d, n, rifai), assegna: d.io ? fascia('squadra-assegna', 'Assegna una task', await assegna(d, rifai)) : null, chat: parti.messaggi, lavoro: d.io ? fascia('squadra-lavoro', 'Il tuo lavoro', azioni(d, rifai)) : chiSei(d, rifai), tue, storico: parti.storico,
     persone: fascia('squadra-persone', 'Chi c’è', albero(d, rifai)),
-    // gli accessi alle app, solo per il titolare sulla Mirion di Marco (accessi-app.js)
-    app: d.io?.ruolo === 'titolare' ? await accessiApp(rifai).then(x => x && fascia('squadra-app', 'Mirion Fit e Mirion Trainer', x)).catch(() => null) : null,
-    // chi entra nelle app in beta, solo sulla Mirion di Marco (accessi-beta.js)
-    beta: d.io?.ruolo === 'titolare' && await eDiMarco() ? accessiBeta() : null,
+    // gli accessi alle app (licenze, QR, chi entra in beta) non stanno più qui: tutti nella Palestra di Mirion Trainer (Marco, 27-11)
     incarichi: d.io ? fascia('squadra-incarichi', 'Gli incarichi', incarichi(d)) : null,
     giri: d.giri?.length ? fascia('squadra-giri', 'Gli ultimi invii', giri(d)) : null }
   ultima = { stanza, d, caselle, github: parti.github }

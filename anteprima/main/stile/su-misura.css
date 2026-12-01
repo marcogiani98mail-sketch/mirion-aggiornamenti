@@ -171,6 +171,24 @@ body.strumenti-grande .icona-strumento { width: 32px; height: 32px; border-radiu
 .scrivania-tasto.conferma { color: #fff; background: var(--scaduto); font-weight: 600; }
 .scrivania-nuova { all: unset; cursor: pointer; font: 600 .8rem var(--corpo); padding: .4rem .85rem; border-radius: 999px; color: var(--tenue); border: 1px dashed var(--linea-forte); }
 .scrivania-nuova:hover, .scrivania-nuova:focus-visible { color: var(--lilla); border-color: var(--viola); }
+/* l'ordine delle card: come le hai messe o per urgenza (scrivania.js, 27-11) */
+.ordine-card { position: relative; display: inline-flex; }
+.ordine-tasto { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .65rem .3rem .7rem; border-radius: 999px; border: 1px solid var(--linea-forte); background: transparent; box-shadow: none; color: var(--tenue); font: 600 .8rem var(--corpo); cursor: pointer; }
+.ordine-tasto svg.ic { width: 1rem; height: 1rem; flex: none; }
+.ordine-tasto svg.ic:last-child { width: .75rem; height: .75rem; opacity: .7; }
+.ordine-tasto:hover, .ordine-tasto:focus-visible, .ordine-tasto[aria-expanded="true"] { color: var(--testo); border-color: var(--viola); background: transparent; }
+.ordine-card.acceso .ordine-tasto { color: var(--lilla); border-color: var(--viola); background: color-mix(in srgb, var(--viola) 14%, transparent); }
+.ordine-menu { position: absolute; top: calc(100% + .4rem); left: 0; z-index: 40; min-width: 15rem; padding: .35rem; border-radius: 14px; display: grid; gap: .2rem;
+  background: var(--carta-2, #1c2036); border: 1px solid var(--linea-forte); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .6); backdrop-filter: blur(14px); }
+.ordine-menu[hidden] { display: none; }
+.ordine-voce { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: .6rem; padding: .5rem .65rem; border-radius: 10px; color: var(--testo-2, var(--tenue)); }
+.ordine-voce span { display: grid; gap: .1rem; flex: 1; }
+.ordine-voce strong { font: 600 .85rem var(--corpo); color: var(--testo); }
+.ordine-voce small { font-size: .72rem; color: var(--tenue); }
+.ordine-voce svg.ic { width: 1rem; height: 1rem; color: var(--lilla, var(--viola)); }
+.ordine-voce:hover, .ordine-voce:focus-visible { background: color-mix(in srgb, var(--viola) 12%, transparent); }
+.ordine-voce.scelta { background: color-mix(in srgb, var(--viola) 18%, transparent); }
+@media (max-width: 600px) { .ordine-menu { left: auto; right: 0; } }
 /* la Squadra, una sezione della scrivania (scrivania.js, 23-11): un nome nella fila, con le persone e il numerino delle novità */
 .squadra-pill { position: relative; gap: .35rem; padding: .4rem .9rem; font: 600 .85rem var(--titoli); color: var(--testo-2); text-decoration: none; cursor: pointer; }
 .squadra-pill svg { width: 1.05rem; height: 1.05rem; }
@@ -357,3 +375,36 @@ body[data-tema]:not([data-tema="viola"]), .riquadro[data-colore] {
 /* la card che si apre dal «punto» della Squadra si illumina un attimo (25-11 sera) */
 .riquadro.evidenziata { animation: evidenzia 1.4s ease-out; border-radius: var(--r, 20px); }
 @keyframes evidenzia { 0%, 30% { box-shadow: 0 0 0 2px var(--viola), 0 0 24px -4px var(--viola); } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+/* Le cartelle piccole delle estensioni (Marco, 27-11-2026: «apri delle cartelle più piccoline che tengono l'estensione»): nella
+   fila in cima, una pillola per estensione (Mirion Task, Mirion Fit…) con il suo logo e quante card ha sulla scrivania; aperta,
+   sotto la fila le sue card come icone, divise per categoria. Va bene anche sul telefono: le pillole vanno a capo */
+.cartelle-blocco { margin: 0 0 1rem; }
+.cartelle-blocco > .icone-card { margin-bottom: .5rem; }
+.cartelle-estensioni { align-items: center; gap: .45rem .6rem; }
+.cartella-est { display: inline-flex; align-items: center; gap: .4rem; padding: .28rem .55rem .28rem .3rem; border-radius: 999px; cursor: pointer;
+  background: var(--carta); border: 1px solid var(--linea); color: var(--testo-2, var(--tenue)); font: 600 .8rem var(--corpo); box-shadow: none; }
+.cartella-est:hover, .cartella-est:focus-visible { color: var(--testo); border-color: var(--viola-bordo, var(--linea)); background: var(--carta); }
+.cartella-est.aperta { color: var(--testo); background: var(--viola-tenue); border-color: var(--viola-bordo, var(--viola)); }
+.cartella-est svg.ic { width: 13px; height: 13px; opacity: .7; }
+.cartella-est-segno { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; flex: none; overflow: hidden; background: color-mix(in srgb, var(--viola) 14%, transparent); color: var(--lilla, var(--viola)); }
+.cartella-est-segno img { width: 100%; height: 100%; display: block; }
+.cartella-est-segno svg.ic { width: 14px; height: 14px; opacity: 1; }
+.cartella-est-quante { font: 500 .7rem var(--corpo); color: var(--tenue); }
+.cartella-est-dentro { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 2rem; padding: .6rem .8rem .3rem; border-radius: 14px; background: var(--carta); border: 1px solid var(--linea); }
+.cartella-est-dentro > header { flex: 1 0 100%; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.cartella-est-dentro > header strong { font: 650 .88rem var(--titoli, var(--corpo)); color: var(--testo); }
+.cartella-est-dentro > header .sopra { font-size: .72rem; }
+.cartella-est-dentro > header button { margin-left: auto; }
+.cartella-est-gruppo { margin: 0 0 .5rem; }
+.cartella-est-gruppo .icone-card { margin: 0; gap: .2rem .9rem; }
+.cartella-est-sotto { display: block; margin: 0 0 .3rem .1rem; font: 600 .66rem var(--corpo); letter-spacing: .06em; text-transform: uppercase; color: var(--tenue); }
+.icona-card { position: relative; }
+.icona-card.sulla { color: var(--testo); }
+.icona-card-su { position: absolute; top: 0; right: -.25rem; width: 13px; height: 13px; border-radius: 50%; display: grid; place-items: center; background: var(--viola); }
+.icona-card-su svg.ic { width: 9px !important; height: 9px !important; color: #fff !important; transform: none !important; }
+@media (max-width: 600px) { .cartella-est-dentro > header .sopra { display: none; } }
+/* i gruppi di una cartella uno accanto all'altro, in orizzontale (Marco, 27-11-2026: «allinea orizzontalmente») */
+.cartella-est-gruppo { flex: none; max-width: 100%; }
+/* il messaggio della scrivania vuota prende tutta la larghezza, non una colonna su dodici (Marco, 27-11-2026: «orizzontale») */
+.griglia-riquadri > .vuoto { grid-column: 1 / -1; } .griglia-riquadri:has(> .vuoto:only-child) { display: block; min-height: 0; } /* e non finisce sotto il testo che segue */

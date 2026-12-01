@@ -13,14 +13,18 @@ import { el, api, notifica, quando, $, $$, nomeNota } from './base.js'
 import { ic, haIcona } from './icone.js'
 import { casella } from './casella.js'
 import { conIA, pulsantiIA, obsidian } from './ia.js'
-import { griglia, TITOLI, iconeCard } from './riquadri.js'
+import { griglia, TITOLI, iconeCard, carteDentro } from './riquadri.js'
 import { MISURA, salva, scrivania } from './su-misura.js'
 import { pagina as paginaCompletaPiatto, PAGINE } from './pagine-piatto.js'
 import { cornice } from './widget.js'
 import { campoCodice } from './codice-barre.js'
-import { voceTrainer, CARTE_TRAINER, LARGHE_TRAINER } from './schede-trainer.js'
+import { voceTrainer, CARTE_TRAINER, LARGHE_TRAINER, schedeFitTrainer } from './schede-trainer.js'
 import { cerchioSvg, cartaTrainerPerScrivania } from './clienti.js'
 import * as G from './fit-guida.js'
+import { cartaBeta } from './alpha.js'
+import { cartaBank } from './bank.js'
+import { cartaEstensione } from './estensione.js'
+import { CATALOGO } from './catalogo-estensioni.js'
 
 export const CARTE = { oggi: 'Oggi', cibo: 'Cibo', colazione: 'Colazione', pranzo: 'Pranzo', cena: 'Cena', spuntini: 'Spuntini', pasti: 'I pasti', attivita: 'Attività', acqua: 'Acqua', sonno: 'Sonno', integratori: 'Integratori', peso: 'Peso', misure: 'Le misure', allenamento: 'Allenamento', scheda: 'La scheda del trainer', percorso: 'Il tuo percorso', libreria: 'La libreria', esercizi: 'Gli esercizi', prestazioni: 'Cerchio prestazioni', check: 'Il check della settimana', settimana: 'La settimana', programma: 'Il programma', task: 'Da fare', ia: 'Lavora con l’IA', notizie: 'Notizie', note: 'Le note' }
 const LARGHE = { oggi: 6, cibo: 6, colazione: 6, pranzo: 6, cena: 6, spuntini: 6, pasti: 6, attivita: 3, acqua: 3, sonno: 3, integratori: 3, peso: 3, misure: 3, allenamento: 6, scheda: 6, percorso: 6, libreria: 6, esercizi: 6, prestazioni: 3, check: 3, settimana: 6, programma: 12, task: 6, ia: 6, notizie: 6, note: 6 }
@@ -42,7 +46,7 @@ const DEL_GIORNO = ['oggi', 'cibo', ...UN_PASTO, 'pasti', 'acqua', 'sonno', 'int
 // Pranzo, Cena e Spuntini, una per card), niente «Le note» e niente «Da fare» («da fare pure»): resta Notizie
 // Marco, 26-11-2026: «metti tutti gli apparati del cibo in uno solo dove li selezionano se è pranzo, cena ecc. non lasciarli
 // sparsi»: una card «Cibo» con i quattro pasti da scegliere, al posto di Colazione, Pranzo, Cena e Spuntini (come in Mirion Fit)
-const SENZA = ['programma', 'ia', 'pasti', 'note', 'task', ...UN_PASTO]
+const SENZA = ['programma', 'ia', 'pasti', 'note', 'task', 'percorso', ...UN_PASTO] // «percorso» sta in Mirion Trainer, «Il mio percorso» (Marco, 27-11)
 const carteDi = p => haOggi(p) ? [...DEL_GIORNO, ...DEL_LAVORO].filter(c => !SENZA.includes(c)) : DEL_LAVORO
 const PASTI = [['colazione', 'Colazione'], ['pranzo', 'Pranzo'], ['cena', 'Cena'], ['spuntini', 'Spuntini']]
 // un'azione sul programma (acqua, peso, cibo, esercizio): la fa lui, poi le card si rileggono
@@ -90,15 +94,21 @@ export async function vociProdotti () {
   const voce = p => el('a', { href: '#prodotto?id=' + encodeURIComponent(p.id), 'data-prodotto': p.id, title: p.descrizione || p.nome }, segno(p), el('span', { testo: p.nome }))
   // 26-11 (Marco: «mirion fit non deve avere l'area clienti, solo mirion trainer»): due voci separate, Mirion Fit (il diario del
   // cliente) e Mirion Trainer (i clienti e la palestra); i clienti stanno solo in Mirion Trainer
+  // 27-11-2026 (Marco: «mettimi insieme le estensioni Mirion Fit e Mirion Trainer… dentro un'unica cosa suddivisa come scrivania e
+  // gruppo»): di nuovo una voce sola, Mirion Fit; Mirion Trainer è la scheda «Gruppo» in cima alle sue pagine (schede-trainer.js).
+  // Se Mirion Fit non c'è (prodotti.json senza «piatto»), resta la voce di Mirion Trainer da sola
   const trainer = voceTrainer(), fit = lista.find(p => p.id === 'piatto')
   trainer.querySelector('span:last-child').textContent = 'Mirion Trainer'
-  const vFit = fit ? voce(fit) : null; if (vFit) vFit.querySelector('span:last-child').textContent = 'Mirion Fit'
+  const vFit = fit ? voce(fit) : null
+  if (vFit) { vFit.querySelector('span:last-child').textContent = 'Mirion Fit'; vFit.dataset.insieme = 'trainer'; vFit.title = 'Mirion Fit: la tua scrivania e il gruppo (Mirion Trainer: i clienti e la palestra)' }
   const box = el('div', { class: 'voci-prodotti', role: 'group', 'aria-label': 'Le estensioni' }, el('span', { class: 'voci-titolo', testo: 'Estensioni' }),
-    vFit, trainer,
+    vFit ?? trainer,
+    // Mirion Beta non sta più fra le estensioni: staccata da Mirion (Marco, 29-11: «staccalo»)
     ...lista.filter(p => p.id !== 'piatto').map(voce))
   $('.in-fondo', nav)?.before(box)
   const [nome, resto] = location.hash.slice(1).split('?') // aperta direttamente su un software: la sua voce si accende subito
-  if (nome === 'clienti') trainer.setAttribute('aria-current', 'page')
+  if (nome === 'clienti') (vFit ?? trainer).setAttribute('aria-current', 'page')
+  if (nome === 'alpha' && /vista=noi/.test(resto ?? '')) $('[data-alpha-noi]', box)?.setAttribute('aria-current', 'page')
   if (nome === 'prodotto') $(`[data-prodotto="${CSS.escape(new URLSearchParams(resto ?? '').get('id') ?? '')}"]`, box)?.setAttribute('aria-current', 'page')
 }
 
@@ -114,7 +124,9 @@ export function paginaDi (pid, carta) {
   return PAGINE[carta] ? '#prodotto?id=' + encodeURIComponent(pid) + '&pagina=' + carta : null
 }
 // la card di un software sulla scrivania principale (id «p.<software>.<card>»): la sua pagina, o la scrivania del software
-export const paginaCompleta = id => { const [, pid, carta] = id.split('.'); return pid === 'trainer' ? '#clienti' : paginaDi(pid, carta) ?? '#prodotto?id=' + encodeURIComponent(pid) }
+// la card principale (Mirion Fit «Oggi», Mirion Trainer «I numeri») si ingrandisce lì, a schermo intero, con le altre card dentro
+export const paginaCompleta = id => { const [, pid, carta] = id.split('.'); if (pid === 'beta') return '#alpha?vista=noi'; if (pid === 'bank') return '#conti'; if (CATALOGO[pid]) return null; if (DENTRO[pid] === carta) return null; return pid === 'trainer' ? '#clienti' : paginaDi(pid, carta) ?? '#prodotto?id=' + encodeURIComponent(pid) }
+const DENTRO = { piatto: 'oggi', trainer: 'cifre' }
 function datiDi (p) {
   const c = {}
   return {
@@ -146,7 +158,9 @@ export function bottoneScrivania (p, carta, larga = LARGHE[carta] ?? 6) {
 
 // le card. dove: 'prodotto' (la sua scrivania) o 'principale' (la scrivania di tutto: in testa il nome del software, e «Apri»)
 function carta (p, quale, dati, rifai, dove) {
-  const sopra = dove === 'principale'
+  const pg = dove === 'dentro' ? paginaDi(p.id, quale) : null
+  const sopra = dove === 'dentro' ? (pg ? el('a', { class: 'quieto piccolo', href: pg, title: 'La pagina completa' }, ic('corners-out'), 'Pagina') : null)
+    : dove === 'principale'
     ? el('a', { class: 'quieto piccolo', href: '#prodotto?id=' + encodeURIComponent(p.id), title: `La scrivania di ${p.nome}` }, segno(p), p.nome)
     : bottoneScrivania(p, quale)
   const titolo = (dove === 'principale' && quale !== 'programma' ? `${CARTE[quale]}` : CARTE[quale])
@@ -195,7 +209,7 @@ function carta (p, quale, dati, rifai, dove) {
     })
   } else if (quale === 'oggi') {
     // sulla sua scrivania «Oggi» è breve: le calorie che restano e i macro; acqua, peso e allenamento hanno la loro card
-    riempi(async () => vistaOggi(p, await dati.oggi(), rifai)) // la card principale, completa anche in Mirion Fit (25-11 sera: «fai una card principale… per Mirion Fit»)
+    riempi(async () => { const v = vistaOggi(p, await dati.oggi(), rifai); return dove === 'dentro' ? v : [v, dentroOggi(p, dati, rifai)] }) // la card principale, completa anche in Mirion Fit (25-11 sera: «fai una card principale… per Mirion Fit»)
   } else if (quale === 'acqua') {
     riempi(async () => conNumeri(p, await dati.oggi(), d => [
       el('div', {}, el('b', { class: 'oggi-medio', testo: numero(d.acqua) }), el('span', { class: 'sopra', testo: ` / ${numero(d.obiettivo?.acqua)} ml` })),
@@ -260,6 +274,13 @@ function carta (p, quale, dati, rifai, dove) {
   return fascia('carta-prodotto carta-' + quale, titolo, sopra, corpo)
 }
 
+// tutte le card di Mirion Fit dentro «Oggi» (26-11-2026 notte): le icone, un clic e la card si apre lì; le card singole restano
+function dentroOggi (p, dati, rifai) {
+  const voci = carteDi(p).filter(c => c !== 'oggi').map(c => [c, CARTE[c]])
+  return carteDentro(p.id, voci, c => carta(p, c, dati, rifai, 'dentro'),
+    { inPiu: el('a', { class: 'quieto piccolo dentro-pagina', href: paginaDi(p.id, 'oggi'), title: 'Calorie e macro, la pagina completa' }, ic('arrow-square-out'), 'Calorie e macro') })
+}
+
 // «Oggi»: i numeri del giorno del software (Piatto: calorie, macro, acqua, peso, la settimana, gli esercizi se ci sono)
 export function vistaOggi (p, r, rifai) {
   if (r?.errore) return el('p', { class: 'vuoto', testo: 'Non si legge adesso: ' + r.errore })
@@ -298,6 +319,9 @@ export function vistaOggi (p, r, rifai) {
 export function cartaPerScrivania (id, rifai) {
   const [, pid, quale] = id.split('.')
   if (pid === 'trainer') return cartaTrainerPerScrivania(quale, rifai)
+  if (pid === 'beta') return cartaBeta(quale) // Mirion Beta, una sezione per card (alpha.js)
+  if (pid === 'bank') return cartaBank(quale) // Mirion Bank, la prima estensione (bank.js)
+  if (CATALOGO[pid]) return cartaEstensione(pid, quale) // le altre estensioni (catalogo-estensioni.js)
   const box = el('div', { class: 'carta-attesa' }, el('p', { class: 'vuoto', testo: 'Leggo…' }))
   prodotti().then(lista => {
     registraTitoli(lista)
@@ -330,6 +354,10 @@ export async function mostra (stanza, params) {
   const disposizione = () => MISURA.d.prodotti[id] ??= nuova()
   const dati = datiDi(p), ridisegna = () => disegna()
   const contenuti = Object.fromEntries(carteDi(p).map(c => [c, () => carta(p, c, dati, rifai, 'prodotto')]))
+  // la card «Accessi beta» non sta più qui: gli accessi dei trainer stanno tutti nella Palestra (Marco, 27-11: «tutto quello che è
+  // inerente agli accessi dei trainer lasciali su la palestra»). Chi l'aveva sulla scrivania di Mirion Fit la perde da qui
+  const titoli = { ...CARTE }
+  if (p.id === 'piatto') { const lay = disposizione(); lay.riquadri = lay.riquadri.filter(x => x.id !== 'beta') }
   // una scrivania di Piatto fatta prima delle card del giorno (0.1.10): il server ha messo le card nuove in fondo; una volta sola
   // vanno in cima, accese, e quelle del lavoro sul software si tolgono (si rimettono da «Card tolte»)
   if (haOggi(p)) {
@@ -396,10 +424,11 @@ export async function mostra (stanza, params) {
   // «la scrivania due»: tutto il programma, a pagina intera dentro Mirion (compare quando il riepilogo dice dov'è)
   // il programma del software, intero, dentro Mirion (le pagine complete delle card le disegna Mirion)
   const intera = el('a', { class: 'quieto piccolo prodotto-intera', href: '#gestionale?id=' + encodeURIComponent(p.id), hidden: haOggi(p) || (!p.programma?.ce && !p.online) }, ic('arrow-square-out'), 'Il programma')
-  const spazi = Object.fromEntries(carteDi(p).map(c => [c, () => paginaDi(p.id, c)]))
+  const spazi = Object.fromEntries(carteDi(p).filter(c => c !== DENTRO[p.id]).map(c => [c, () => paginaDi(p.id, c)]))
   const disegna = () => {
     const tolte = disposizione().riquadri.filter(r => r.nascosto && contenuti[r.id])
     stanza.replaceChildren(
+      p.id === 'piatto' ? schedeFitTrainer('fit') : '', // Mirion Fit e Mirion Trainer in una cosa sola (27-11-2026)
       el('div', { class: 'testata prodotto-testata' }, el('div', {},
         el('p', { class: 'sopra' }, el('a', { href: '#scrivania', testo: 'Scrivania' }), ' › Software'),
         el('h1', { class: 'prodotto-titolo' }, segno(p), p.nome)), intera,
@@ -408,10 +437,52 @@ export async function mostra (stanza, params) {
         el('span', { class: 'sopra piccolo', testo: 'le card si spostano, si allargano e si tolgono come sulla scrivania; «Metti sulla scrivania» le porta anche su quella principale' })),
       // «personalizzabile, ma solo con le cose inerenti alla sezione»: le sue card tolte sono icone in cima, un clic le apre
       // e «Qui» le rimette (Marco, 25-11 sera: «fai la stessa cosa… con card immettibili dalla dashboard»)
-      tolte.length ? iconeCard(contenuti, disegna, { titoli: CARTE, dove: disposizione, qui: 'qui' }) : '',
-      griglia(contenuti, ridisegna, { dove: disposizione, titoli: CARTE, spazi, vuoto: el('p', { class: 'vuoto', testo: 'Hai tolto tutte le card: sono fra le icone qui sopra.' }) }))
+      tolte.length ? iconeCard(contenuti, disegna, { titoli, dove: disposizione, qui: 'qui' }) : '',
+      haOggi(p) ? puntoFit(p, dati, carta => { const r = disposizione().riquadri.find(x => x.id === carta); if (r?.nascosto) { r.nascosto = false; r.gruppo = null; salva({ subito: true }); disegna() } document.querySelector(`.griglia-riquadri .riquadro[data-id="${carta}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }) : '',
+      griglia(contenuti, ridisegna, { dove: disposizione, titoli, spazi, vuoto: el('p', { class: 'vuoto', testo: 'Hai tolto tutte le card: sono fra le icone qui sopra.' }) }))
   }
   disegna()
+}
+
+// Il punto di Mirion Fit (Marco, 27-11-2026: «in questo spazio fammi una card principale che ha in modo strategico un po' tutto,
+// come la card delle task»): in cima alla scrivania di Mirion Fit, fissa, su tutta la larghezza. A sinistra le calorie che restano
+// e i macro; a destra un numero per ogni cosa (acqua, peso, sonno, allenamento, giorni di fila, la settimana). Ogni numero apre la
+// sua pagina completa, o rimette la sua card sulla scrivania di Fit se l'avevi tolta
+function puntoFit (p, dati, apriCarta) {
+  const box = el('section', { class: 'fit-punto', 'aria-label': 'Il punto di Mirion Fit' }, el('p', { class: 'vuoto', testo: 'Leggo i numeri di oggi…' }))
+  dati.oggi().then(r => {
+    const d = r?.dati
+    if (!d || d.pronto === false) return box.replaceChildren(el('p', { class: 'vuoto', testo: !d ? 'Nessun numero per oggi.' : 'Per cominciare serve il tuo profilo (peso, altezza, obiettivo): scrivilo nella card «Peso».' }))
+    const o = d.obiettivo ?? {}, m = d.mangiato ?? {}
+    const pc = (a, b) => b ? Math.min(100, Math.round((+a || 0) / b * 100)) : 0
+    const barra = (a, b, classe = '') => el('span', { class: 'oggi-barra ' + classe, role: 'progressbar', 'aria-valuenow': pc(a, b), 'aria-valuemin': 0, 'aria-valuemax': 100 }, el('i', { style: { width: pc(a, b) + '%' } }))
+    const voce = (icona, numero, nome, carta, attento = false) => {
+      const pg = PAGINE[carta] ? paginaDi(p.id, carta) : null
+      const dentro = [ic(icona), el('b', { testo: numero }), el('span', { testo: nome })]
+      return pg ? el('a', { class: 'punto-voce' + (attento ? ' attento' : ''), href: pg, title: `Apri: ${CARTE[carta] ?? nome}` }, ...dentro)
+        : el('button', { type: 'button', class: 'punto-voce' + (attento ? ' attento' : ''), title: `La card «${CARTE[carta] ?? nome}»`, onclick: () => apriCarta(carta) }, ...dentro)
+    }
+    const sett = (d.settimana ?? []).filter(g => +g.kcal > 0), media = sett.length ? sett.reduce((t, g) => t + +g.kcal, 0) / sett.length : null
+    const all = d.allenamento
+    const voci = [
+      voce('sparkle', `${numero(d.acqua)} ml`, `acqua su ${numero(o.acqua)}`, 'acqua', o.acqua && pc(d.acqua, o.acqua) < 50 && new Date().getHours() >= 15),
+      d.peso ? voce('arrows-vertical', `${d.peso.attuale ?? '—'} kg`, [d.peso.obiettivo ? `obiettivo ${d.peso.obiettivo}` : 'peso', d.peso.diff30 != null ? `${d.peso.diff30 > 0 ? '+' : ''}${d.peso.diff30} in 30 g` : null].filter(Boolean).join(' · '), 'peso') : null,
+      voce('target', all?.esercizi ? `${numero(all.esercizi)} esercizi` : 'riposo', all?.esercizi ? `${numero(all.serie)} serie · ${numero(all.volume)} kg` : 'nessun allenamento oggi', 'allenamento'),
+      d.sonno?.ore ? voce('clock', oreDiSonno(d.sonno.ore), 'di sonno', 'sonno', d.sonno.ore < 6) : voce('clock', '—', 'sonno non segnato', 'sonno'),
+      voce('check-circle', String(d.giorniDiFila ?? 0), d.giorniDiFila === 1 ? 'giorno di fila' : 'giorni di fila', 'settimana'),
+      media != null ? voce('calendar-dots', numero(media), 'kcal in media questa settimana', 'settimana', o.kcal && Math.abs(media - o.kcal) > o.kcal * .15) : null,
+      voce('arrows-out', numero(d.bruciate), 'kcal bruciate', 'attivita'),
+    ].filter(Boolean)
+    box.replaceChildren(
+      el('div', { class: 'fit-punto-kcal' },
+        el('small', { class: 'sopra', testo: 'Oggi · ' + new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) }),
+        el('a', { class: 'fit-punto-grande', href: paginaDi(p.id, 'oggi') ?? '#', title: 'Calorie e macro, la pagina completa' }, el('b', { class: 'oggi-grande', testo: numero(d.restano) }), el('span', { class: 'sopra', testo: ' kcal che restano' })),
+        el('small', { class: 'sopra', testo: `mangiate ${numero(m.kcal)} su ${numero(o.kcal)}` }), barra(m.kcal, o.kcal),
+        el('div', { class: 'oggi-macro' }, ...[['proteine', 'Proteine'], ['carboidrati', 'Carboidrati'], ['grassi', 'Grassi']].map(([k, t]) =>
+          el('div', {}, el('small', { class: 'sopra', testo: `${t} ${numero(m[k])}/${numero(o[k])} g` }), barra(m[k], o[k], k))))),
+      el('nav', { class: 'il-punto', 'aria-label': 'Il punto di oggi' }, ...voci))
+  }).catch(e => box.replaceChildren(el('p', { class: 'vuoto', testo: 'Non si legge adesso: ' + e.message })))
+  return box
 }
 
 // «Oggi» breve: le calorie che restano e i macro
@@ -503,7 +574,7 @@ function aggiungiCibo (p, pasto, rifai) {
 // «Allenamento»: il totale di oggi, gli esercizi fatti (✕ per toglierne uno) e il modulo per aggiungerne uno
 // Mirion Fit in Mirion come sull'app (Marco, 26-11-2026: «su Mirion desktop deve funzionare bene come sull'app… a card»):
 // il percorso con la seduta di oggi e il cerchio delle prestazioni, gli stessi della scheda «Allena» del telefono
-function cardPercorso (d) {
+export function cardPercorso (d) { // anche in Mirion Trainer, «Il mio percorso» (clienti.js, 27-11)
   const pc = d.percorso
   if (!pc) return el('p', { class: 'vuoto', testo: 'Nessun percorso: in Mirion Fit si sceglie un allenamento dalla libreria o se ne fa uno su misura.' })
   return [
@@ -568,6 +639,9 @@ function cardScheda (p, d, rifai) {
     s.nota ? el('p', { class: 'sopra piccolo', testo: s.nota }) : null]
 }
 // «La libreria»: gli allenamenti pronti, filtrati per livello; «Usa» lo fa diventare il tuo percorso (azione «libreria» di Mirion Fit)
+// il percorso su misura è tenuto per gli abbonamenti premium (Marco, 27-11 sera; Piatto app.js, PERCORSO_PREMIUM): niente «Usa»
+// finché è spento, come sul telefono. Il cliente si allena con la scheda del trainer
+const PERCORSO_PREMIUM = false
 let filtroLibreria = ''
 function cardLibreria (p, d, rifai) {
   const tutti = d.allenamentiPronti ?? []
@@ -576,7 +650,7 @@ function cardLibreria (p, d, rifai) {
   const elenco = el('ul', { class: 'libreria-voci' })
   const riempiElenco = () => elenco.replaceChildren(...tutti.filter(x => !filtroLibreria || x.livello === filtroLibreria).map(x => el('li', { class: d.percorso?.libreria === x.id ? 'scelto' : '' },
     el('div', {}, el('b', { testo: x.titolo }), el('small', { class: 'sopra', testo: [x.livello, x.obiettivo, `${x.giorni} giorni a settimana`, x.minuti ? `${x.minuti} min` : null].filter(Boolean).join(' · ') }), el('p', { class: 'sopra piccolo', testo: x.descrizione }), el('small', { class: 'sopra', testo: x.sedute.join(' · ') })),
-    d.percorso?.libreria === x.id ? el('span', { class: 'bene', testo: 'il tuo percorso' })
+    !PERCORSO_PREMIUM ? null : d.percorso?.libreria === x.id ? el('span', { class: 'bene', testo: 'il tuo percorso' })
       : el('button', { type: 'button', class: 'secondario piccolo', onclick: () => fai(p, { tipo: 'libreria', id: x.id }, rifai, `«${x.titolo}» è il tuo percorso: la seduta di oggi è nella card «Il tuo percorso».`) }, 'Usa'))))
   const filtri = el('div', { class: 'filtri-libreria bottoni' }, ...['', ...livelli].map(l => el('button', { type: 'button', class: 'quieto piccolo', 'aria-pressed': String(filtroLibreria === l), onclick: () => { filtroLibreria = l; for (const b of filtri.children) b.setAttribute('aria-pressed', String(b.dataset.l === l)); riempiElenco() }, 'data-l': l }, l || 'Tutti')))
   riempiElenco()

@@ -4,6 +4,67 @@
 // dopo un aggiornamento (server/rotte-sistema.mjs) leggono da qui. Niente DOM: lo usa anche il server.
 // A ogni versione nuova: una voce in cima, con le novità dette come le direbbe chi usa Mirion.
 export const VERSIONI = [
+  { versione: '0.1.65', data: '2026-11-30', titolo: 'Le API e quanto si usano, nella regia nuova', novita: [
+    'Nella regia nuova, la scheda «API e uso»: per ogni API collegata (Claude, Google, Meta, WhatsApp, Stripe, Telegram, Cal.com, Microsoft, LinkedIn, TikTok) vedi se funziona adesso e quante chiamate fa oggi, in 7 e in 30 giorni, giorno per giorno, con gli errori.',
+    'Mirion conta da sola ogni chiamata alle API: mai indirizzi, chiavi o contenuti, solo numeri.',
+    'La regia ha il suo aspetto: i temi Prugna, Mare, Salvia, Ambra e «La tua», da scegliere in alto a destra, con le icone sulle schede.',
+    'In «Numeri e costi» le spese di Claude sono in dollari, come le conta Anthropic.',
+  ] },
+  { versione: '0.1.64', data: '2026-11-29', titolo: 'Haiku lavora nella dashboard, e gli accessi in Flussi', novita: [
+    'Claude (Haiku) scrive davvero: prima a volte la risposta arrivava vuota e restava il testo fisso. Se non scrive, Mirion ti dice perché (chiave, credito, tetto di spesa).',
+    'In Adesso, «Cosa fare prima»: le 3 cose da fare per prime (scadute, poi oggi, poi per data). «Scegli con Haiku» le sceglie fra tutte e ti dice perché.',
+    'In Mirion Mail, «In breve»: chi ti ha scritto e cosa vuole, fra le mail da rispondere; Haiku lo riassume in poche righe, prima le urgenti.',
+    'In Numeri e contenuti: cosa dicono i tuoi numeri, e «Idee con Haiku» per i post dei giorni liberi; tocchi un’idea e va nel modulo.',
+    'In Flussi, Gli accessi: per ogni servizio chi ha accesso, il link per invitare e il ruolo da dare, senza mai mostrare una chiave.',
+    'I numeri delle task si toccano: «da fare», «scadute», «per oggi» aprono sotto la riga la lista di quelle task, con la spunta e Obsidian.',
+    'Fase 2 è solo la dashboard integrata «Adesso»: le card singole di Social sono tolte, e YouTube, TikTok e LinkedIn sono tendine dentro Social.',
+    'Tutto funziona anche senza IA: Haiku aiuta, non serve.',
+  ] },
+  { versione: '0.1.63', data: '2026-11-29', titolo: 'Numeri e contenuti in Adesso', novita: [
+    'In Adesso, sotto «Ti aspetta», i tuoi numeri in tessere: follower, post, interazioni, visualizzazioni, recensioni, incassi, abbonamenti, mail, messaggi e appuntamenti, con la freccia rispetto a prima.',
+    'Il grafico dei 30 giorni: tocchi una chip per vederne uno, più chip per vederli insieme.',
+    'Il calendario dei contenuti delle prossime due settimane, con gli appuntamenti accanto: «Programma» un post con giorno, ora e testo. L’ora te la propone Mirion da quando i tuoi post vanno meglio; Claude scrive il testo se vuoi.',
+    'Il giorno del post lo ritrovi in «Ti aspetta», con Copia e Pubblicato: Mirion non pubblica niente da sola.',
+  ] },
+  { versione: '0.1.62', data: '2026-11-29', titolo: 'Le API gratuite: Gmail, Calendar, Outlook, Telegram, Stripe, Cal.com e la P.IVA', novita: [
+    'Con un solo «Accedi con Google» nel centro di controllo Mirion legge anche Gmail e Google Calendar, oltre al Profilo dell’attività e a YouTube.',
+    'La posta di Gmail: leggi, archivi e rispondi nello stesso filo; Claude (Haiku) prepara la risposta, tu la leggi e la mandi.',
+    'Google Calendar: i prossimi appuntamenti e uno nuovo aggiunto da Mirion.',
+    'Mirion Imprese: scrivi una partita IVA e Mirion ti dice se è valida, con nome e indirizzo dal registro europeo (VIES), gratis.',
+    'Le altre API gratuite nel centro di controllo: Microsoft 365 (posta e calendario di Outlook), il bot Telegram (i messaggi dei clienti e le risposte), Stripe (saldo, incassi, abbonamenti) e Cal.com (le prenotazioni).',
+    'Mirion Social: il feed dei post è in ordine, dal più nuovo, diviso per giorno e con i filtri per piattaforma.',
+    'In Adesso, sotto la cosa da fare, «Ti aspetta»: mail, commenti, recensioni, messaggi, prenotazioni e incassi di tutte le API in una lista sola, dal più urgente; tocchi una voce e rispondi da lì.',
+  ] },
+  { versione: '0.1.61', data: '2026-11-29', titolo: 'Mirion Social con le API vere e il centro di controllo', novita: [
+    'Il centro di controllo delle API (in Flussi → Le API, e in Social → Collega le API): scrivi le chiavi di Meta, Google, TikTok, LinkedIn e Claude, restano cifrate sul computer; poi «Accedi» con la piattaforma.',
+    'Mirion Social in Adesso funziona davvero: le tendine Commenti, Post, Recensioni, Scrivi un post, WhatsApp, Numeri e Collegamenti, con i dati veri dei tuoi profili.',
+    'Una card per ogni API: Instagram, Pagina Facebook, WhatsApp, Recensioni Google, YouTube, TikTok, LinkedIn e Claude per Social.',
+    'Claude (Haiku) scrive le risposte ai commenti e alle recensioni e i post da un’idea in due parole: le leggi, le cambi se vuoi e le pubblichi tu.',
+    'Quando apri una casella, la tendina scende da sotto la casella che hai toccato invece di entrare da destra.',
+    'Flussi: toccando una card della mappa scende una tendina piccola, come se continuasse la card, con dove sta e in breve; «Apri tutto» mostra il resto. La mappa ha le corsie «Il lavoro» e «Le regole».',
+    'Mirion Trainer: puoi mettere in pausa l’accesso a Mirion Fit di un cliente, o chiudere Mirion Fit a tutti per un po’, senza perdere i dati.',
+    'Mirion Trainer più morbido e pulito: ogni pagina in una card sola, scelte a tema al posto dei menu del telefono, i check uno per giorno, l’invito che dà il codice per entrare.',
+  ] },
+  { versione: '0.1.60', data: '2026-11-27', titolo: 'Le pagine nuove arrivano subito, e la stanza Flussi', novita: [
+    'Le pagine nuove di Mirion arrivano in un paio di minuti invece di dieci: Mirion controlla quando la apri, quando torni sulla finestra, con «Aggiornami» e ogni 2 minuti, e si ricarica da sola appena non stai scrivendo.',
+    'La stanza Flussi nella barra a sinistra: i piani a passi di Claude Code e la mappa del sistema.',
+    'In cima alla scrivania le cartelle piccole: Mirion Task e una per ogni estensione; l’ordine delle card si sceglie con il menu di Mirion. In Mirion Fit la card «Il punto» sta in cima.',
+    'Mirion Trainer: le schede pronte da mandare ai clienti, anche sull’app, e il QR del trainer con chi entra.',
+    'Le task nuove non arrivano più in automatico: solo quando lo chiedi, al massimo 10 alla volta.',
+  ] },
+  { versione: '0.1.59', data: '2026-11-27', titolo: 'Le pagine di Mirion arrivano dal web', novita: [
+    'Da questa versione le pagine di Mirion (quello che vedi: card, stanze, colori) si aggiornano dal web in pochi secondi, senza installare niente: Mirion controlla ogni 10 minuti e scarica solo i file cambiati.',
+    'Quando arrivano pagine nuove te lo dice una notifica: si vedono alla prossima apertura, o subito con «Vedi adesso». Il tuo Cervello e i tuoi dati restano sul computer, non vanno online.',
+    'Ogni pagina arriva solo con la firma di Marco ed è controllata file per file. Senza rete usi le ultime pagine scaricate; se le pagine nuove non partissero, Mirion torna da sola a quelle installate.',
+  ] },
+  { versione: '0.1.58', data: '2026-11-27', titolo: 'Le card per urgenza', novita: [
+    'Sulla scrivania, accanto a «Nuova scrivania», scegli l’ordine delle card: «Come le hai messe» o «Per urgenza». Per urgenza in cima vanno Adesso, le task scadute e le cose di oggi e di domani, poi le altre nel tuo ordine.',
+    'È solo un modo di guardare: tornando a «Come le hai messe» la scrivania è quella di prima. La scelta resta su questo computer.',
+  ] },
+  { versione: '0.1.57', data: '2026-11-27', titolo: 'I telefoni nella barra a sinistra', novita: [
+    '«Le app sul telefono» si apre da «Telefoni», nella barra a sinistra subito sotto la Scrivania: Mirion Fit e Mirion Trainer come sul telefono, in una pagina tutta loro. Dalla scrivania la card si toglie; se la vuoi anche lì la rimetti da Personalizza.',
+    'In Mirion Fit e in Mirion Trainer sul computer tutte le card stanno dentro la card principale: sono icone che si aprono lì, anche a schermo intero.',
+  ] },
   { versione: '0.1.56', data: '2026-11-26', titolo: 'File e immagini nella chat della squadra', novita: [
     'Nella chat della Squadra alleghi file e immagini: con la graffetta, incollandole (Ctrl V) o trascinandole sulla chat. Fino a 6 per messaggio, 20 MB l’uno.',
     'Le immagini si vedono nella chat e si aprono grandi con un clic; gli altri file si salvano con un clic. Viaggiano con GitHub come i messaggi e si vedono anche in Obsidian.',

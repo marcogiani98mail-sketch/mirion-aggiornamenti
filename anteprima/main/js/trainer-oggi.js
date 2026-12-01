@@ -60,3 +60,30 @@ export const quandoBreve = q => {
   if (g <= 0) { const m = Math.max(0, Math.round((Date.now() - Date.parse(q)) / 60000)); return m < 60 ? `${m} min fa` : `${Math.floor(m / 60)} h fa` }
   return g === 1 ? 'ieri' : `${g} giorni fa`
 }
+
+// l'etichetta di una cosa da guardare (le dashboard nuove, 27-11-2026): [testo, tono] per CR.pill, uguale su telefono e computer
+export const etichettaGuarda = v => v.peso >= 90 ? ['urgente', 'presto']
+  : /progress/i.test(v.titolo) ? ['progresso', 'viola'] : /ferm/i.test(v.titolo) ? ['scrivigli', ''] : /messagg/i.test(v.titolo) ? ['messaggio', 'viola'] : ['guarda', 'viola']
+
+// le icone delle cose da guardare (27-11-2026 notte, Marco: «a tema queste icone»): righe bianche su fondo sfumato, come i riquadri,
+// al posto delle emoji. Uguali su telefono e computer.
+const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`
+const ICONE_GUARDA = {
+  dolore: SVG('<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/><path d="M12 9v5M9.5 11.5h5"/>'),
+  fastidio: SVG('<path d="M12 4 3 19h18z"/><path d="M12 10v4M12 17h.01"/>'),
+  fatica: SVG('<path d="M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z"/>'),
+  salto: SVG('<circle cx="12" cy="12" r="8"/><path d="M10 9v6M14 9v6"/>'),
+  scheda: SVG('<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>'),
+  messaggio: SVG('<path d="M4 6h16v10H8l-4 4z"/>'),
+  progresso: SVG('<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M9 20h6"/>'),
+  fermo: SVG('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
+  cerchio: SVG('<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M12 8v4l3 2"/>'),
+}
+export const iconaGuarda = v => {
+  const t = String(v?.tipo ?? '')
+  if (t === 'avviso-dolore') return ICONE_GUARDA.dolore
+  if (t === 'avviso-salto') return ICONE_GUARDA.salto
+  if (t === 'avviso-scheda') return ICONE_GUARDA.scheda
+  if (t.startsWith('avviso-')) return ICONE_GUARDA.messaggio
+  return ICONE_GUARDA[t] ?? ICONE_GUARDA.messaggio
+}

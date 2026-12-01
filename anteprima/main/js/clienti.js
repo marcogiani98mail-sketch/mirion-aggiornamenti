@@ -6,17 +6,21 @@
 // Piatto e quelle in più dei check-in (come sta, i messaggi). I dati arrivano dai clienti (server/clienti.mjs) e stanno nel cervello.
 // Ci sono anche i clienti di Claudio, l'app per palestre (server/claudio.mjs; Marco: «non tutti usano l'app… farli processare nel
 // grafico, in caso ce li hanno»): peso e misure, allenamenti, record, abbonamento e ingressi. Ognuno ha le card di quello che ha.
+import { DOMANDE_CHECK, storiaCheck, giornoCheck, quandoCheck } from './check-storia.js'
 import { el, api, notifica } from './base.js'
 import { ic } from './icone.js'
 import { carta, barra, colonne, grafico } from './pagine-piatto.js'
-import { schedeTrainer, eTitolare, accendiVoce, NOME as TRAINER, CARTE_TRAINER, LARGHE_TRAINER } from './schede-trainer.js'
-import { griglia, iconeCard } from './riquadri.js'
+import * as CR from './cruscotto.js'
+import { schedeTrainer, schedeFitTrainer, eTitolare, accendiVoce, NOME as TRAINER, CARTE_TRAINER, LARGHE_TRAINER } from './schede-trainer.js'
+import { griglia, iconeCard, carteDentro } from './riquadri.js'
+import { daDovePartire, trovaScheda, salvaMia, caricaMie } from './schede-pronte.js'
 import { MISURA } from './su-misura.js'
-import { bottoneScrivania } from './prodotto.js'
+import { bottoneScrivania, cardPercorso } from './prodotto.js'
 import { conIA, pulsantiIA, obsidian } from './ia.js'
 import { leggiNota } from './markdown.js'
-import { daGuardare, squadra, quandoBreve } from './trainer-oggi.js'
+import { daGuardare, squadra, quandoBreve, etichettaGuarda, iconaGuarda } from './trainer-oggi.js'
 import { colorabile } from './colora.js'
+const linkApp = u => { try { const x = new URL(u); return x.origin + x.pathname } catch { return u ?? '' } } // (28-11) si entra solo con il codice: il link serve a trovare l'app
 
 const n = v => Number.isFinite(+v) ? Math.round(+v).toLocaleString('it-IT') : '—'
 const virgola = v => Number.isFinite(+v) ? (+v).toLocaleString('it-IT', { maximumFractionDigits: 1 }) : '—'
@@ -70,16 +74,18 @@ function conta (nodo, fino) {
   const passo = t => { const k = Math.min(1, (t - t0) / dura), e = 1 - Math.pow(1 - k, 3); nodo.textContent = n(fino * e); if (k < 1) requestAnimationFrame(passo) }
   requestAnimationFrame(passo); return nodo
 }
+// le calorie di oggi nel mezzo anello del cruscotto comune (27-11-2026, le dashboard nuove), con l'obiettivo sotto
+const daHtml = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild }
 function anello (fatto, obiettivo, grande = false) {
-  const r = grande ? 54 : 34, lato = (r + 8) * 2, giro = 2 * Math.PI * r, pc = obiettivo ? Math.min(1.25, fatto / obiettivo) : 0
-  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  s.setAttribute('viewBox', `0 0 ${lato} ${lato}`); s.setAttribute('class', 'anello-cliente' + (grande ? ' grande' : '') + (pc > 1.1 ? ' oltre' : ''))
-  s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${n(fatto)} kcal su ${n(obiettivo)}`)
-  s.innerHTML = `<circle cx="${lato / 2}" cy="${lato / 2}" r="${r}" class="fondo"/><circle cx="${lato / 2}" cy="${lato / 2}" r="${r}" class="pieno" stroke-dasharray="${giro}" stroke-dashoffset="${giro}" transform="rotate(-90 ${lato / 2} ${lato / 2})"/>`
-  const pieno = s.querySelector('.pieno'), fine = giro * (1 - Math.min(1, pc))
-  requestAnimationFrame(() => requestAnimationFrame(() => { pieno.style.strokeDashoffset = fine }))
-  return el('div', { class: 'anello-box' + (grande ? ' grande' : '') }, s, el('div', { class: 'anello-centro' }, conta(el('b'), fatto), el('small', { testo: `/ ${n(obiettivo)} kcal` })))
+  const pc = obiettivo ? fatto / obiettivo : 0
+  return el('div', { class: 'anello-box mezzo' + (grande ? ' grande' : '') },
+    daHtml(CR.mezzoAnello(Math.min(1, pc), n(fatto), `su ${n(obiettivo)} kcal`, { classe: pc > 1.1 ? 'oltre' : '', etichetta: `${n(fatto)} kcal su ${n(obiettivo)}` })))
 }
+// una barra con nome, valore e obiettivo (proteine, acqua…), come nelle app
+const riga = (nome, fatto, meta, unita = 'g', classe = '') => daHtml(CR.barra(nome, Number(fatto) || 0, meta || null, { unita, classe: meta && fatto > meta * 1.15 ? 'oltre' : classe }))
+const righeMacro = (m, ob, acqua) => el('div', { class: 'cr-barre-lista' },
+  ...[['proteine', 'Proteine'], ['carboidrati', 'Carboidrati'], ['grassi', 'Grassi']].map(([k, t]) => riga(t, m?.[k], ob?.[k])),
+  riga('Acqua', (acqua ?? 0) / 1000, (ob?.acqua ?? 2000) / 1000, 'l'))
 // la linea del peso, piccola
 function linea (pesi) {
   if (!pesi || pesi.length < 2) return null
@@ -112,8 +118,7 @@ export async function mostra (stanza, params) {
   const carte = el('div', { class: 'trainer-carte' })
   const disegna = () => {
     const tolte = disposizione().riquadri.filter(r => r.nascosto && contenuti[r.id])
-    carte.replaceChildren(tolte.length ? iconeCard(contenuti, disegna, { titoli: CARTE_TRAINER, dove: disposizione, qui: 'qui' }) : '',
-      griglia(contenuti, disegna, { dove: disposizione, titoli: CARTE_TRAINER, vuoto: el('p', { class: 'vuoto', testo: 'Hai tolto tutte le card: sono fra le icone qui sopra.' }) }))
+    carte.replaceChildren(tolte.length ? iconeCard(contenuti, disegna, { titoli: CARTE_TRAINER, dove: disposizione, qui: 'qui' }) : '', cartaUnica(d, rifai, disposizione()))
   }
   disegna()
   stanza.replaceChildren(el('div', { class: 'clienti' },
@@ -131,10 +136,32 @@ export async function mostra (stanza, params) {
         el('button', { type: 'button', class: 'secondario', title: 'Mirion Trainer sul telefono: i clienti, quello da guardare oggi, la chat e le schede', onclick: () => trainerTelefono(fai) }, ic('device-mobile'), 'Sul telefono'),
         // «Prova con clienti inventati» tolto il 26-11 sera (Marco: «togli i clienti prova dalla trainer»): la prova sta nell'anteprima web
         demo ? el('button', { type: 'button', class: 'secondario', onclick: async () => { await fai({ azione: 'via-demo' }, 'Tolti i clienti inventati.'); rifai() } }, 'Togli la prova') : null)),
-    el('p', { class: 'sopra piccolo trainer-spiega', testo: 'Le card si spostano, si allargano e si tolgono come sulla scrivania; «Metti sulla scrivania» le porta anche su quella principale, accanto al tuo Mirion Fit.' }),
+    el('p', { class: 'sopra piccolo trainer-spiega', testo: 'Tutto in una card, come il Diario di Mirion Fit. Le card tolte restano fra le icone qui sopra; ogni pezzo si mette anche sulla scrivania principale.' }),
     carte,
     el('p', { class: 'sopra piccolo clienti-nota', testo: `I dati di chi condivide da qui stanno solo su questo computer, in «Delion/Clienti PT/<nome>» (non vanno su GitHub, non li vede nessun altro): la scheda e i check-in si leggono anche in Obsidian. ${d.claudio?.ce ? 'Quelli del gestionale della palestra (peso e misure, allenamenti, abbonamento) Mirion li legge dal gestionale su questo computer, senza copiarli nel cervello; lo stesso cliente si unisce dal nome. ' : ''}Sono dati sulla salute: si condividono solo con il consenso del cliente, che può smettere quando vuole.` }),
     d.claudio?.errore ? el('p', { class: 'sopra piccolo presto', testo: d.claudio.errore }) : null))
+}
+
+// Tutto in una card sola, come il Diario di Mirion Fit (27-11-2026 notte, Marco: «unisci tutto ad una singola come abbiamo fatto su
+// diario, tutte le pagine… sullo stesso stile… tassello per tassello»): in cima i numeri, poi due colonne (a sinistra quello da
+// guardare, le sedute, le schede e il tuo Mirion Fit; a destra il cerchio, l'invito e il tuo percorso), in fondo i clienti. Ogni pezzo
+// è la card di prima senza il suo riquadro, con l'icona sfumata a tema; quelli tolti (✕) non ci sono, e tornano dalle icone in cima.
+const ICONE_PEZZI = { cifre: 'squares-four', guarda: 'eye', squadra: 'target', sedute: 'calendar-dots', invita: 'user-plus', fit: 'device-mobile', percorso: 'sparkle', schede: 'notebook', clienti: 'users-three' }
+const COLONNE_UNICA = { cifre: 'cima', clienti: 'fondo', squadra: 'dx', invita: 'dx', percorso: 'dx' }
+function cartaUnica (d, rifai, disp) {
+  const accese = disp.riquadri.filter(r => !r.nascosto && CARTE_TRAINER[r.id]).map(r => r.id)
+  const parti = { cima: [], sx: [], dx: [], fondo: [] }
+  for (const c of accese) {
+    const n = cartaTrainer(c, d, rifai, 'dentro')
+    n.classList.remove('fascia', 'cruscotto-carta'); n.classList.add('pezzo-unica')
+    const h = n.querySelector(':scope > header'); if (h) h.prepend(el('span', { class: 'pezzo-icona', 'aria-hidden': 'true' }, ic(ICONE_PEZZI[c] ?? 'sparkle')))
+    parti[COLONNE_UNICA[c] ?? 'sx'].push(n)
+  }
+  if (!accese.length) return el('p', { class: 'vuoto', testo: 'Hai tolto tutte le card: sono fra le icone qui sopra.' })
+  return el('section', { class: 'fascia trainer-unica cruscotto-carta' },
+    ...parti.cima,
+    parti.sx.length || parti.dx.length ? el('div', { class: 'unica-colonne' }, el('div', { class: 'unica-sx' }, ...parti.sx), el('div', { class: 'unica-dx' }, ...parti.dx)) : null,
+    ...parti.fondo)
 }
 
 // la dashboard a card (Marco, 25-11-2026: «nella versione desktop usiamo le card»): sopra i clienti, tre card che dicono subito
@@ -151,29 +178,30 @@ const vaiA = id => '#clienti?id=' + encodeURIComponent(id)
 export function cartaTrainer (quale, d, rifai, dove = 'trainer') {
   const sopra = dove === 'principale'
     ? el('a', { class: 'quieto piccolo', href: '#clienti', title: 'La dashboard di Mirion Trainer' }, el('span', { class: 'voce-iniziale voce-icona', 'aria-hidden': 'true' }, el('img', { src: './mirion-trainer.svg', alt: '' })), TRAINER)
-    : bottoneScrivania({ id: 'trainer' }, quale, LARGHE_TRAINER[quale])
+    : dove === 'dentro' ? null : bottoneScrivania({ id: 'trainer' }, quale, LARGHE_TRAINER[quale])
   const fai = async (corpo, detto) => { try { const r = await api('/api/clienti', corpo); if (detto) notifica(detto); return r } catch (e) { notifica(e.message, { tipo: 'sempre' }) } }
   const clienti = d.clienti ?? [], corpo = []
   if (quale === 'cifre') {
     const sq = squadra(clienti), attivi = clienti.filter(c => !fermo(c)).length
     const novita = clienti.reduce((t, c) => t + (c.checkin ?? []).filter(k => giorniDa(k.quando) <= 1 && k.messaggio).length + (c.ultimoMessaggio && c.ultimoMessaggio.da !== 'trainer' && giorniDa(c.ultimoMessaggio.quando) <= 1 ? 1 : 0), 0)
+    // tutte le card di Mirion Trainer dentro «I numeri» (Marco, 26-11-2026 notte): le icone, un clic e la card si apre lì
+    const dentro = dove === 'dentro' ? null : carteDentro('trainer', Object.entries(CARTE_TRAINER).filter(([c]) => c !== 'cifre'), c => cartaTrainer(c, d, rifai, 'dentro'))
     corpo.push(el('div', { class: 'clienti-cifre' },
       ...[[clienti.length, 'clienti'], [attivi, 'attivi negli ultimi 3 giorni'], [sq.allenati, 'allenati in settimana'], [sq.cerchio ?? '–', 'cerchio medio'], [clienti.length - attivi, 'fermi da 3 giorni o più', clienti.length - attivi ? 'presto' : ''], [novita, 'messaggi nelle ultime 24 ore', novita ? 'bene' : '']].map(([v, t, cls], i) =>
         el('div', { class: 'cifra clienti-cifra ' + (cls ?? ''), style: { '--i': i } }, typeof v === 'number' ? conta(el('b'), v) : el('b', { testo: v }), el('span', { testo: t })))),
     clienti.some(c => !conApp(c)) && clienti.some(conApp) || clienti.some(c => c.soloNota) ? el('p', { class: 'sopra piccolo legenda-fit' },
-      el('span', { class: 'pallino-fit si' }), ` ${clienti.filter(conApp).length} con l’app Mirion Fit`, ' · ', el('span', { class: 'pallino-fit no' }), ` ${clienti.filter(c => !conApp(c)).length} senza (i dati dai check-in, dal gestionale o dalla sua nota)`) : null)
+      el('span', { class: 'pallino-fit si' }), ` ${clienti.filter(conApp).length} con l’app Mirion Fit`, ' · ', el('span', { class: 'pallino-fit no' }), ` ${clienti.filter(c => !conApp(c)).length} senza (i dati dai check-in, dal gestionale o dalla sua nota)`) : null, dentro)
   } else if (quale === 'guarda') {
     const lista = daGuardare(clienti)
     corpo.push(el('small', { class: 'sopra', testo: lista.length ? `${lista.length} ${lista.length === 1 ? 'cosa' : 'cose'} · le più urgenti in cima` : 'tutto tranquillo' }),
       lista.length ? el('ul', { class: 'guarda-elenco' }, ...lista.slice(0, dove === 'principale' ? 6 : 20).map(v => el('li', { class: 'guarda-' + v.tipo.split('-')[0] + (v.peso >= 90 ? ' urgente' : '') },
-        el('a', { href: vaiA(v.id) }, el('span', { class: 'guarda-icona', 'aria-hidden': 'true', testo: v.icona }),
-          el('div', {}, el('small', { class: 'sopra', testo: [v.nome, quandoBreve(v.quando)].filter(Boolean).join(' · ') }), el('b', { testo: v.titolo }), v.testo ? el('p', { testo: v.testo }) : null)))))
-        : el('p', { class: 'sopra', testo: 'Nessun dolore, nessun avviso, nessuno fermo. Quando un cliente scrive dall’app o segna un fastidio a fine seduta, compare qui.' }))
+        el('a', { href: vaiA(v.id) }, el('span', { class: 'guarda-icona guarda-icona-tema', 'aria-hidden': 'true' }, daHtml(iconaGuarda(v))),
+          el('div', {}, el('small', { class: 'sopra', testo: [v.nome, quandoBreve(v.quando)].filter(Boolean).join(' · ') }), el('b', { testo: v.titolo }), v.testo ? el('p', { testo: v.testo }) : null), daHtml(CR.pill(...etichettaGuarda(v)))))))
+        : el('p', { class: 'sopra mancanza', testo: 'Nessun dolore, nessun avviso, nessuno fermo. Quando un cliente scrive dall’app o segna un fastidio a fine seduta, compare qui.' }))
   } else if (quale === 'squadra') {
     const sq = squadra(clienti)
     corpo.push(el('small', { class: 'sopra', testo: `${sq.allenati} su ${sq.clienti} allenati in settimana · le serie per gruppo muscolare e la costanza, 4 settimane` }),
-      el('div', { class: 'cruscotto-media' }, el('b', { testo: sq.cerchio ?? '–' }), el('span', { class: 'sopra', testo: sq.cerchio != null ? 'su 100, in media' : 'ancora nessun cerchio' }),
-        sq.fastidi ? el('em', { class: 'presto', testo: `${sq.fastidi} ${sq.fastidi === 1 ? 'seduta' : 'sedute'} con un fastidio in 14 giorni` }) : null),
+      daHtml(`<div class="cruscotto-mezzo">${CR.mezzoAnello((sq.cerchio ?? 0) / 100, sq.cerchio ?? '–', sq.cerchio != null ? 'su 100, in media' : 'ancora nessun cerchio', { etichetta: `Il cerchio medio della squadra: ${sq.cerchio ?? 'nessuno'} su 100` })}${sq.classifica.length > 1 ? CR.tre([[sq.classifica[0].punteggio, `${escSvg(sq.classifica[0].nome.split(' ')[0])}, il più alto`], [sq.classifica.length, 'clienti'], [sq.classifica.at(-1).punteggio, `${escSvg(sq.classifica.at(-1).nome.split(' ')[0])}, il più basso`]]) : ''}${sq.fastidi ? `<div class="cruscotto-centro">${CR.pill(`${sq.fastidi} ${sq.fastidi === 1 ? 'seduta' : 'sedute'} con un fastidio in 14 giorni`, 'presto')}</div>` : ''}</div>`),
       sq.classifica.length ? el('ol', { class: 'cruscotto-classifica' }, ...sq.classifica.slice(0, dove === 'principale' ? 6 : 30).map(x => el('li', {},
         el('a', { href: vaiA(x.id), title: [x.costanza != null ? `costanza ${x.costanza}%` : null, x.debole ? `da spingere: ${x.debole.toLowerCase()}` : null].filter(Boolean).join(' · ') },
           el('span', { testo: x.nome }), el('i', { style: { '--pieno': x.punteggio + '%' }, class: x.punteggio < 55 ? 'basso' : '' }), el('b', { testo: x.punteggio }),
@@ -181,12 +209,16 @@ export function cartaTrainer (quale, d, rifai, dove = 'trainer') {
         : el('p', { class: 'sopra', testo: 'Il cerchio arriva quando i clienti si allenano con Mirion Fit.' }))
   } else if (quale === 'sedute') {
     const oggi = clienti.filter(c => c.piatto?.allena?.percorso?.oggi)
-    corpo.push(oggi.length ? el('ul', { class: 'pasto-voci' }, ...oggi.map(c => { const pc = c.piatto.allena.percorso; return el('li', {}, el('a', { href: vaiA(c.id) }, el('span', { testo: c.nome }), el('small', { class: 'sopra', testo: `${pc.oggi}${pc.di ? ` · ${pc.fatti}/${pc.di} esercizi` : ''}` }))) }))
+    corpo.push(oggi.length ? el('ul', { class: 'pasto-voci sedute-oggi' }, ...oggi.map(c => { const pc = c.piatto.allena.percorso; return el('li', {}, el('a', { href: vaiA(c.id), class: 'sedute-riga' }, el('div', {}, el('b', { testo: c.nome }), el('small', { class: 'sopra', testo: pc.oggi })), pc.di ? daHtml(CR.barra('Esercizi fatti', pc.fatti ?? 0, pc.di, { classe: pc.fatti >= pc.di ? 'fatto' : '' })) : null)) }))
       : el('p', { class: 'sopra', testo: 'Quando i clienti scelgono un percorso in Mirion Fit (la scheda «Allena»), qui vedi la seduta di oggi di ognuno.' }))
   } else if (quale === 'invita') {
     corpo.push(invitoInCarta(d, fai, rifai))
   } else if (quale === 'fit') {
     corpo.push(mioFit())
+  } else if (quale === 'percorso') {
+    corpo.push(mioPercorso())
+  } else if (quale === 'schede') {
+    corpo.push(mandaSchede(clienti, rifai, dove))
   } else if (quale === 'clienti') {
     const griglia = el('div', { class: 'clienti-griglia' }, ...clienti.map((c, i) => cartaCliente(c, i)))
     const cerca = el('input', { type: 'search', class: 'trainer-cerca', placeholder: 'Cerca un cliente', 'aria-label': 'Cerca un cliente', oninput: () => { const q = cerca.value.trim().toLowerCase(); clienti.forEach((c, i) => { griglia.children[i].hidden = Boolean(q) && !c.nome.toLowerCase().includes(q) }) } })
@@ -195,6 +227,43 @@ export function cartaTrainer (quale, d, rifai, dove = 'trainer') {
   }
   return el('section', { class: `fascia carta-trainer carta-trainer-${quale} cruscotto-carta`, 'aria-label': CARTE_TRAINER[quale] },
     el('header', {}, el('h2', { testo: CARTE_TRAINER[quale] }), sopra), el('div', { class: 'carta-corpo' }, ...corpo.filter(Boolean)))
+}
+
+// «Le schede» (Marco, 27-11-2026: «dai la possibilità da Mirion Trainer di portare schedine al proprio cliente»): dalla dashboard
+// si sceglie una scheda pronta (o una delle mie), si spuntano i clienti e si manda a tutti; sotto, chi ha già la sua scheda. Esercizio
+// per esercizio e con i kg di ognuno si cambia nella pagina del cliente («La scheda», con «Parti da» e «Proponi in base a come va»)
+function mandaSchede (clienti, rifai, dove) {
+  const box = el('div', { class: 'manda-schede' }), possibili = clienti.filter(c => c.online && !c.tolto)
+  let scelta = null
+  const titolo = el('input', { maxlength: 60, placeholder: 'Il titolo della scheda', 'aria-label': 'Il titolo della scheda' })
+  const anteprima = el('ol', { class: 'manda-schede-esercizi' })
+  const spunte = possibili.map(c => el('label', { class: 'manda-schede-cliente' }, el('input', { type: 'checkbox', value: c.id }), el('span', { testo: c.nome }), el('small', { class: 'sopra', testo: c.scheda ? `ora: ${c.scheda.titolo || 'senza titolo'}` : 'nessuna scheda' })))
+  const virgola = v => String(v).replace('.', ',')
+  const mostra = sch => {
+    scelta = sch; titolo.value = sch?.titolo ?? ''
+    anteprima.replaceChildren(...(sch?.esercizi ?? []).map(e => el('li', {}, el('b', { testo: e.nome }), el('small', { class: 'sopra', testo: ` ${e.serie} × ${e.rip}${e.kg ? ` · ${virgola(e.kg)} kg` : ''}${e.recupero ? ` · recupero ${e.recupero} s` : ''}` }))))
+    invio.hidden = !sch
+  }
+  const manda = el('button', { type: 'button', class: 'primario', onclick: async () => {
+    const chi = spunte.map(l => l.querySelector('input')).filter(i => i.checked).map(i => possibili.find(c => c.id === i.value))
+    if (!chi.length) return notifica('Spunta almeno un cliente.')
+    const sch = { ...scelta, titolo: titolo.value.trim() || scelta.titolo }
+    manda.disabled = true; let ok = 0
+    for (const c of chi) { try { await api('/api/clienti', { azione: 'scheda', id: c.id, scheda: { titolo: sch.titolo, nota: sch.nota ?? '', esercizi: sch.esercizi } }); ok++ } catch (e) { notifica(`${c.nome}: ${e.message}`, { tipo: 'sempre' }) } }
+    manda.disabled = false
+    if (ok) { notifica(`«${sch.titolo}» è arrivata a ${ok === 1 ? chi[0].nome : ok + ' clienti'} in Mirion Fit.`); rifai() }
+  } }, ic('paper-plane-right'), 'Manda')
+  const invio = el('div', { class: 'manda-schede-invio', hidden: true }, titolo, anteprima,
+    possibili.length ? el('div', { class: 'manda-schede-clienti' }, el('small', { class: 'sopra', testo: 'A chi la mandi' }), ...spunte) : null,
+    el('div', { class: 'bottoni' }, manda, el('small', { class: 'sopra', testo: 'I kg e gli esercizi di ognuno li cambi nella sua pagina, nella card «La scheda».' })))
+  const hanno = possibili.filter(c => c.scheda)
+  box.append(...[
+    possibili.length ? partiDa(mostra) : el('p', { class: 'sopra', testo: 'Le schede arrivano ai clienti di Mirion Fit online: invitane uno con «Invita un cliente».' }),
+    possibili.length ? invio : null,
+    hanno.length ? el('div', { class: 'manda-schede-hanno' }, el('small', { class: 'sopra', testo: 'Chi ha già la sua scheda' }),
+      el('ul', { class: 'pasto-voci' }, ...hanno.slice(0, dove === 'principale' ? 6 : 40).map(c => el('li', {}, el('a', { href: vaiA(c.id) }, el('span', { testo: c.nome }),
+        el('small', { class: 'sopra', testo: [c.scheda.titolo || 'senza titolo', c.scheda.esercizi?.length ? `${c.scheda.esercizi.length} esercizi` : null, c.scheda.quando ? `del ${new Date(c.scheda.quando).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}` : null].filter(Boolean).join(' · ') })))))) : null].filter(Boolean))
+  return box
 }
 
 // «Invita un cliente» dentro la card, come su Mirion Trainer sul telefono: il QR, il link e il codice, senza finestre
@@ -212,16 +281,16 @@ function invitoInCarta (d, fai, rifai) {
   async function crea (_, quale = azione) {
     const r = await fai({ azione: quale }); if (!r) return
     const t = document.createElement('template'); t.innerHTML = r.qr ?? ''
-    const codice = r.online ? ((/[?&]k=([\w.~-]+)/.exec(r.url) || [])[1] ?? '') : ''
+    const codice = r.online ? ((/[?&]k=([\w.~-]+)/.exec(r.url) || [])[1] ?? '') : '', url = codice ? linkApp(r.url) : r.url
     const copia = async (x, detto) => { try { await navigator.clipboard.writeText(x); notifica(detto) } catch { notifica('Non riesco a copiare: seleziona il testo e copialo.', { tipo: 'sempre' }) } }
     box.replaceChildren(el('div', { class: 'trainer-invito-fatto' },
       el('div', { class: 'invito-qr' }, t.content.firstChild ?? ''),
       el('div', {},
-        el('p', { class: 'sopra piccolo', testo: r.online ? 'Fallo inquadrare con la fotocamera: si apre Mirion Fit con il suo link personale, che vale finché lo segui.' : `Sulla stessa Wi-Fi. Vale una volta, fino a domani alle ${r.scade ? new Date(r.scade).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '—'}.` }),
-        el('small', { class: 'sopra', testo: 'Il link' }), el('code', { class: 'telefono-indirizzo invito-url', testo: r.url ?? '' }),
-        codice ? el('small', { class: 'sopra', testo: 'Il codice (Mirion Fit → Trainer → incollalo)' }) : null, codice ? el('code', { class: 'telefono-indirizzo invito-url invito-codice', testo: codice }) : null,
+        el('p', { class: 'sopra piccolo', testo: r.online ? 'Il cliente apre Mirion Fit (dal QR o dal link) e scrive il codice, che vale finché lo segui.' : `Sulla stessa Wi-Fi. Vale una volta, fino a domani alle ${r.scade ? new Date(r.scade).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '—'}.` }),
+        el('small', { class: 'sopra', testo: codice ? 'Il link per trovare l’app' : 'Il link' }), el('code', { class: 'telefono-indirizzo invito-url', testo: url ?? '' }),
+        codice ? el('small', { class: 'sopra', testo: 'Il codice per entrare in Mirion Fit' }) : null, codice ? el('code', { class: 'telefono-indirizzo invito-url invito-codice', testo: codice }) : null,
         el('div', { class: 'bottoni' },
-          el('button', { type: 'button', class: 'secondario piccolo', onclick: () => copia(r.url, 'Link copiato: mandalo al cliente.') }, ic('copy'), 'Copia il link'),
+          el('button', { type: 'button', class: 'secondario piccolo', onclick: () => copia(url, 'Link copiato: mandalo al cliente con il codice.') }, ic('copy'), 'Copia il link'),
           codice ? el('button', { type: 'button', class: 'secondario piccolo', onclick: () => copia(codice, 'Codice copiato.') }, ic('copy'), 'Copia il codice') : null,
           el('button', { type: 'button', class: 'quieto piccolo', onclick: via }, 'Fatto')))))
   }
@@ -247,6 +316,18 @@ function mioFit () {
   return box
 }
 
+// «Il mio percorso» (Marco, 27-11-2026: «metti il mio percorso su Mirion Trainer non su Mirion Fit così che il trainer ce l'abbia»):
+// il percorso del tuo Mirion Fit (le sedute, quella di oggi, il cerchio), lo stesso che prima stava sulla scrivania di Mirion Fit
+function mioPercorso () {
+  const box = el('div', { class: 'trainer-mio-fit' }, el('p', { class: 'vuoto', testo: 'Leggo il tuo percorso…' }))
+  api('/api/prodotti/riepilogo?id=piatto').then(r => {
+    const d = r?.dati
+    if (!d || d.pronto === false) return box.replaceChildren(el('p', { class: 'sopra', testo: r?.errore ? 'Mirion Fit non risponde adesso: ' + r.errore : 'Il percorso arriva da Mirion Fit su questo computer: accendilo dalla barra.' }))
+    box.replaceChildren(cardPercorso(d), el('div', { class: 'bottoni' }, el('a', { class: 'secondario piccolo', href: '#prodotto?id=piatto' }, 'Cambia percorso in Mirion Fit')))
+  }).catch(e => box.replaceChildren(el('p', { class: 'vuoto', testo: 'Mirion Fit non risponde adesso: ' + e.message })))
+  return box
+}
+
 // una card di Mirion Trainer sulla scrivania principale (id «p.trainer.<card>»)
 export function cartaTrainerPerScrivania (quale, rifai) {
   const box = el('div', { class: 'carta-attesa' }, el('p', { class: 'vuoto', testo: 'Leggo i clienti…' }))
@@ -263,9 +344,9 @@ function cruscotto (clienti) {
     el('section', { class: 'fascia cruscotto-carta cruscotto-guarda', 'data-carta': 'trainer.guarda', 'aria-label': 'Da guardare oggi' },
       el('header', {}, el('h2', { testo: 'Da guardare oggi' }), el('span', { class: 'sopra piccolo', testo: lista.length ? `${lista.length} ${lista.length === 1 ? 'cosa' : 'cose'} · le più urgenti in cima` : 'tutto tranquillo' })),
       lista.length ? el('ul', { class: 'guarda-elenco' }, ...lista.slice(0, 6).map(v => el('li', { class: 'guarda-' + v.tipo.split('-')[0] + (v.peso >= 90 ? ' urgente' : '') },
-        el('a', { href: vai(v.id) }, el('span', { class: 'guarda-icona', 'aria-hidden': 'true', testo: v.icona }),
+        el('a', { href: vai(v.id) }, el('span', { class: 'guarda-icona guarda-icona-tema', 'aria-hidden': 'true' }, daHtml(iconaGuarda(v))),
           el('div', {}, el('small', { class: 'sopra', testo: [v.nome, quandoBreve(v.quando)].filter(Boolean).join(' · ') }), el('b', { testo: v.titolo }), v.testo ? el('p', { testo: v.testo }) : null)))))
-        : el('p', { class: 'sopra', testo: 'Nessun dolore, nessun avviso, nessuno fermo. Quando un cliente scrive dall’app o segna un fastidio a fine seduta, compare qui.' })),
+        : el('p', { class: 'sopra mancanza', testo: 'Nessun dolore, nessun avviso, nessuno fermo. Quando un cliente scrive dall’app o segna un fastidio a fine seduta, compare qui.' })),
     el('section', { class: 'fascia cruscotto-carta cruscotto-cerchio', 'data-carta': 'trainer.cerchio', 'aria-label': 'Il cerchio della squadra' },
       el('header', {}, el('h2', { testo: 'Il cerchio della squadra' }), el('span', { class: 'sopra piccolo', testo: `${sq.allenati} su ${sq.clienti} allenati in settimana` })),
       el('div', { class: 'cruscotto-media' }, el('b', { testo: sq.cerchio ?? '–' }), el('span', { class: 'sopra', testo: sq.cerchio != null ? 'su 100, in media' : 'ancora nessun cerchio' }),
@@ -305,7 +386,7 @@ async function trainerTelefono (fai) {
   else if (!r.url) corpo.push(el('p', { class: 'sopra', testo: 'Il computer non è su una rete Wi-Fi di casa: collegalo alla stessa rete del telefono e riprova.' }))
   else {
     const t = document.createElement('template'); t.innerHTML = r.qr
-    corpo.push(el('div', { class: 'invito-qr' }, t.content.firstChild), el('code', { class: 'telefono-indirizzo invito-url', testo: r.url }),
+    corpo.push(el('div', { class: 'invito-qr' }, t.content.firstChild), el('code', { class: 'telefono-indirizzo invito-url', testo: url }),
       el('ol', { class: 'sopra trainer-passi' }, el('li', { testo: 'Inquadra il QR con il telefono (stessa Wi-Fi del computer).' }),
         el('li', { testo: r.telefoni ? 'Se il telefono è già abbinato si apre Mirion Trainer; se no scrivi il codice da Impostazioni → «Il telefono» → «Abbina un telefono».' : 'La prima volta chiede un codice: lo trovi in Impostazioni → «Il telefono» → «Abbina un telefono».' }),
         el('li', { testo: 'Dal menu del browser scegli «Aggiungi a schermata Home»: Mirion Trainer diventa un’app.' })))
@@ -331,18 +412,16 @@ function cartaCliente (c, i) {
     el('div', { class: 'cliente-fonti', title: 'Da dove arrivano i suoi dati' }, ...fonti(c).map(t => el('span', { testo: t })), k?.obiettivo ? el('small', { class: 'sopra', testo: k.obiettivo }) : null),
     p ? el('div', { class: 'cliente-piatto' },
       anello(p.mangiato?.kcal ?? 0, p.obiettivo?.kcal),
-      el('div', { class: 'cliente-macro' }, ...[['proteine', 'P'], ['carboidrati', 'C'], ['grassi', 'G']].map(([k, t]) =>
-        el('div', {}, el('small', { class: 'sopra', testo: `${t} ${n(p.mangiato?.[k])}/${n(p.obiettivo?.[k])} g` }), barra(p.mangiato?.[k], p.obiettivo?.[k], k))),
-        el('div', {}, el('small', { class: 'sopra', testo: `Acqua ${virgola((p.acqua ?? 0) / 1000)}/${virgola((p.obiettivo?.acqua ?? 2000) / 1000)} l` }), barra(p.acqua, p.obiettivo?.acqua ?? 2000, 'acqua'))))
+      el('div', { class: 'cliente-macro' }, righeMacro(p.mangiato, p.obiettivo, p.acqua)))
       : c.soloNota ? rigaNota(c.daNota) : k ? null : el('p', { class: 'sopra cliente-senza', testo: 'Mirion Fit non collegato: arrivano solo i check-in.' }),
     k ? el('div', { class: 'cliente-palestra' + (ab?.presto ? ' presto' : '') },
-      ab ? el('div', {}, el('small', { class: 'sopra', testo: ab.testo }), ab.su ? barra(ab.fatto, ab.su, 'abbonamento') : null) : el('small', { class: 'sopra', testo: 'Nessun abbonamento nel gestionale' }),
+      ab ? el('div', {}, el('small', { class: 'sopra', testo: ab.testo }), ab.su ? barra(ab.fatto, ab.su, 'abbonamento') : null) : el('small', { class: 'sopra mancanza', testo: 'Nessun abbonamento nel gestionale' }),
       el('small', { class: 'sopra', testo: [`${k.ingressi28} ${k.ingressi28 === 1 ? 'giorno' : 'giorni'} in palestra in 4 settimane`, pross ? `prossimo: ${giorno(pross.data)}${pross.ora ? ' ' + pross.ora : ''}, ${pross.cosa}` : null].filter(Boolean).join(' · ') })) : null,
     el('div', { class: 'cliente-fila' },
       el('div', {}, el('small', { class: 'sopra', testo: 'Peso' }), el('b', { testo: `${virgola(pesi.at(-1)?.kg ?? p?.peso?.attuale)} kg` }),
         d30 != null ? el('small', { class: 'sopra', testo: `${segno(d30)} in 30 g` }) : null),
       linea(pesi.slice(-12)),
-      settimana ? el('div', { class: 'cliente-settimana', title: 'Gli ultimi 7 giorni: allenamenti in Mirion Fit, ingressi e allenamenti nel gestionale' }, el('small', { class: 'sopra', testo: 'Allenamenti' }), el('span', {}, ...settimana.map(si => el('i', { class: si ? 'si' : '' })))) : null),
+      settimana ? el('div', { class: 'cliente-settimana', title: 'Gli ultimi 7 giorni: allenamenti in Mirion Fit, ingressi e allenamenti nel gestionale' }, el('small', { class: 'sopra', testo: `Allenamenti · ${settimana.filter(Boolean).length} su 7` }), daHtml(CR.traccia(settimana.map(si => ({ v: si ? 1 : 0 })), { fine: true, etichetta: `${settimana.filter(Boolean).length} giorni di allenamento negli ultimi 7` }))) : null),
     fitRiga(p),
     ck ? el('div', { class: 'cliente-checkin' }, el('span', { class: 'cliente-umore', testo: UMORI[ck.umore] || '💬' }),
       el('div', {}, el('small', { class: 'sopra', testo: 'Check-in · ' + quando(ck.quando) }), el('p', { testo: ck.messaggio || [ck.allenamento, ck.peso ? ck.peso + ' kg' : null].filter(Boolean).join(' · ') || 'senza note' }))) : null)
@@ -374,7 +453,8 @@ function cartaNota (a) {
 }
 
 // le schede di Mirion Trainer (schede-trainer.js): «I tuoi clienti» e, per il titolare della palestra, «La palestra»
-function schedeFit (d, attiva) { eTitolare(d); accendiVoce(); return schedeTrainer(attiva) }
+// sopra, le due schede di Mirion Fit (27-11-2026): «Scrivania» e «Gruppo», che è questa
+function schedeFit (d, attiva) { eTitolare(d); accendiVoce(); return [schedeFitTrainer('trainer'), schedeTrainer(attiva)] }
 
 // La palestra (Marco, 24-11: «la parte palestra dove vede tutti i personal trainer… come sta seguendo i suoi clienti deve rimanere
 // suo, privato»): i personal trainer, ognuno con i suoi numeri (quanti clienti, quanti attivi, gli inviti in attesa, quando la sua
@@ -390,29 +470,85 @@ function vistaPalestra (stanza, d, rifai) {
   stanza.replaceChildren(el('div', { class: 'clienti palestra-fit' },
     schedeFit(d, 'palestra'),
     el('header', { class: 'clienti-cima' }, el('div', {}, el('p', { class: 'sopra', testo: TRAINER + ' · la palestra' }), el('h1', { class: 'clienti-club', testo: d.club })),
-      el('div', { class: 'bottoni' }, el('button', { type: 'button', class: 'secondario', title: 'La licenza di Mirion Trainer per un altro trainer: dentro «Dai la licenza a un altro trainer»', onclick: () => qrApp(fai) }, ic('user-plus'), 'Dai una licenza'))),
+      el('div', { class: 'bottoni' }, el('button', { type: 'button', class: 'primario', title: 'Un QR che apre Mirion Trainer sul telefono del trainer, con la tua licenza', onclick: () => qrTrainerNuovo(fai, rifai) }, ic('user-plus'), 'Dai Mirion Trainer con un QR'))),
     el('div', { class: 'clienti-cifre' },
       ...[[tot.attivi1, 'clienti attivi oggi', tot.attivi1 ? 'bene' : ''], [tot.attivi7, 'attivi negli ultimi 7 giorni'], [tot.attivi30, 'attivi negli ultimi 30 giorni'], [tot.clienti, 'clienti in tutto'],
         [attivi.length + 1, 'personal trainer attivi, tu compreso'], [tot.invitati, 'inviti non ancora accettati', tot.invitati ? 'presto' : '']].map(([v, t, cls], i) =>
         el('div', { class: 'cifra clienti-cifra ' + (cls ?? ''), style: { '--i': i } }, conta(el('b'), v), el('span', { testo: t })))),
+    portaFit(d, fai, rifai),
     el('section', { class: 'fascia clienti-trainer' },
       el('header', {}, el('h2', { testo: 'I personal trainer e i loro accessi' }), el('span', { class: 'sopra piccolo', testo: 'come entrano e quando si sono collegati' })),
       el('ul', { class: 'trainer-lista' },
-        el('li', { class: 'trainer-tu' }, el('b', { testo: 'Tu (' + d.club + ')' }), el('small', { class: 'sopra', testo: numeriTrainer(mie) }), el('a', { class: 'secondario piccolo', href: '#clienti' }, 'I tuoi clienti')),
+        el('li', { class: 'trainer-tu' }, el('b', { testo: 'Tu (' + d.club + ')' }), el('small', { class: 'sopra', testo: numeriTrainer(mie) }), el('a', { class: 'secondario piccolo', href: '#clienti' }, 'I tuoi clienti'), ...nomiClienti(d.online?.io?.persone)),
         ...lista.map(t => trainerRiga(t, fai, rifai))),
-      lista.length ? null : el('p', { class: 'vuoto', testo: 'Ancora nessun personal trainer: dagli una licenza (in alto) o aggiungilo qui sotto con una chiave.' }),
-      aggiungiTrainer(fai, rifai)),
+      lista.length ? null : el('p', { class: 'vuoto', testo: 'Ancora nessun personal trainer: «Dai Mirion Trainer con un QR», in alto.' })),
     tolti.length ? el('section', { class: 'fascia clienti-trainer' },
       el('header', {}, el('h2', { testo: 'Tolti' }), el('span', { class: 'sopra piccolo', testo: 'chi entrava con la licenza si può riaprire (senza i clienti di prima)' })),
       el('ul', { class: 'trainer-lista' }, ...tolti.map(t => trainerRiga(t, fai, rifai)))) : null,
-    el('p', { class: 'sopra piccolo clienti-nota', testo: 'Qui vedi solo numeri: quanti clienti ha ogni trainer e quanti usano l’app. Chi sono i clienti, i loro dati e i messaggi li vede solo il loro trainer: i clienti hanno dato il consenso a lui. Sospendere ferma il trainer e lascia i clienti; togliere chiude anche i link dei suoi clienti e cancella i loro dati online.' })))
+    el('p', { class: 'sopra piccolo clienti-nota', testo: 'Qui vedi quanti clienti ha ogni trainer e come si chiamano (il nome che hanno scritto nell’app, sempre aggiornato). I loro dati e i messaggi li vede solo il loro trainer: i clienti hanno dato il consenso a lui. Sospendere ferma il trainer e lascia i clienti; togliere chiude anche i link dei suoi clienti e cancella i loro dati online.' }),
+  )) // gli accessi dei trainer stanno tutti qui (Marco, 27-11: «lasciali su la palestra»); dal 27-11 sera solo col QR: le card di
+  // prima (licenze col codice, «Accessi beta») tolte (Marco: «togli le card relative a quello su quest'argomento finora»)
 }
-const numeriTrainer = x => `${x.clienti} ${x.clienti === 1 ? 'cliente' : 'clienti'} · ${x.attivi7} attivi in 7 giorni${x.invitati ? ` · ${x.invitati} inviti in attesa` : ''}`
-export function aggiungiTrainer (fai, rifai) {
-  const campo = el('input', { placeholder: 'Il nome del personal trainer, es. Luca Rossi', maxlength: 40, 'aria-label': 'Il nome del personal trainer nuovo' })
-  const aggiungi = async () => { const nome = campo.value.trim(); if (!nome) return campo.focus(); const r = await fai({ azione: 'trainer-aggiungi', nome }); if (r?.chiave) chiaveTrainer(r, rifai) }
-  return el('form', { class: 'trainer-nuovo', onsubmit: e => { e.preventDefault(); aggiungi() } }, campo, el('button', { type: 'submit', class: 'secondario' }, ic('user-plus'), 'Aggiungi un personal trainer'))
+
+// Mirion Fit chiusa a tutti (Marco, 28-11-2026: «dammi la possibilità di non fare più accedere le persone all'app in caso lo
+// volessi»): solo il titolare, per tutti i clienti di tutti i trainer. Chi apre l'app vede «Mirion Fit è chiusa per ora»; i link,
+// i diari e i trainer restano come sono, e «Riapri» rimette tutto com'era. Il primo tocco su «Chiudi» chiede conferma
+function portaFit (d, fai, rifai) {
+  const chiusa = d.online?.io?.fitChiuso ?? null
+  let sicuro = Boolean(chiusa)
+  const b = el('button', { type: 'button', class: chiusa ? 'primario' : 'secondario' }, ic(chiusa ? 'lock-open' : 'lock'), chiusa ? 'Riapri Mirion Fit' : 'Chiudi Mirion Fit a tutti')
+  b.onclick = async () => {
+    if (!sicuro) { sicuro = true; b.replaceChildren(ic('lock'), 'Sì, chiudi a tutti i clienti'); return }
+    b.disabled = true
+    const r = await fai({ azione: chiusa ? 'fit-apri' : 'fit-chiudi' }, chiusa ? 'Mirion Fit è di nuovo aperta.' : 'Mirion Fit è chiusa: nessun cliente entra finché non la riapri.')
+    if (r) { d.online.io = { ...(d.online.io ?? {}), fitChiuso: r.fitChiuso ?? null }; rifai() } else b.disabled = false
+  }
+  return el('section', { class: 'fascia porta-fit' + (chiusa ? ' chiusa' : '') },
+    el('header', {}, el('h2', { testo: 'L’accesso a Mirion Fit' }),
+      el('span', { class: 'sopra piccolo', testo: chiusa ? `chiusa dal ${new Date(chiusa).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'aperta: i clienti entrano col loro invito' })),
+    el('p', { class: 'sopra', testo: chiusa ? 'Nessun cliente entra nell’app, di nessun trainer: vedono «Mirion Fit è chiusa per ora». I loro diari e i link restano: riaprendo ritrovano tutto.' : 'Puoi chiuderla a tutti i clienti quando vuoi: i diari e i link restano. Un cliente solo lo metti in pausa dalla sua pagina.' }),
+    el('div', { class: 'bottoni' }, b))
 }
+
+// Mirion Trainer col QR (Marco, 27-11-2026: «io genero un qr code per la persona che deve avere trainer e poi se ci accede vedo
+// l'accesso e quanti accedono al suo Mirion Trainer tramite invito»). Il nome (e se vuoi fino a quando): la Mirion fa la licenza e
+// il QR che apre Mirion Trainer sul telefono del trainer, senza computer. Nella lista dei trainer: quando entra e quanti clienti ha.
+function qrTrainerNuovo (fai, rifai) {
+  const nome = el('input', { placeholder: 'Il nome del trainer, es. Claudio', maxlength: 60, 'aria-label': 'Il nome del trainer', required: true })
+  const scade = el('input', { type: 'date', 'aria-label': 'Vale fino al (vuoto: per sempre)', title: 'Vale fino al (vuoto: per sempre)' })
+  const vai = el('button', { type: 'submit', class: 'primario' }, ic('device-mobile'), 'Crea il QR')
+  const box = el('div', { class: 'qr-trainer' })
+  const chiudi = () => { fondo.remove(); rifai() }
+  const modulo = el('form', { class: 'qr-trainer-modulo', onsubmit: async e => {
+    e.preventDefault(); vai.disabled = true
+    const r = await fai({ azione: 'trainer-qr-nuovo', nome: nome.value, scade: scade.value }); vai.disabled = false; if (!r) return
+    modulo.remove(); box.replaceChildren(...qrMostrato(r, `Il QR di ${r.nome}`))
+  } }, el('label', { class: 'sopra piccolo', testo: 'Il nome' }), nome, el('label', { class: 'sopra piccolo', testo: 'Vale fino al (vuoto: per sempre)' }), scade, el('div', { class: 'bottoni' }, vai))
+  const fondo = el('div', { class: 'cassetto-fondo invito-fondo', onclick: e => { if (e.target === fondo) chiudi() } },
+    el('section', { class: 'invito-scatola', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Dai Mirion Trainer con un QR' },
+      el('h2', { testo: 'Dai Mirion Trainer con un QR' }),
+      el('p', { class: 'sopra', testo: 'Il trainer lo inquadra col telefono e ha Mirion Trainer, con la tua licenza: invita i suoi clienti su Mirion Fit. Tu qui vedi quando entra e quanti clienti ha, mai chi sono.' }),
+      modulo, box, el('div', { class: 'bottoni' }, el('button', { type: 'button', class: 'secondario', onclick: chiudi }, 'Chiudi'))))
+  document.body.append(fondo); nome.focus()
+}
+// il QR fatto: grande, i passi e il link da mandare in privato
+function qrMostrato (r, titolo) {
+  const t = document.createElement('template'); t.innerHTML = r.qr
+  return [el('h3', { class: 'trainer-titoletto', testo: titolo }), el('div', { class: 'invito-qr' }, t.content.firstChild),
+    el('ol', { class: 'sopra trainer-passi' }, el('li', { testo: 'Il trainer inquadra il QR con la fotocamera del telefono: si apre Mirion Trainer, da qualunque rete.' }),
+      el('li', { testo: 'Su iPhone: Condividi → «Aggiungi alla schermata Home». Su Android: menu ⋮ → «Aggiungi a schermata Home».' }),
+      el('li', { testo: 'Quando entra lo vedi nella lista dei trainer (e ti arriva una notifica). Ogni QR vale per un telefono; restano validi gli ultimi 3.' })),
+    el('p', { class: 'sopra piccolo presto', testo: 'Il link apre Mirion Trainer come lui: mandalo solo a lui, in privato.' }),
+    el('div', { class: 'bottoni' }, el('button', { type: 'button', class: 'secondario', onclick: async () => { try { await navigator.clipboard.writeText(r.url); notifica('Link copiato: mandalo al trainer.') } catch { notifica('Non riesco a copiare.', { tipo: 'sempre' }) } } }, ic('copy'), 'Copia il link'))]
+}
+async function qrTrainerRifai (t, fai) {
+  const r = await fai({ azione: 'trainer-qr-rifai', id: t.id }); if (!r) return
+  const fondo = el('div', { class: 'cassetto-fondo invito-fondo', onclick: e => { if (e.target === fondo) fondo.remove() } },
+    el('section', { class: 'invito-scatola', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Il QR di ' + t.nome },
+      ...qrMostrato(r, `Un QR nuovo per ${t.nome}`), el('div', { class: 'bottoni' }, el('button', { type: 'button', class: 'primario', onclick: () => fondo.remove() }, 'Fatto'))))
+  document.body.append(fondo)
+}
+const numeriTrainer = x => `${x.clienti} ${x.clienti === 1 ? 'cliente entrato' : 'clienti entrati'} col suo invito · ${x.attivi7} attivi in 7 giorni${x.invitati ? ` · ${x.invitati} inviti in attesa` : ''}`
 
 // i trainer della palestra (Marco, 24-11: «fai che Piatto regga più trainer»): solo nella Mirion del titolare. Ogni trainer ha la
 // sua Mirion e i suoi clienti; qui il nome, come entra (licenza o chiave), i numeri e i bottoni degli accessi (26-11)
@@ -427,46 +563,67 @@ export function trainerRiga (t, fai, rifai) {
     }
     return b
   }
-  const entra = t.firma ? (t.scade ? `licenza fino al ${new Date(t.scade).toLocaleDateString('it-IT')}` : 'licenza senza scadenza') : 'chiave'
-  const stato = t.tolto ? `tolto il ${new Date(t.tolto).toLocaleDateString('it-IT')}` : t.sospeso ? `sospeso dal ${new Date(t.sospeso).toLocaleDateString('it-IT')}` : t.visto ? 'collegato ' + quando(t.visto) : 'non si è ancora collegato'
+  const entra = (t.qr ? 'col tuo QR · ' : '') + (t.firma ? (t.scade ? `licenza fino al ${new Date(t.scade).toLocaleDateString('it-IT')}` : 'licenza senza scadenza') : 'chiave')
+  const stato = t.tolto ? `tolto il ${new Date(t.tolto).toLocaleDateString('it-IT')}` : t.sospeso ? `sospeso dal ${new Date(t.sospeso).toLocaleDateString('it-IT')}` : t.visto ? (t.qr ? 'entrato, l’ultima volta ' : 'collegato ') + quando(t.visto) : t.qr ? 'QR fatto, non è ancora entrato' : 'non si è ancora collegato'
   const testo = [t.tolto ? null : numeriTrainer({ clienti: t.clienti ?? 0, attivi7: t.attivi7 ?? 0, invitati: t.invitati ?? 0 }), entra, stato, `dal ${new Date(t.creato).toLocaleDateString('it-IT')}`].filter(Boolean).join(' · ')
   const bottoni = t.tolto
     ? [t.firma ? bottone('Riapri', { azione: 'trainer-riattiva', id: t.id }, `${t.nome} può entrare di nuovo.`) : null]
     : [t.sospeso ? bottone('Riattiva', { azione: 'trainer-riattiva', id: t.id }, `${t.nome} può entrare di nuovo.`) : bottone('Sospendi', { azione: 'trainer-sospendi', id: t.id }, `${t.nome} è sospeso: i suoi clienti restano.`, `Sì, sospendi ${t.nome}`),
-      bottone('Togli', { azione: 'trainer-togli', id: t.id }, `${t.nome} non è più nella palestra.`, t.clienti ? `Sì, togli ${t.nome}: i suoi ${t.clienti} clienti perdono il link` : `Sì, togli ${t.nome}`)]
-  return el('li', { class: t.sospeso || t.tolto ? 'trainer-fermo' : '' }, el('b', { testo: t.nome }), el('small', { class: 'sopra', testo }), ...bottoni.filter(Boolean))
+      t.qr ? (() => { const b = el('button', { type: 'button', class: 'secondario piccolo', testo: 'Rifai il QR', title: 'Un QR nuovo, se ha cambiato telefono' }); b.onclick = () => qrTrainerRifai(t, fai); return b })() : null,
+      (() => { const b = el('button', { type: 'button', class: 'secondario piccolo trainer-rimuovi', title: 'Togli a ' + t.nome + ' l’accesso a Mirion Trainer' }, ic('trash'), 'Rimuovi'); b.onclick = () => rimuoviTrainer(t, fai, rifai); return b })()]
+  return el('li', { class: t.sospeso || t.tolto ? 'trainer-fermo' : '' }, el('b', { testo: t.nome }), el('small', { class: 'sopra', testo }), ...bottoni.filter(Boolean), ...(t.tolto ? [] : nomiClienti(t.persone)))
 }
-// la chiave del trainer nuovo: si vede solo adesso, va scritta nella sua Mirion
-function chiaveTrainer (r, rifai) {
-  const chiudi = () => { fondo.remove(); rifai() }
-  const copia = el('button', { type: 'button', class: 'secondario', onclick: async () => { try { await navigator.clipboard.writeText(`${r.sito}\n${r.chiave}`); copia.textContent = 'Copiati' } catch { copia.textContent = 'Non riesco a copiarli: selezionali a mano' } } }, 'Copia i due valori')
+
+// rimuovere un trainer (Marco, 28-11-2026: «trainer fammi rimuovere»): una finestra chiede conferma e dice cosa succede ai suoi
+// clienti; solo «Sì, rimuovi» lo toglie davvero. Il trainer non entra più in Mirion Trainer, e i suoi clienti perdono il link
+function rimuoviTrainer (t, fai, rifai) {
+  const n = t.clienti ?? 0
+  const si = el('button', { type: 'button', class: 'primario pericolo' }, ic('trash'), `Sì, rimuovi ${t.nome}`)
+  const chiudi = () => fondo.remove()
+  si.onclick = async () => { si.disabled = true; const r = await fai({ azione: 'trainer-togli', id: t.id }, `${t.nome} non è più nella palestra.`); if (r) { chiudi(); rifai() } else si.disabled = false }
   const fondo = el('div', { class: 'cassetto-fondo invito-fondo', onclick: e => { if (e.target === fondo) chiudi() } },
-    el('section', { class: 'invito-scatola', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Il trainer nuovo' },
-      el('h2', { testo: `${r.nome} è nella palestra` }),
-      el('p', { class: 'sopra', testo: `Nella Mirion di ${r.nome}: Impostazioni → «Collegamenti e chiavi» → Mirion Fit online. Scrivi questi due valori e salva: da lì invita i suoi clienti, e li vede solo lui.` }),
-      el('small', { class: 'sopra', testo: 'L’indirizzo di Mirion Fit online' }), el('code', { class: 'telefono-indirizzo invito-url', testo: r.sito }),
-      el('small', { class: 'sopra', testo: 'La chiave del trainer' }), el('code', { class: 'telefono-indirizzo invito-url', testo: r.chiave }),
-      el('p', { class: 'sopra piccolo presto', testo: 'La chiave si vede solo adesso: dagliela di persona o in un messaggio privato. Se la perde, toglilo e aggiungilo di nuovo.' }),
-      el('div', { class: 'bottoni' }, copia, el('button', { type: 'button', class: 'primario', onclick: chiudi }, 'Fatto'))))
-  document.body.append(fondo)
+    el('section', { class: 'invito-scatola rimuovi-scatola', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'Rimuovi ' + t.nome },
+      el('span', { class: 'rimuovi-icona', 'aria-hidden': 'true' }, ic('warning')),
+      el('h2', { testo: `Rimuovere ${t.nome}?` }),
+      el('p', { class: 'sopra', testo: `${t.nome} non entra più in Mirion Trainer, da nessun telefono.` + (n ? ` I suoi ${n === 1 ? 'cliente perde' : n + ' clienti perdono'} il link a Mirion Fit e i loro dati online si cancellano.` : '') }),
+      el('p', { class: 'sopra piccolo', testo: 'Lo ritrovi in «Tolti», in fondo: se entrava col tuo QR lo puoi riaprire, ma senza i clienti di prima.' }),
+      el('div', { class: 'bottoni' }, el('button', { type: 'button', class: 'secondario', onclick: chiudi }, 'Annulla'), si)))
+  document.body.append(fondo); si.focus()
+}
+
+// come si chiamano i clienti di un trainer (Marco, 28-11-2026: «fammi vedere anche nome utente… anche degli utenti dico»): il nome
+// che il cliente ha scritto nell'app (il server manda sempre l'ultimo) e quando si è visto, mai i suoi dati. Si apre dalla riga
+// del trainer e scende sotto di lei, nella stessa casella. Il tasto per toglierli non c'è ancora (Marco: «il tasto per rimuoverlo non ancora»)
+function nomiClienti (persone) {
+  if (!Array.isArray(persone) || !persone.length) return []
+  const entrati = persone.filter(p => p.entrato), attesa = persone.filter(p => !p.entrato)
+  const quando = x => { if (!x) return 'non ancora attivo'; const g = Math.floor((Date.now() - Date.parse(x)) / 86400_000); return g < 1 ? 'attivo oggi' : g === 1 ? 'attivo ieri' : g < 30 ? `attivo ${g} giorni fa` : 'fermo da oltre un mese' }
+  const lista = el('ul', { class: 'trainer-nomi', hidden: true },
+    ...entrati.map(p => el('li', { class: p.bloccato ? 'fermo' : '' }, el('span', { class: 'trainer-nome-iniziale', 'aria-hidden': 'true', testo: (p.nome.trim()[0] ?? '·').toUpperCase() }), el('span', {}, el('b', { testo: p.nome }),
+      el('small', { class: 'sopra', testo: p.bloccato ? 'accesso in pausa' : quando(p.ultimo) })))),
+    ...attesa.map(p => el('li', { class: 'attesa' }, el('span', { class: 'trainer-nome-iniziale', 'aria-hidden': 'true' }, ic('paper-plane-tilt')), el('span', {}, el('b', { testo: p.nome || 'Invito' }), el('small', { class: 'sopra', testo: 'invito non ancora accettato' })))))
+  const scritta = `${entrati.length} ${entrati.length === 1 ? 'cliente' : 'clienti'}${attesa.length ? ` · ${attesa.length} in attesa` : ''}`
+  const b = el('button', { type: 'button', class: 'secondario piccolo trainer-nomi-apri', 'aria-expanded': 'false' }, ic('users-three'), scritta, el('span', { class: 'freccia', 'aria-hidden': 'true' }, ic('caret-down')))
+  b.onclick = () => { const apri = lista.hidden; lista.hidden = !apri; b.setAttribute('aria-expanded', String(apri)); b.classList.toggle('aperto', apri) }
+  return [b, lista]
 }
 
 // l'invito: il QR da far inquadrare, grande, e l'indirizzo per chi preferisce scriverlo
 async function invita (fai, azione = 'invita') {
   const r = await fai({ azione }); if (!r) return
   const t = document.createElement('template'); t.innerHTML = r.qr
-  const codice = r.online ? ((/[?&]k=([\w.~-]+)/.exec(r.url) || [])[1] ?? '') : ''
+  const codice = r.online ? ((/[?&]k=([\w.~-]+)/.exec(r.url) || [])[1] ?? '') : '', url = codice ? linkApp(r.url) : r.url
   const copia = async (x, detto) => { try { await navigator.clipboard.writeText(x); notifica(detto) } catch { notifica('Non riesco a copiare: seleziona il testo e copialo.', { tipo: 'sempre' }) } }
   const fondo = el('div', { class: 'cassetto-fondo invito-fondo', onclick: e => { if (e.target === fondo) fondo.remove() } },
     el('section', { class: 'invito-scatola', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Invita un cliente' },
       el('h2', { testo: 'Fallo inquadrare al cliente' }),
       el('div', { class: 'invito-qr' }, t.content.firstChild),
-      el('p', { class: 'sopra', testo: r.online ? 'Mirion Fit online: è il suo link personale, vale finché non smetti di seguirlo. Su iPhone lo apre con Safari e lo aggiunge alla schermata Home; su Android «Installa». Compare qui quando ha dato il consenso.' : `Col telefono sulla stessa rete Wi-Fi. Vale una volta, fino a domani alle ${new Date(r.scade).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}.` }),
-      el('code', { class: 'telefono-indirizzo invito-url', testo: r.url }),
+      el('p', { class: 'sopra', testo: r.online ? 'Il cliente apre Mirion Fit (dal QR o dal link) e scrive il codice, che vale finché non smetti di seguirlo. Su iPhone con Safari e «Aggiungi alla schermata Home»; su Android «Installa». Compare qui quando ha dato il consenso.' : `Col telefono sulla stessa rete Wi-Fi. Vale una volta, fino a domani alle ${new Date(r.scade).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}.` }),
+      el('code', { class: 'telefono-indirizzo invito-url', testo: url }),
       // il codice, come sul telefono (26-11-2026): chi ha già Mirion Fit lo incolla in «Trainer»
-      codice ? el('p', { class: 'sopra piccolo', testo: 'Il codice (Mirion Fit → Trainer → incollalo):' }) : null, codice ? el('code', { class: 'telefono-indirizzo invito-url invito-codice', testo: codice }) : null,
+      codice ? el('p', { class: 'sopra piccolo', testo: 'Il codice per entrare in Mirion Fit:' }) : null, codice ? el('code', { class: 'telefono-indirizzo invito-url invito-codice', testo: codice }) : null,
       el('div', { class: 'bottoni' },
-        el('button', { type: 'button', class: 'secondario', onclick: () => copia(r.url, 'Link copiato: mandalo al cliente.') }, ic('copy'), 'Copia il link'),
+        el('button', { type: 'button', class: 'secondario', onclick: () => copia(url, 'Link copiato: mandalo al cliente con il codice.') }, ic('copy'), 'Copia il link'),
         codice ? el('button', { type: 'button', class: 'secondario', onclick: () => copia(codice, 'Codice copiato.') }, ic('copy'), 'Copia il codice') : null,
         el('button', { type: 'button', class: 'primario', onclick: () => { fondo.remove(); location.hash = '#clienti'; dispatchEvent(new HashChangeEvent('hashchange')) } }, 'Fatto'))))
   document.body.append(fondo)
@@ -491,16 +648,6 @@ export async function qrApp (fai) {
       campo,
       el('div', { class: 'bottoni' }, el('button', { type: 'button', class: 'primario', onclick: async () => { if (await fai({ azione: 'licenza-fit', licenza: campo.value }, 'Licenza salvata.')) { chiudi(); qrApp(fai) } } }, 'Salva la licenza')))
   }
-  // sulla Mirion di Marco: la licenza per un altro trainer
-  if (r.stato?.marco) {
-    const codice = el('input', { placeholder: 'Il codice trainer (43 caratteri)', 'aria-label': 'Il codice del trainer' }), nome = el('input', { placeholder: 'Il nome del trainer', maxlength: 60, 'aria-label': 'Il nome del trainer' })
-    const scade = el('input', { type: 'date', 'aria-label': 'Vale fino al' }), esito = el('code', { class: 'telefono-indirizzo invito-url', hidden: true })
-    corpo.push(el('details', { class: 'licenza-altro' }, el('summary', { testo: 'Dai la licenza a un altro trainer' }),
-      el('p', { class: 'sopra piccolo', testo: 'Lui ti manda il codice trainer che vede nella sua Mirion; tu gli mandi la licenza. Senza data vale per sempre.' }),
-      codice, nome, scade,
-      el('button', { type: 'button', class: 'secondario', onclick: async () => { const x = await fai({ azione: 'licenza-fit-per', codice: codice.value, nome: nome.value, scade: scade.value }); if (x) { esito.textContent = x.licenza; esito.hidden = false; navigator.clipboard?.writeText(x.licenza).then(() => notifica('Licenza copiata: mandala al trainer.')).catch(() => {}) } } }, 'Fai la licenza'),
-      esito))
-  }
   const fondo = el('div', { class: 'cassetto-fondo invito-fondo', onclick: e => { if (e.target === fondo) chiudi() } },
     el('section', { class: 'invito-scatola', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Installa Mirion Fit' },
       el('h2', { testo: 'Installa Mirion Fit' }), ...corpo,
@@ -509,6 +656,27 @@ export async function qrApp (fai) {
 }
 
 // la pagina completa di un cliente: le card di Piatto (solo da leggere) e quelle dei check-in
+// l'icona sfumata davanti al titolo di un pezzo della card sola (27-11-2026 notte)
+const ICONE_TITOLI = [[/messaggi/i, 'paper-plane-tilt'], [/pasti/i, 'notebook'], [/peso|misure/i, 'arrows-vertical'], [/cerchio/i, 'target'], [/seduta|allenamento|percorso/i, 'calendar-dots'], [/piano/i, 'sliders-horizontal'], [/progressi/i, 'check-circle'], [/scheda/i, 'notebook'], [/check|come sta/i, 'check-square'], [/nota|analisi/i, 'book-open-text'], [/acqua|calorie/i, 'squares-four'], [/avvisi/i, 'bell']]
+function conIcona (n) {
+  const h = n.querySelector(':scope > header'), t = h?.querySelector('h2')
+  if (t && !h.querySelector('.pezzo-icona')) t.before(el('span', { class: 'pezzo-icona', 'aria-hidden': 'true' }, ic((ICONE_TITOLI.find(([re]) => re.test(t.textContent)) ?? [0, 'sparkle'])[1])))
+  return n
+}
+// l'accesso a Mirion Fit di un cliente (Marco, 28-11-2026: «dammi la possibilità di non fare più accedere le persone all'app»):
+// in pausa non entra nell'app (vede «Accesso in pausa»), ma il link e i dati restano; «Riapri l'accesso» lo fa rientrare.
+// Il primo tocco chiede conferma, come gli altri bottoni che fermano qualcosa
+export function bottoneAccesso (c, rifai) {
+  const fermo = Boolean(c.bloccato); let sicuro = fermo
+  const b = el('button', { type: 'button', class: (fermo ? 'primario' : 'secondario') + ' piccolo accesso-cliente', title: fermo ? 'Il cliente torna a entrare in Mirion Fit' : 'Il cliente non entra più in Mirion Fit finché non lo riapri: il link e i dati restano' },
+    ic(fermo ? 'lock-open' : 'lock'), fermo ? 'Riapri l’accesso' : 'Metti in pausa l’accesso')
+  b.onclick = async () => {
+    if (!sicuro) { sicuro = true; b.replaceChildren(ic('lock'), `Sì, metti in pausa ${c.nome}`); return }
+    b.disabled = true
+    try { await api('/api/clienti', { azione: fermo ? 'sblocca' : 'blocca', id: c.id }); notifica(fermo ? `${c.nome} può entrare di nuovo in Mirion Fit.` : `L’accesso di ${c.nome} è in pausa: il suo diario resta.`); rifai?.() } catch (e) { notifica(e.message, { tipo: 'sempre' }); b.disabled = false }
+  }
+  return b
+}
 async function paginaCliente (stanza, id) {
   scrollTo(0, 0)
   accendiVoce()
@@ -521,8 +689,7 @@ async function paginaCliente (stanza, id) {
   const settimane = [0, 1, 2, 3].map(i => giorni.slice(-28).slice(i * 7, i * 7 + 7))
   const carte = [
     p ? carta('Oggi', { sopra: `${p.giorno ?? ''} · arrivato ${quando(p.ricevuto)}` }, el('div', { class: 'cliente-oggi' }, anello(m.kcal ?? 0, ob.kcal, true),
-      el('div', { class: 'pagina-macro' }, ...[['proteine', 'Proteine'], ['carboidrati', 'Carboidrati'], ['grassi', 'Grassi']].map(([k, t]) => el('div', {}, el('small', { class: 'sopra', testo: `${t} ${n(m[k])} / ${n(ob[k])} g` }), barra(m[k], ob[k], k))),
-        el('div', {}, el('small', { class: 'sopra', testo: `Acqua ${virgola((p.acqua ?? 0) / 1000)} / ${virgola((ob.acqua ?? 2000) / 1000)} l` }), barra(p.acqua, ob.acqua ?? 2000, 'acqua'))))) : null,
+      el('div', { class: 'pagina-macro' }, righeMacro(m, ob, p.acqua)))) : null,
     p ? carta('I pasti di oggi', { larga: true }, el('div', { class: 'cliente-pasti' }, ...PASTI.map(([k, t]) => el('div', {}, el('b', { testo: `${t} · ${n(p.perPasto?.[k]?.kcal)} kcal` }),
       (p.pasti?.[k] ?? []).length ? el('ul', { class: 'pasto-voci' }, ...p.pasti[k].map(v => el('li', {}, el('span', { testo: `${v.nome} · ${n(v.grammi)} g` }), el('small', { class: 'sopra', testo: `${n(v.kcal)} kcal` })))) : el('p', { class: 'vuoto', testo: 'niente' }))))) : null,
     giorni.length ? carta('Calorie giorno per giorno', { larga: true, sopra: ob.kcal ? 'la linea è l’obiettivo' : '' }, colonne(giorni.slice(-28).map(x => ({ etichetta: String(Number(x.giorno.slice(8))), valore: x.kcal, titolo: `${x.giorno}: ${n(x.kcal)} kcal` })), ob.kcal)) : null,
@@ -540,16 +707,21 @@ async function paginaCliente (stanza, id) {
       el('span', { class: 'cliente-umore', testo: UMORI[k.umore] || '💬' }),
       el('div', {}, el('small', { class: 'sopra', testo: new Date(k.quando).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }),
         el('p', { testo: [k.peso ? `${virgola(k.peso)} kg` : null, k.allenamento ? `${k.allenamento}${k.minuti ? ` (${k.minuti} min)` : ''}` : (k.minuti ? `${k.minuti} min di allenamento` : null)].filter(Boolean).join(' · ') || '' }),
-        k.messaggio ? el('blockquote', { testo: k.messaggio }) : null)))) : el('p', { class: 'vuoto', testo: 'Ancora nessuno.' })),
+        k.messaggio ? el('blockquote', { testo: k.messaggio }) : null)))) : el('p', { class: 'vuoto mancanza', testo: 'Ancora nessuno.' })),
   ]
   stanza.replaceChildren(el('div', { class: 'pagina-completa pagina-piatto' },
     el('header', { class: 'pagina-cima pagina-piatto-cima' },
       el('a', { class: 'secondario piccolo', href: '#clienti' }, ic('arrow-left'), 'Clienti'),
       el('span', { class: 'cliente-faccia-box grande' }, faccia(c, true), pallino(c)),
-      el('div', {}, el('h1', { testo: c.nome }), el('small', { class: 'sopra', testo: [c.soloClaudio ? 'nel gestionale della palestra' : c.soloNota ? 'dalla sua nota nel cervello · senza l’app Mirion Fit' : `condivide dal ${new Date(c.consenso).toLocaleDateString('it-IT')}`, `dati da ${fonti(c).join(', ') || 'niente, per ora'}`, k?.obiettivo || null, c.cartella, c.demo ? 'inventato, per la prova' : null].filter(Boolean).join(' · ') })),
-      c.soloClaudio || c.soloNota ? null : el('button', { type: 'button', class: 'quieto piccolo', style: { marginLeft: 'auto' }, onclick: async () => { try { await api('/api/clienti', { azione: 'togli', id: c.id }); notifica(`Non segui più ${c.nome}: i suoi dati restano nel cervello.`); location.hash = '#clienti' } catch (e) { notifica(e.message, { tipo: 'sempre' }) } } }, 'Smetti di seguire')),
-    c.online ? chatCliente(c, id) : null,
-    el('div', { class: 'pagina-griglia clienti-pagina' }, ...carte.filter(Boolean).map((x, i) => { x.style.setProperty('--i', i); return x })),
+      el('div', {}, el('h1', { testo: c.nome }), el('small', { class: 'sopra', testo: [c.soloClaudio ? 'nel gestionale della palestra' : c.soloNota ? 'dalla sua nota nel cervello · senza l’app Mirion Fit' : `condivide dal ${new Date(c.consenso).toLocaleDateString('it-IT')}`, `dati da ${fonti(c).join(', ') || 'niente, per ora'}`, k?.obiettivo || null, c.cartella, c.demo ? 'inventato, per la prova' : null, c.bloccato ? `accesso in pausa dal ${new Date(c.bloccato).toLocaleDateString('it-IT')}` : null].filter(Boolean).join(' · ') })),
+      el('div', { class: 'bottoni', style: { marginLeft: 'auto' } },
+      c.online && !c.demo && !c.tolto ? bottoneAccesso(c, () => paginaCliente(stanza, id)) : null,
+      c.soloClaudio || c.soloNota ? null : el('button', { type: 'button', class: 'quieto piccolo', onclick: async () => { try { await api('/api/clienti', { azione: 'togli', id: c.id }); notifica(`Non segui più ${c.nome}: i suoi dati restano nel cervello.`); location.hash = '#clienti' } catch (e) { notifica(e.message, { tipo: 'sempre' }) } } }, 'Smetti di seguire'))),
+    // (27-11-2026 notte) tutta la pagina del cliente in una card sola, come il Diario di Mirion Fit: la chat in cima, poi i pezzi
+    // senza riquadro, divisi da una riga, ognuno con l'icona sfumata a tema
+    el('section', { class: 'fascia cliente-unica cruscotto-carta' },
+      c.online ? conIcona(Object.assign(chatCliente(c, id), { className: 'pezzo-unica pezzo-chat squadra-chat cliente-messaggi' })) : null,
+      el('div', { class: 'pagina-griglia clienti-pagina' }, ...carte.filter(Boolean).map((x, i) => { x.style.setProperty('--i', i); x.classList.add('pezzo-unica'); return conIcona(x) }))),
     c.soloClaudio ? el('p', { class: 'sopra piccolo clienti-nota', testo: 'Questi dati arrivano dal gestionale della palestra (Mirion Fit · Palestra): si cambiano lì. Se questa persona condivide anche da Mirion (con il QR), le due schede si uniscono da sole quando il nome è lo stesso; se no lo scegli nella sua pagina.' })
       : c.scelte?.length ? abbinaClaudio(c, stanza, id) : null))
 }
@@ -616,7 +788,22 @@ function carteAllenamenti (p) {
 // ——— Mirion Fit (24-11): sonno, integratori, misure, check della settimana e il piano, dai dati di Piatto ———
 const QUALITA = ['', 'male', 'così così', 'normale', 'bene', 'benissimo']
 const MOMENTI = { mattina: 'al mattino', pranzo: 'a pranzo', sera: 'la sera', prima: 'prima dell’allenamento', dopo: 'dopo l’allenamento', bisogno: 'quando serve' }
-const DOMANDE = [['energia', 'Energia'], ['fame', 'Fame (5 = mai)'], ['stress', 'Stress (5 = niente)'], ['motivazione', 'Voglia di allenarsi'], ['piano', 'Ha seguito il piano']]
+const DOMANDE = DOMANDE_CHECK
+// i check (27-11-2026): l'ultimo in evidenza, sotto tutti quelli prima giorno per giorno (check-storia.js, uguale sul telefono)
+function cartaCheck (check) {
+  const { ultimo: u, giorni, quanti } = storiaCheck(check)
+  if (!u) return null
+  const valore = (x, k) => el('td', { class: x[k] <= 2 ? 'presto' : '', testo: x[k] ?? '–' })
+  return carta('I check', { larga: true, sopra: `l’ultimo ${quandoCheck(u)} · ${quanti} in tutto` },
+    el('div', { class: 'cliente-misure check-ultimo' }, ...DOMANDE.map(([k, t]) => el('div', { class: 'cliente-misura' + (u[k] <= 2 ? ' presto' : '') }, el('small', { class: 'sopra', testo: t }), el('b', { testo: u[k] ? `${u[k]}/5` : '–' })))),
+    u.nota ? el('blockquote', { testo: u.nota }) : null,
+    giorni.length ? el('div', { class: 'tabella-check' }, el('table', {},
+      el('thead', {}, el('tr', {}, el('th', { testo: 'Quelli prima' }), ...DOMANDE.map(([, t]) => el('th', { testo: t })))),
+      el('tbody', {}, ...giorni.flatMap(g => [
+        el('tr', { class: 'check-giorno' }, el('th', { colspan: DOMANDE.length + 1, testo: giornoCheck(g.giorno, true) + (g.voci.length > 1 ? ` · ${g.voci.length} check` : '') })),
+        ...g.voci.flatMap(x => [el('tr', {}, el('td', { testo: x.ora ?? '–' }), ...DOMANDE.map(([k]) => valore(x, k))),
+          x.nota ? el('tr', { class: 'check-nota' }, el('td', {}), el('td', { colspan: DOMANDE.length, testo: x.nota })) : null])])))) : null)
+}
 const MISURE_FIT = [['vita', 'Vita'], ['fianchi', 'Fianchi'], ['petto', 'Petto'], ['braccio', 'Braccio'], ['coscia', 'Coscia']]
 const ore = h => { if (!Number.isFinite(+h)) return '—'; let o = Math.floor(+h), m = Math.round((+h - o) * 60); if (m === 60) { o++; m = 0 } return m ? `${o} h ${String(m).padStart(2, '0')}` : `${o} h` }
 
@@ -646,10 +833,7 @@ function carteFit (c, p, comp, rifai) {
       const s = misure.filter(m => Number.isFinite(m[k])), u = s.at(-1), diff = s.length >= 2 ? Math.round((u[k] - s[0][k]) * 10) / 10 : null
       return el('div', { class: 'cliente-misura' }, el('small', { class: 'sopra', testo: t }), el('b', { testo: `${virgola(u[k])} cm` }), el('small', { class: 'sopra', testo: diff != null ? `${diff === 0 ? 'uguale' : segno(diff)} dal ${new Date(s[0].data + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}` : 'una volta sola' }))
     }))) : null,
-    check.length ? carta('I check della settimana', { larga: true, sopra: `l’ultimo ${new Date(check[0].data + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'short' })}` }, el('div', { class: 'tabella-check' }, el('table', {},
-      el('thead', {}, el('tr', {}, el('th', { testo: 'Settimana' }), ...DOMANDE.map(([, t]) => el('th', { testo: t })))),
-      el('tbody', {}, ...check.slice(0, 6).map(x => el('tr', {}, el('td', { testo: new Date(x.data + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) }), ...DOMANDE.map(([k]) => el('td', { class: x[k] <= 2 ? 'presto' : '', testo: x[k] ?? '–' }))))))),
-      ...check.filter(x => x.nota).slice(0, 3).map(x => el('blockquote', { testo: x.nota }))) : null,
+    check.length ? cartaCheck(check) : null,
     c.soloNota ? null : cartaReport(c, rifai),
     c.online ? cartaPiano(c, rifai) : null,
     c.online ? cartaProgressi(c, rifai) : null,
@@ -686,7 +870,7 @@ function cartaReport (c, rifai) {
   const proposta = r?.piano ? PROPOSTA.filter(([k]) => r.piano[k] != null).map(([k, t, u]) => `${t} ${String(r.piano[k]).replace('.', ',')}${u}`).join(' · ') : ''
   return carta('Analisi con Claude', { larga: true, sopra: r ? `l’ultimo report è del ${new Date(r.data + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}` : 'il report del cliente, e la proposta per Mirion Fit' },
     el('p', { class: 'sopra piccolo', testo: `Claude legge quello che ${c.nome} condivide (nella sua cartella privata, che non va su GitHub) e scrive un report con una proposta di piano e un messaggio. Decidi tu cosa mandare a Mirion Fit. I dati passano dal tuo account di Claude.` }),
-    r ? el('details', { class: 'report-testo' }, el('summary', { testo: 'Leggi il report' }), leggiNota(r.testo)) : el('p', { class: 'vuoto', testo: 'Ancora nessun report.' }),
+    r ? el('details', { class: 'report-testo' }, el('summary', { testo: 'Leggi il report' }), leggiNota(r.testo)) : el('p', { class: 'vuoto mancanza', testo: 'Ancora nessun report.' }),
     proposta ? el('p', {}, el('small', { class: 'sopra', testo: 'La proposta di piano: ' }), proposta) : null,
     r?.perCliente ? el('blockquote', { testo: r.perCliente }) : null,
     r && !c.online ? el('p', { class: 'sopra piccolo', testo: 'Il piano e il messaggio si mandano ai clienti di Mirion Fit online; questo cliente condivide dalla Wi-Fi: diglieli tu.' }) : null,
@@ -720,6 +904,17 @@ function cartaProgressi (c, rifai) {
 // ripetizioni («8» o «8-10»), kg (vuoto = corpo libero), recupero in secondi e una nota. Il cliente la trova nel diario come «La tua
 // scheda», con «Fai» che apre l'esercizio con serie e kg già scritti. Il nome si lega da solo all'esercizio di Mirion Fit (l'elenco
 // arriva da /api/clienti/esercizi, se sul computer c'è la cartella di Piatto)
+// «Parti da» (Marco, 27-11-2026: «dai la possibilità da Mirion Trainer di portare schedine al proprio cliente»): una scheda pronta
+// (le sedute degli allenamenti pronti di Mirion Fit) o una delle mie, che riempie la scheda da cambiare; «Salva fra le mie» la tiene (anche per l'app sul telefono)
+const opzioniParti = () => [el('option', { value: '', testo: 'Parti da una scheda pronta…' }),
+  ...daDovePartire().map(g => el('optgroup', { label: g.gruppo }, ...g.voci.map(v => el('option', { value: v.id, testo: `${v.titolo} · ${v.scheda.esercizi.length} esercizi` }))))]
+function partiDa (riempi, salva) {
+  const scegli = el('select', { 'aria-label': 'Parti da una scheda pronta o da una delle tue', onchange: () => { const sch = trovaScheda(scegli.value); if (sch) { riempi(sch); notifica(`Scheda «${sch.titolo}» pronta da cambiare: i kg li metti tu, poi «Manda».`) } scegli.value = '' } },
+    ...opzioniParti())
+  // «Le mie schede» stanno anche sul server (27-11): quando arrivano cambiate dal telefono si rimettono nella tendina
+  caricaMie(api).then(cambiate => { if (cambiate) scegli.replaceChildren(...opzioniParti()) })
+  return el('div', { class: 'scheda-parti' }, ic('sparkle'), scegli, salva ? el('button', { type: 'button', class: 'quieto piccolo', title: 'Tienila per mandarla anche ad altri clienti', onclick: salva }, ic('plus'), 'Salva fra le mie') : null)
+}
 let eserciziFit = null
 const elencoEsercizi = () => eserciziFit ??= api('/api/clienti/esercizi').then(d => d.esercizi ?? []).catch(() => [])
 function cartaScheda (c, rifai) {
@@ -783,6 +978,8 @@ function cartaScheda (c, rifai) {
   el('div', { class: 'piano-campi' },
     el('label', { class: 'campo-piano' }, el('small', { class: 'sopra', testo: 'Titolo' }), el('input', { name: 'titolo', value: s.titolo ?? '', maxlength: 60, placeholder: 'es. Forza A' })),
     el('label', { class: 'campo-piano' }, el('small', { class: 'sopra', testo: 'Una nota per il cliente' }), el('input', { name: 'nota', value: s.nota ?? '', maxlength: 400, placeholder: 'es. riscaldamento 10 minuti prima' }))),
+  partiDa(sch => { modulo.elements.titolo.value = sch.titolo; if (sch.nota) modulo.elements.nota.value = sch.nota; righe.replaceChildren(...sch.esercizi.map(e => riga(e))) },
+    async () => { const sch = await leggi(); if (!sch.esercizi.length) return notifica('Scrivi almeno un esercizio.'); notifica(salvaMia(sch) ? `«${sch.titolo || 'Senza titolo'}» è fra le tue schede: la ritrovi in «Parti da» per tutti i clienti.` : 'Non riesco a salvarla.') }),
   elenco,
   comeVa,
   el('div', { class: 'scheda-riga scheda-intestazione', 'aria-hidden': 'true' }, ...['Esercizio', 'Serie', 'Ripetizioni', 'kg', 'Rec. (s)', 'Nota', ''].map(t => el('small', { class: 'sopra', testo: t }))),
@@ -862,7 +1059,7 @@ function carteClaudio (k) {
       const ab = abbonamento(a)
       return el('li', { class: ab.presto ? 'presto' : '' }, el('div', {}, el('span', { testo: ab.testo }), ab.su ? barra(ab.fatto, ab.su, 'abbonamento') : null,
         a.prenotate ? el('small', { class: 'sopra', testo: `${a.prenotate} già ${a.prenotate === 1 ? 'prenotata' : 'prenotate'}` }) : null), a.daPagare ? el('small', { class: 'sopra presto', testo: `da incassare ${a.daPagare.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' })}` }) : null)
-    })) : el('p', { class: 'vuoto', testo: 'Nessun abbonamento nel gestionale.' })),
+    })) : el('p', { class: 'vuoto mancanza', testo: 'Nessun abbonamento nel gestionale.' })),
     k.prossimi.length ? carta('I prossimi appuntamenti', {}, el('ul', { class: 'pasto-voci' }, ...k.prossimi.map(x => el('li', {}, el('span', { testo: x.cosa }), el('small', { class: 'sopra', testo: `${giorno(x.data)}${x.ora ? ' · ' + x.ora : ''}` }))))) : null,
     k.allenamenti.length ? carta('Allenamenti nel gestionale: 4 settimane', { sopra: 'kg sollevati per settimana' }, colonne(settimane.map((l, i) => ({ etichetta: i === 3 ? 'questa' : `−${3 - i}`, valore: l.reduce((t, a) => t + a.volume, 0), titolo: `${l.length} allenamenti` })))) : null,
     k.allenamenti.length ? carta('Gli ultimi allenamenti', { larga: true, sopra: 'segnati nel gestionale, dal cliente o dal trainer' }, el('ul', { class: 'cliente-checkin-elenco' }, ...[...k.allenamenti].reverse().slice(0, 6).map(a => el('li', {},

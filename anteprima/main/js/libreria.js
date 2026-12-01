@@ -6,19 +6,26 @@ import { $, $$, el } from './base.js'
 import { ic } from './icone.js'
 import { MISURA, salva, scrivania } from './su-misura.js'
 import { TITOLI } from './riquadri.js'
+import { CATALOGO } from './catalogo-estensioni.js'
 
 export const COSA = {
   adesso: 'la prossima cosa da fare, con Claude a un clic', giorni: 'i prossimi sette giorni', cervello: 'i numeri di oggi nel cervello', progetti: 'a che punto sono i progetti',
   scadute: 'le task per stato: scadute, da fare, in pausa, archiviate', accessi: 'i siti e le app del tuo lavoro, a un clic', cerca: 'le note per parola',
   diario: 'la nota di oggi, e una riga da scriverci', lavagne: 'la lavagna a schermo intero, e le ultime salvate', programmi: 'i programmi che abbiamo in giro e dove girano',
-  'da-chiudere': 'le cose che il diario dice fatte, da chiudere anche tutte insieme', nascoste: 'le cose da fare scritte nelle note senza casella', gestionali: 'i programmi che costruiamo (Turni pulizie, Studio PT), aperti qui dentro',
+  'da-chiudere': 'le cose che il diario dice fatte, da chiudere anche tutte insieme', nascoste: 'le cose da fare scritte nelle note senza casella (sospesa: rimessa qui, Aggiornami le ricerca di nuovo)', gestionali: 'i programmi che costruiamo (Turni pulizie, Studio PT), aperti qui dentro',
   conti: 'incassato, da incassare e rinnovi', notifiche: 'quello che aspetta una mano, e tutte le notifiche', notizie: 'le notizie del tuo settore',
   'senza-data': 'le cose da fare senza una data',
 }
+// le card eliminate (Marco, 29-11: «tutto quello che sposti nella dashboard, fai che eliminare la card»): quello che fanno sta già
+// dentro la card «Adesso» (i numeri delle task, i giorni, i progetti, le icone di notizie, diario, lavagne, da chiudere, nascoste),
+// nella campanella in alto (notifiche) o nella barra in alto (Lavoro), in Flussi (Le edizioni) o nella sua stanza (Telefoni); la principale di Mirion Agenda è la scheda Agenda di «Adesso». Non si disegnano, non stanno nelle tendine né qui
+export const ELIMINATE = new Set(['notifiche', 'scadute', 'accessi', 'da-chiudere', 'nascoste', 'diario', 'giorni', 'progetti', 'notizie', 'lavagne', 'edizioni', 'telefoni', 'p.agenda.principale', 'cervello', 'programmi', 'p.agenda.settimana', 'p.agenda.oggi'])
+// e le card «Collegamento» delle estensioni: i collegamenti stanno in Impostazioni (Marco, 29-11: «mettilo in impostazioni»)
+for (const ext of Object.keys(CATALOGO)) ELIMINATE.add(`p.${ext}.api`)
 let aperta = false
 
 export function pulsanteLibreria (ridisegna) {
-  const n = scrivania()?.riquadri.filter(r => r.nascosto).length ?? 0
+  const n = scrivania()?.riquadri.filter(r => r.nascosto && !ELIMINATE.has(r.id)).length ?? 0
   return el('button', { type: 'button', class: 'scrivania-libreria', 'aria-expanded': String(aperta), title: 'Le caselle che qui non usi',
     onclick: () => { aperta = !aperta; ridisegna() } }, ic('squares-four'), `Libreria${n ? ` (${n})` : ''}`)
 }
@@ -26,7 +33,7 @@ export function pulsanteLibreria (ridisegna) {
 // il cassetto della libreria, sopra la griglia
 export function libreria (ridisegna) {
   if (!aperta || !MISURA.d) return null
-  const sc = scrivania(), libere = sc.riquadri.filter(r => r.nascosto), nascoste = MISURA.d.stanze.nascoste
+  const sc = scrivania(), libere = sc.riquadri.filter(r => r.nascosto && !ELIMINATE.has(r.id)), nascoste = MISURA.d.stanze.nascoste
   const nomeStanza = id => $(`.stanze a[data-stanza="${id}"] span`)?.textContent ?? id
   return el('section', { class: 'libreria', 'aria-label': 'Libreria' },
     el('header', {}, el('h2', { testo: `Libreria di «${sc.nome}»` }), el('span', { class: 'sopra piccolo', testo: 'Trascina una casella sulla scrivania, dove la vuoi.' }),
@@ -34,6 +41,7 @@ export function libreria (ridisegna) {
     libere.length ? el('ul', { class: 'libreria-caselle' }, ...libere.map(r => {
       const carta = el('li', { class: 'libreria-carta', 'data-libreria': r.id, tabindex: '-1' },
         el('b', { testo: TITOLI[r.id] }), el('small', { testo: COSA[r.id] ?? '' }),
+        r.id === 'nascoste' ? el('small', { class: 'libreria-avviso', testo: 'Attenzione: cerca in tutte le note e può riempire le task di cose che non sono da fare.' }) : null,
         el('button', { type: 'button', class: 'secondario piccolo', onclick: () => { aggiungi(r.id, null); ridisegna() } }, ic('plus'), 'Aggiungi'))
       carta.addEventListener('pointerdown', e => { if (!e.target.closest('button') && e.button === 0) trascina(e, carta, r.id, ridisegna) })
       return carta

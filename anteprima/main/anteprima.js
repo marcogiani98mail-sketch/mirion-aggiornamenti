@@ -30,6 +30,8 @@
     }
     // «Invita un cliente»: il QR e il link di esempio registrati da costruisci.mjs
     if (u.pathname === '/api/clienti' && R['POST /api/clienti invita']?.qr) { let b = {}; try { b = JSON.parse(init.body ?? '{}') } catch { } if (String(b.azione).startsWith('invita')) return json(R['POST /api/clienti invita']) }
+    // la disposizione delle card: torna quella mandata (se no la scrivania resta senza disposizione e non si ridisegna più)
+    if (u.pathname === '/api/disposizione') { try { const b = JSON.parse(init.body ?? '{}'); if (b && !b.rimetti) return json(b) } catch { } }
     if (u.pathname !== '/api/notifiche') avvisa()
     return json({ ok: true, anteprima: true })
   }

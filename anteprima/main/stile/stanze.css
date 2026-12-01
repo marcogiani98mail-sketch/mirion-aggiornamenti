@@ -585,6 +585,11 @@ img.cliente-faccia.con-foto { object-fit: cover; padding: 0; background: none; }
 .tabella-check th, .tabella-check td { padding: .35rem .5rem; text-align: center; border-bottom: 1px solid var(--linea); }
 .tabella-check th:first-child, .tabella-check td:first-child { text-align: left; }
 .tabella-check + blockquote, .tabella-check ~ blockquote { margin: .6rem 0 0; }
+.check-ultimo { margin-bottom: .6rem; }
+.check-ultimo .cliente-misura.presto b { color: var(--presto); }
+.tabella-check { margin-top: .8rem; }
+.tabella-check tr.check-giorno th { text-align: left; padding-top: .7rem; font-weight: 600; color: var(--testo-2, var(--testo)); }
+.tabella-check tr.check-nota td { text-align: left; font-size: .82rem; color: var(--tenue); font-style: italic; }
 .piano-modulo { display: grid; gap: .7rem; }
 .piano-campi { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .6rem; }
 .campo-piano { display: grid; gap: .25rem; }
@@ -714,25 +719,7 @@ body.solo-trainer .area-attiva { display: none !important; }
 .percorso-sedute li > b { font-weight: 650; }
 .percorso-sedute li > small { white-space: normal; line-height: 1.45; }
 
-/* «Accessi beta», solo per Marco (accessi-beta.js, 26-11 sera), e le card in più della Squadra: gli incarichi, gli ultimi invii */
-.accessi-beta header { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
-.beta-corpo { display: grid; gap: .55rem; }
-.beta-corpo h3 { margin: .6rem 0 0; font-size: .86rem; color: var(--testo-2); font-weight: 600; }
-.beta-avviso { color: var(--presto); }
-.beta-numeri { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr)); gap: .5rem; }
-.beta-numero { display: grid; gap: .1rem; padding: .6rem .8rem; border-radius: 12px; border: 1px solid var(--linea); }
-.beta-numero b { font-size: 1.45rem; line-height: 1.1; color: var(--titoli, var(--testo)); }
-.beta-numero span { font-size: .78rem; color: var(--testo-2); }
-.beta-eventi, .beta-righe, .squadra-incarichi-lista, .squadra-giri-lista, .incarichi-prossime { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
-.beta-eventi li { display: flex; align-items: center; gap: .55rem; font-size: .88rem; }
-.beta-eventi li svg { flex: none; width: 1rem; height: 1rem; color: var(--viola); }
-.beta-eventi li small, .squadra-giri-lista li span { margin-left: auto; white-space: nowrap; }
-.beta-righe li { display: flex; align-items: center; gap: .3rem .65rem; flex-wrap: wrap; padding: .5rem .75rem; border-radius: 12px; border: 1px solid var(--linea); }
-.beta-righe li small { flex: 1 1 14rem; }
-.beta-righe li.spento { opacity: .55; }
-.beta-pallino { flex: none; width: .55rem; height: .55rem; border-radius: 50%; background: var(--linea-forte); }
-.beta-pallino.acceso { background: var(--bene); box-shadow: 0 0 0 3px color-mix(in oklch, var(--bene) 25%, transparent); }
-.beta-pallino.usata { background: var(--viola); }
+/* le card in più della Squadra: gli incarichi, gli ultimi invii */
 .squadra-incarichi-lista > li { padding: .55rem .75rem; border-radius: 12px; border: 1px solid var(--linea); display: grid; gap: .35rem; }
 .incarichi-testa { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
 .incarichi-testa a { margin-left: auto; }
@@ -740,3 +727,49 @@ body.solo-trainer .area-attiva { display: none !important; }
 .incarichi-prossime li small { margin-left: auto; white-space: nowrap; }
 .squadra-giri-lista li { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; padding: .45rem .1rem; border-bottom: 1px solid var(--linea); }
 .squadra-giri-lista li:last-child { border-bottom: 0; }
+
+/* Mirion Fit e Mirion Trainer in una cosa sola (Marco, 27-11-2026): in cima alle pagine di Mirion Fit le due schede, «Mirion Fit» e
+   «Mirion Trainer», ognuna con la sua icona (schede-trainer.js) */
+.fit-sezioni { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin: 0 0 1rem; padding: .35rem; border-radius: 14px; background: var(--carta); border: 1px solid var(--linea); width: fit-content; max-width: 100%; }
+.fit-sezione { display: inline-flex; align-items: center; gap: .5rem; padding: .4rem .95rem .4rem .45rem; border-radius: 10px; text-decoration: none; color: var(--testo-2); font: 600 .9rem var(--corpo); border: 1px solid transparent; }
+.fit-sezione img { width: 24px; height: 24px; border-radius: 7px; }
+.fit-sezione:hover, .fit-sezione:focus-visible { color: var(--testo); border-color: var(--linea-forte, var(--linea)); }
+.fit-sezione.attiva { background: var(--tasto, var(--viola)); color: #fff; }
+
+/* (28-11 notte) il cassetto scende dalla casella toccata (tendina-casella.js), invece di entrare da destra */
+.cassetto-fondo.a-tendina { background: rgba(5, 5, 10, .28) !important; backdrop-filter: none !important; }
+.cassetto-fondo.a-tendina > .cassetto { position: fixed; height: auto; padding: 1.1rem 1.3rem 1.4rem; border: 1px solid var(--linea-forte); border-radius: 20px;
+  box-shadow: 0 24px 60px -18px rgb(0 0 0 / .7), inset 0 1px 0 rgb(255 255 255 / .08); animation: none; }
+.cassetto-fondo.a-tendina > .cassetto.scende { animation: scendeDallaCasella .46s cubic-bezier(.22, 1, .36, 1) both; }
+.cassetto-fondo.a-tendina > .cassetto.scende.sale { animation-name: saleDallaCasella; }
+@keyframes scendeDallaCasella { from { opacity: 0; transform: translateY(-10px) scaleY(.92); clip-path: inset(0 0 100% 0 round 20px); } to { clip-path: inset(0 0 0 0 round 20px); } }
+@keyframes saleDallaCasella { from { opacity: 0; transform: translateY(10px) scaleY(.92); clip-path: inset(100% 0 0 0 round 20px); } to { clip-path: inset(0 0 0 0 round 20px); } }
+.tendina-aperta { box-shadow: 0 0 0 2px color-mix(in oklch, var(--viola, #a98bff) 55%, transparent); border-radius: inherit; }
+@media (prefers-reduced-motion: reduce) { .cassetto-fondo.a-tendina > .cassetto.scende { animation: none; } }
+
+/* La palestra (28-11-2026): i clienti di ogni trainer per nome, che scendono sotto la sua riga nella stessa casella, e la finestra per rimuovere un trainer */
+.trainer-nomi-apri { display: inline-flex; align-items: center; gap: .35rem; }
+.trainer-nomi-apri .freccia { display: inline-flex; transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+.trainer-nomi-apri.aperto .freccia { transform: rotate(180deg); }
+.trainer-lista li > .trainer-nomi { flex-basis: 100%; list-style: none; margin: .2rem 0 0; padding: .55rem 0 0; border-top: 1px solid var(--linea); display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: .35rem .6rem;
+  animation: nomi-scende .45s cubic-bezier(.2, .8, .2, 1) both; transform-origin: top; }
+.trainer-lista li > .trainer-nomi[hidden] { display: none; }
+.trainer-lista .trainer-nomi li { border: 0; padding: .3rem .4rem; border-radius: 10px; gap: .55rem; flex-wrap: nowrap; background: color-mix(in srgb, var(--accento, #b48cff) 6%, transparent); }
+.trainer-lista .trainer-nomi li > span:not(.trainer-nome-iniziale) { display: grid; min-width: 0; line-height: 1.2; }
+.trainer-lista .trainer-nomi li b, .trainer-lista .trainer-nomi li small { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trainer-lista .trainer-nomi li b { font-weight: 700; }
+.trainer-lista .trainer-nomi li small { flex: none; font-size: .78em; }
+.trainer-lista .trainer-nomi li.fermo, .trainer-lista .trainer-nomi li.attesa { opacity: .7; }
+.trainer-nome-iniziale { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 800;
+  background: color-mix(in srgb, var(--accento, #b48cff) 22%, transparent); color: var(--accento, #b48cff); }
+.trainer-nome-iniziale svg.ic { width: .95rem; height: .95rem; }
+@keyframes nomi-scende { from { opacity: 0; transform: translateY(-6px) scaleY(.96); } to { opacity: 1; transform: none; } }
+.trainer-rimuovi { display: inline-flex; align-items: center; gap: .3rem; }
+.trainer-rimuovi:hover, .trainer-rimuovi:focus-visible { color: #ff9aa5; border-color: rgba(255, 111, 125, .45); }
+.rimuovi-icona { width: 2.8rem; height: 2.8rem; border-radius: 50%; display: grid; place-items: center; color: #ff9aa5; background: rgba(255, 111, 125, .14); }
+.rimuovi-icona svg.ic { width: 1.4rem; height: 1.4rem; }
+.rimuovi-scatola h2 { margin: 0; }
+.rimuovi-scatola .bottoni { justify-content: center; }
+.primario.pericolo { background: linear-gradient(135deg, #ff7d8b, #e2566a); border-color: transparent; color: #fff; }
+@media (max-width: 560px) { .trainer-lista li > .trainer-nomi { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .trainer-lista li > .trainer-nomi { animation: none; } }

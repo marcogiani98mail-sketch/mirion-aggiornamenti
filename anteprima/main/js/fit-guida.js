@@ -39,8 +39,8 @@ export const MOVIMENTI = {
     attrezzo: 'manubri', ritmo: RITMO_SCENDI('Scendi dritto', 'Ginocchio vicino a terra', 'Spingi col tallone', 'Respira'), spinta: 'torna', lavora: ['coscia', 'glutei'], muscoli: 'Lavorano quadricipiti e glutei della gamba davanti',
   },
   'es:bulgaro': {
-    a: { anca: [98, 108], busto: 8, piedi: [[124, 193], [44, 148]], mani: { b: [-50, 2] } }, b: { anca: [92, 142], busto: 14, piedi: [[124, 193], [44, 148]], mani: { b: [-50, 2] } },
-    attrezzo: 'manubri', panca: 'bassa', ritmo: RITMO_SCENDI('Scendi piano', 'Coscia parallela', 'Spingi su', 'Respira'), spinta: 'torna', lavora: ['coscia', 'glutei'], muscoli: 'Lavorano quadricipiti e glutei della gamba davanti',
+    a: { anca: [98, 108], busto: 8, piedi: [[130, 193], [44, 144]], mani: { b: [-50, 2] } }, b: { anca: [92, 142], busto: 14, piedi: [[130, 193], [44, 144]], mani: { b: [-50, 2] } },
+    attrezzo: 'manubri', panca: 'bassa', piedeDietro: true, ritmo: RITMO_SCENDI('Scendi piano', 'Coscia parallela', 'Spingi su', 'Respira'), spinta: 'torna', lavora: ['coscia', 'glutei'], muscoli: 'Lavorano quadricipiti e glutei della gamba davanti',
   },
   'es:stacco': {
     a: { anca: [58, 160], busto: 60, piedi: PIEDI, mani: [106, 184] }, b: { anca: [94, 103], busto: 0, piedi: PIEDI, mani: [99, 97] },
@@ -63,11 +63,11 @@ export const MOVIMENTI = {
     ritmo: RITMO_SCENDI('Giù tutto insieme', 'Petto vicino a terra', 'Spingi', 'Corpo dritto'), spinta: 'torna', lavora: ['alto', 'braccio'], lati: { braccio: 1 }, muscoli: 'Lavorano petto e tricipiti',
   },
   'es:military': {
-    a: { anca: [98, 101], busto: 2, piedi: PIEDI, mani: { b: [-2, 11] } }, b: { anca: [98, 101], busto: -3, piedi: PIEDI, mani: [98, -9] },
+    a: { anca: [98, 101], busto: 2, piedi: PIEDI, mani: { b: [-2, 11] } }, b: { anca: [98, 101], busto: -3, piedi: PIEDI, mani: [98, -9] }, mezzo: { anca: [98, 101], busto: -1, piedi: PIEDI, mani: [117, 14] },
     attrezzo: 'bilanciere', ritmo: RITMO_TIRA('Spingi su', 'Braccia tese', 'Giù piano', 'Addome stretto'), spinta: 'va', lavora: ['braccio', 'alto'], lati: { braccio: 1 }, muscoli: 'Lavorano spalle e tricipiti',
   },
   'es:curl': {
-    a: { anca: [98, 101], busto: 0, piedi: PIEDI, mani: { b: [-52, 3] } }, b: { anca: [98, 101], busto: 0, piedi: PIEDI, mani: [108, 47] },
+    a: { anca: [98, 101], busto: 0, piedi: PIEDI, mani: { g: [98, 71], ang: 172 } }, b: { anca: [98, 101], busto: 0, piedi: PIEDI, mani: { g: [98, 71], ang: 20 } },
     attrezzo: 'manubri', ritmo: RITMO_TIRA('Piega', 'Stringi', 'Scendi piano', 'Gomiti fermi'), spinta: 'va', lavora: ['braccio'], lati: { braccio: 1 }, muscoli: 'Lavorano i bicipiti',
   },
   'es:rematore-bilanciere': {
@@ -75,7 +75,7 @@ export const MOVIMENTI = {
     attrezzo: 'bilanciere', ritmo: RITMO_TIRA('Tira alla pancia', 'Scapole strette', 'Giù piano', 'Schiena dritta'), spinta: 'va', lavora: ['busto', 'braccio'], lati: { braccio: 1 }, muscoli: 'Lavorano dorsali e bicipiti',
   },
   'es:trazioni': {
-    a: { anca: [98, 131], busto: 0, piedi: [[90, 212], [86, 210]], mani: [100, 20] }, b: { anca: [96, 88], busto: 4, piedi: [[88, 170], [84, 168]], mani: [100, 20] },
+    a: { anca: [96, 131], busto: -4, piedi: [[90, 212], [86, 210]], mani: [100, 20], gomiti: [[99, 46]] }, b: { anca: [90, 93], busto: -10, piedi: [[84, 174], [80, 172]], mani: [100, 20], gomiti: [[86, 54]] },
     sbarra: true, ritmo: RITMO_TIRA('Tira su', 'Mento sopra la sbarra', 'Scendi piano', 'Braccia tese'), spinta: 'va', lavora: ['busto', 'braccio'], lati: { braccio: 1, gamba: -1 }, muscoli: 'Lavorano dorsali e bicipiti',
   },
   'es:kettlebell-swing': {
@@ -84,11 +84,11 @@ export const MOVIMENTI = {
   },
   'es:calf': {
     a: { anca: [98, 101], busto: 0, piedi: PIEDI, mani: { b: [-50, 2] } }, b: { anca: [98, 92], busto: 0, piedi: [[100, 184]], mani: { b: [-50, 2] } },
-    attrezzo: 'manubri', ritmo: RITMO_TIRA('Sulle punte', 'Tieni', 'Scendi piano', 'Tallone giù'), spinta: 'va', lavora: ['stinco'], muscoli: 'Lavorano i polpacci',
+    attrezzo: 'manubri', punte: true, ritmo: RITMO_TIRA('Sulle punte', 'Tieni', 'Scendi piano', 'Tallone giù'), spinta: 'va', lavora: ['stinco'], muscoli: 'Lavorano i polpacci',
   },
   'es:crunch': {
     a: { anca: [90, 190], busto: 268, piedi: [[140, 193]], mani: { b: [8, 7] } }, b: { anca: [90, 190], busto: 302, piedi: [[140, 193]], mani: { b: [8, 7] } },
-    ritmo: RITMO_TIRA('Arrotola su', 'Stringi l’addome', 'Giù piano', 'Respira'), spinta: 'va', lavora: ['busto'], lati: { braccio: -1 }, muscoli: 'Lavora l’addome',
+    ritmo: RITMO_TIRA('Arrotola su', 'Stringi l’addome', 'Giù piano', 'Respira'), spinta: 'va', lavora: ['busto'], lati: { braccio: 1 }, muscoli: 'Lavora l’addome',
   },
 };
 MOVIMENTI['es:front-squat'].ritmo = MOVIMENTI['es:squat'].ritmo;
@@ -96,6 +96,174 @@ MOVIMENTI['es:curl-martello'] = { ...MOVIMENTI['es:curl'], muscoli: 'Lavorano bi
 MOVIMENTI['es:curl-bilanciere'] = { ...MOVIMENTI['es:curl'], attrezzo: 'bilanciere' };
 MOVIMENTI['es:panca-manubri'] = { ...MOVIMENTI['es:panca'], attrezzo: 'manubri' };
 MOVIMENTI['es:trap-bar'] = { ...MOVIMENTI['es:stacco'], muscoli: 'Lavorano quadricipiti, glutei e schiena' };
+// —— Tutti gli esercizi della libreria (Marco, 27-11-2026: «ora fai tutte le animazioni per gli esercizi di Mirion Fit») ——
+// Le macchine, i cavi, le panche inclinate e il corpo a terra. Il disegno della scena: m.scena è una lista di pezzi fissi
+// (['piano', x, y, largo, alto] il piano imbottito, ['gamba', x, y, largo, alto] i sostegni, ['linea', x1, y1, x2, y2, spessore]
+// i telai e gli schienali inclinati); m.cavo è la carrucola [x, y] (il cavo va dalla mano a lì); m.rullo il cuscino alla caviglia;
+// m.maniglie le maniglie in mano; m.pedana l'angolo della pedana sotto i piedi (leg press); m.sopra: i piedi non stanno a terra.
+const SEDUTO = (x, y, schiena = true) => [['piano', x - 26, y, 52, 8], ['gamba', x - 3, y + 8, 6, 199 - y - 8], ...(schiena ? [['linea', x - 24, y + 2, x - 30, y - 62, 7]] : [])];
+Object.assign(MOVIMENTI, {
+  'es:leg-press': {
+    a: { anca: [70, 156], busto: -52, piedi: [[146, 104]], mani: [72, 166] }, b: { anca: [70, 156], busto: -52, piedi: [[112, 126]], mani: [72, 166] },
+    scena: [['linea', 52, 176, 16, 124, 8], ['piano', 44, 162, 52, 8], ['gamba', 64, 170, 6, 29]], pedana: 56, lati: { gamba: -1, braccio: -1 }, sopra: true,
+    ritmo: RITMO_SCENDI('Piega piano', 'Ginocchia verso il petto', 'Spingi coi talloni', 'Non bloccare le ginocchia'), spinta: 'torna', lavora: ['coscia', 'glutei'], muscoli: 'Lavorano quadricipiti e glutei',
+  },
+  'es:alzate': {
+    a: { anca: [98, 101], busto: 0, piedi: PIEDI, mani: { b: [-48, 8], lung: 1 } }, b: { anca: [98, 101], busto: 0, piedi: PIEDI, mani: { b: [-2, 26], lung: 1 } },
+    attrezzo: 'manubri', ritmo: RITMO_TIRA('Su di lato, gomiti morbidi', 'All’altezza delle spalle', 'Giù piano', 'Spalle basse'), spinta: 'va', lavora: ['alto', 'braccio'], muscoli: 'Lavorano le spalle (il deltoide laterale)',
+  },
+  'es:lat': {
+    a: { anca: [92, 140], busto: -8, piedi: [[134, 193]], mani: [94, 32], gomiti: [[95, 57]] }, b: { anca: [92, 140], busto: -12, piedi: [[134, 193]], mani: [96, 88], gomiti: [[84, 110]] },
+    scena: [['piano', 66, 146, 52, 8], ['gamba', 89, 154, 6, 45], ['piano', 116, 120, 22, 8]], cavo: [94, -26], maniglie: true, lati: { gamba: -1, braccio: 1 },
+    ritmo: RITMO_TIRA('Tira la barra al petto', 'Petto in fuori, scapole giù', 'Su piano', 'Braccia tese'), spinta: 'va', lavora: ['busto', 'braccio'], muscoli: 'Lavorano dorsali e bicipiti',
+  },
+  'es:rematore': {
+    a: { anca: [78, 108], busto: 78, piedi: [[104, 193], [60, 193]], mani: [128, 150] }, b: { anca: [78, 108], busto: 78, piedi: [[104, 193], [60, 193]], mani: [104, 120] },
+    attrezzo: 'manubri', scena: [['piano', 118, 150, 60, 8], ['gamba', 124, 158, 5, 41], ['gamba', 168, 158, 5, 41]], lati: { braccio: 1 },
+    ritmo: RITMO_TIRA('Tira il gomito in alto', 'Stringi la scapola', 'Giù piano', 'Schiena piatta'), spinta: 'va', lavora: ['busto', 'braccio'], muscoli: 'Lavorano dorsali e bicipiti',
+  },
+  'es:pulley': {
+    a: { anca: [70, 168], busto: 18, piedi: [[142, 182]], mani: [138, 128] }, b: { anca: [70, 168], busto: -4, piedi: [[142, 182]], mani: [92, 140] },
+    scena: [['piano', 38, 174, 66, 8], ['gamba', 66, 182, 6, 17], ['linea', 152, 199, 156, 168, 6]], cavo: [176, 176], maniglie: true, lati: { gamba: -1, braccio: 1 },
+    ritmo: RITMO_TIRA('Tira alla pancia', 'Petto in fuori, scapole strette', 'Allunga piano', 'Schiena dritta'), spinta: 'va', lavora: ['busto', 'braccio'], muscoli: 'Lavorano dorsali e schiena alta',
+  },
+  'es:tricipiti': {
+    a: { anca: [96, 101], busto: 8, piedi: [[104, 193], [84, 193]], mani: { g: [103, 72], ang: 40 } }, b: { anca: [96, 101], busto: 8, piedi: [[104, 193], [84, 193]], mani: { g: [103, 72], ang: 172 } },
+    cavo: [132, -6], maniglie: true, lati: { braccio: 1 },
+    ritmo: RITMO_TIRA('Spingi giù', 'Braccia tese', 'Su piano', 'Gomiti fermi ai fianchi'), spinta: 'va', lavora: ['braccio'], muscoli: 'Lavorano i tricipiti',
+  },
+  'es:dip': {
+    a: { anca: [98, 56], busto: 4, piedi: [[86, 146]], mani: [104, 52] }, b: { anca: [94, 84], busto: 18, piedi: [[76, 172]], mani: [104, 52] },
+    scena: [['linea', 84, 54, 136, 54, 4], ['linea', 128, 54, 128, 199, 4]], lati: { gamba: -1, braccio: 1 }, sopra: true,
+    ritmo: RITMO_SCENDI('Scendi piano', 'Spalle all’altezza dei gomiti', 'Spingi su', 'Braccia tese'), spinta: 'torna', lavora: ['alto', 'braccio'], muscoli: 'Lavorano petto e tricipiti',
+  },
+  'es:plank': {
+    a: { anca: [86, 170], busto: 80, piedi: [[-4, 193]], mani: [168, 193] }, b: { anca: [86, 167], busto: 79, piedi: [[-4, 193]], mani: [168, 193] },
+    lati: { braccio: -1 },
+    ritmo: [['va', 1.5, 'Corpo dritto come una tavola'], ['fermo-la', 2.5, 'Addome stretto'], ['torna', 1.5, 'Respira piano'], ['fermo-qui', 2.5, 'Non alzare il sedere']], spinta: 'va', lavora: ['busto', 'glutei'], muscoli: 'Lavorano addominali e schiena',
+  },
+  'es:dead-bug': {
+    a: { anca: [112, 186], busto: 270, piedi: [[134, 146]], mani: { ang: 2 } }, b: { anca: [112, 186], busto: 270, piedi: [[196, 182]], mani: { ang: -72 } },
+    lati: { gamba: -1, braccio: 1 }, sopra: true,
+    ritmo: RITMO_SCENDI('Allunga braccio e gamba', 'Schiena giù', 'Torna su', 'Respira'), spinta: 'torna', lavora: ['busto'], muscoli: 'Lavora l’addome, la schiena resta a terra',
+  },
+  'es:russian-twist': {
+    a: { anca: [96, 186], busto: -42, piedi: [[150, 166]], mani: { b: [-30, 34] } }, b: { anca: [96, 186], busto: -36, piedi: [[150, 166]], mani: { b: [-46, 22] } },
+    attrezzo: 'goblet', lati: { gamba: -1, braccio: 1 }, sopra: true,
+    ritmo: [['va', 0.7, 'Gira da una parte'], ['fermo-la', 0.2, 'Tocca'], ['torna', 0.7, 'Gira dall’altra'], ['fermo-qui', 0.2, 'Busto alto']], spinta: 'va', lavora: ['busto'], muscoli: 'Lavorano gli obliqui',
+  },
+  'es:burpees': {
+    a: { anca: [98, 101], busto: 0, piedi: PIEDI, mani: { ang: 8, lung: 50 } }, mezzo: { anca: [90, 142], busto: 100, piedi: PIEDI, mani: { ang: 168, lung: 46 } }, b: { anca: [100, 166], busto: 76, piedi: [[12, 193]], mani: [156, 195] },
+    lati: { braccio: 1 },
+    ritmo: [['torna', 0.9, 'Su e salta!'], ['fermo-qui', 0.3, 'Braccia su'], ['va', 0.9, 'Giù, mani a terra'], ['fermo-la', 0.3, 'Corpo dritto']], spinta: 'torna', lavora: ['coscia', 'glutei', 'alto'], muscoli: 'Lavora tutto il corpo',
+  },
+  'es:leg-curl': {
+    a: { anca: [96, 147], busto: 90, piedi: [[3, 149]], mani: [172, 168] }, mezzo: { anca: [96, 147], busto: 90, piedi: [[16, 114]], mani: [172, 168] }, b: { anca: [96, 147], busto: 90, piedi: [[58, 102]], mani: [172, 168] },
+    scena: [['piano', 50, 156, 140, 8], ['gamba', 70, 164, 6, 35], ['gamba', 170, 164, 6, 35]], rullo: 1, lati: { gamba: -1, braccio: 1 }, sopra: true,
+    ritmo: RITMO_TIRA('Porta i talloni ai glutei', 'Stringi', 'Giù piano', 'Anche giù sul cuscino'), spinta: 'va', lavora: ['coscia'], muscoli: 'Lavorano i femorali',
+  },
+  'es:leg-extension': {
+    a: { anca: [78, 140], busto: -6, piedi: [[128, 188]], mani: [82, 150] }, b: { anca: [78, 140], busto: -6, piedi: [[172, 146]], mani: [82, 150] },
+    scena: SEDUTO(86, 146), rullo: true, lati: { gamba: -1, braccio: -1 }, sopra: true,
+    ritmo: RITMO_TIRA('Distendi le gambe', 'Stringi i quadricipiti', 'Giù piano', 'Schiena sullo schienale'), spinta: 'va', lavora: ['coscia'], muscoli: 'Lavorano i quadricipiti',
+  },
+  'es:hack-squat': {
+    a: { anca: [92, 104], busto: -15, piedi: [[124, 193]], mani: { b: [-4, -8] } }, b: { anca: [101, 139], busto: -15, piedi: [[124, 193]], mani: { b: [-4, -8] } },
+    scena: [['linea', 97, 156, 60, 18, 7], ['linea', 104, 199, 150, 199, 5]], lati: { braccio: -1 }, parallelo: true,
+    ritmo: RITMO_SCENDI('Scendi piano', 'Cosce parallele', 'Spingi coi talloni', 'Schiena sullo schienale'), spinta: 'torna', lavora: ['coscia', 'glutei'], muscoli: 'Lavorano quadricipiti e glutei',
+  },
+  'es:stacco-sumo': {
+    a: { anca: [74, 156], busto: 44, piedi: PIEDI, mani: [108, 168] }, b: { anca: [94, 103], busto: 0, piedi: PIEDI, mani: [99, 97] },
+    attrezzo: 'bilanciere', ritmo: [['va', 1.2, 'Spingi il pavimento in fuori'], ['fermo-la', 0.6, 'Stringi i glutei'], ['torna', 1.6, 'Giù controllato'], ['fermo-qui', 0.6, 'Piedi larghi, ginocchia fuori']], spinta: 'va', lavora: ['glutei', 'coscia', 'busto'], muscoli: 'Lavorano glutei, interno coscia e schiena',
+  },
+  'es:step-up': {
+    a: { anca: [90, 112], busto: 6, piedi: [[124, 146], [84, 193]], mani: { b: [-50, 2] } }, b: { anca: [118, 58], busto: 2, piedi: [[124, 146], [118, 146]], mani: { b: [-50, 2] } }, mezzo: { anca: [94, 80], busto: 18, piedi: [[124, 146], [88, 146]], mani: { b: [-50, 2] } },
+    attrezzo: 'manubri', scena: [['piano', 102, 150, 56, 8], ['gamba', 106, 158, 48, 41]], sopra: true,
+    ritmo: RITMO_TIRA('Sali spingendo col tallone', 'In piedi sulla panca', 'Scendi piano', 'Busto dritto'), spinta: 'va', lavora: ['coscia', 'glutei'], muscoli: 'Lavorano quadricipiti e glutei',
+  },
+  'es:panca-inclinata': {
+    a: { anca: [72, 150], busto: 55, piedi: [[44, 193]], mani: [124, 66] }, b: { anca: [72, 150], busto: 55, piedi: [[44, 193]], mani: [113, 104] },
+    attrezzo: 'bilanciere', scena: [['linea', 80, 162, 128, 128, 8], ['piano', 50, 158, 36, 8], ['gamba', 64, 166, 6, 33]], lati: { gamba: 1, braccio: -1 },
+    ritmo: RITMO_SCENDI('Giù al petto alto', 'Tocca', 'Spingi su', 'Braccia tese'), spinta: 'torna', lavora: ['alto', 'braccio'], muscoli: 'Lavorano petto alto, spalle e tricipiti',
+  },
+  'es:chest-press': {
+    a: { anca: [70, 140], busto: -4, piedi: [[112, 193]], mani: [84, 92] }, b: { anca: [70, 140], busto: -4, piedi: [[112, 193]], mani: [118, 94] },
+    scena: SEDUTO(76, 146), maniglie: true, lati: { braccio: 1 },
+    ritmo: RITMO_TIRA('Spingi avanti', 'Braccia quasi tese', 'Torna piano', 'Schiena sullo schienale'), spinta: 'va', lavora: ['alto', 'braccio'], muscoli: 'Lavorano petto, spalle e tricipiti',
+  },
+  'es:croci-cavi': {
+    a: { anca: [96, 101], busto: 12, piedi: [[112, 193], [80, 193]], mani: { ang: 62 } }, b: { anca: [96, 101], busto: 12, piedi: [[112, 193], [80, 193]], mani: { ang: 128 } },
+    cavo: [92, -24], maniglie: true,
+    ritmo: RITMO_TIRA('Abbraccia in avanti', 'Mani insieme, stringi il petto', 'Apri piano', 'Gomiti morbidi'), spinta: 'va', lavora: ['alto'], muscoli: 'Lavora il petto',
+  },
+  'es:pectoral': {
+    a: { anca: [70, 140], busto: -4, piedi: [[112, 193]], mani: [74, 70], gomiti: [[73, 92]] }, b: { anca: [70, 140], busto: -4, piedi: [[112, 193]], mani: [93, 70], gomiti: [[92, 92]] },
+    scena: SEDUTO(76, 146), maniglie: true,
+    ritmo: RITMO_TIRA('Chiudi le braccia davanti', 'Stringi il petto', 'Apri piano', 'Schiena sullo schienale'), spinta: 'va', lavora: ['alto'], muscoli: 'Lavora il petto',
+  },
+  'es:shoulder-press': {
+    a: { anca: [78, 140], busto: -4, piedi: [[120, 193]], mani: [92, 70] }, b: { anca: [78, 140], busto: -4, piedi: [[120, 193]], mani: [80, 30] },
+    scena: SEDUTO(84, 146), maniglie: true, lati: { braccio: 1 },
+    ritmo: RITMO_TIRA('Spingi su', 'Braccia tese', 'Giù piano', 'Schiena sullo schienale'), spinta: 'va', lavora: ['alto', 'braccio'], muscoli: 'Lavorano spalle e tricipiti',
+  },
+  'es:face-pull': {
+    a: { anca: [94, 101], busto: -4, piedi: [[108, 193], [80, 193]], mani: [146, 34] }, b: { anca: [94, 101], busto: -4, piedi: [[108, 193], [80, 193]], mani: [104, 24] },
+    cavo: [196, 26], maniglie: true, lati: { braccio: -1 },
+    ritmo: RITMO_TIRA('Tira verso la fronte', 'Gomiti alti, apri', 'Allunga piano', 'Spalle giù'), spinta: 'va', lavora: ['alto', 'busto'], muscoli: 'Lavorano spalle dietro e schiena alta',
+  },
+  'es:rematore-macchina': {
+    a: { anca: [70, 140], busto: 10, piedi: [[112, 193]], mani: [126, 96] }, b: { anca: [70, 140], busto: 4, piedi: [[112, 193]], mani: [88, 106] },
+    scena: [...SEDUTO(76, 146, false), ['linea', 96, 84, 96, 126, 7], ['gamba', 98, 102, 30, 4]], maniglie: true, lati: { braccio: 1 },
+    ritmo: RITMO_TIRA('Tira i gomiti indietro', 'Scapole strette', 'Allunga piano', 'Petto sul cuscino'), spinta: 'va', lavora: ['busto', 'braccio'], muscoli: 'Lavorano dorsali e schiena alta',
+  },
+  'es:thruster': {
+    a: { anca: [98, 101], busto: -2, piedi: PIEDI, mani: [98, -9] }, b: { anca: [78, 149], busto: 22, piedi: PIEDI, mani: { b: [-2, 9] } },
+    attrezzo: 'bilanciere', lati: { braccio: -1 }, parallelo: true,
+    ritmo: [['va', 1.4, 'Giù in squat'], ['fermo-la', 0.2, 'Cosce parallele'], ['torna', 0.9, 'Spingi e alza sopra la testa'], ['fermo-qui', 0.5, 'Braccia tese']], spinta: 'torna', lavora: ['coscia', 'glutei', 'braccio'], muscoli: 'Lavorano gambe, glutei e spalle',
+  },
+  'es:french-press': {
+    a: { anca: [70, 144], busto: 90, piedi: [[50, 193]], mani: [126, 92] }, b: { anca: [70, 144], busto: 90, piedi: [[50, 193]], mani: [148, 118] },
+    attrezzo: 'bilanciere', panca: 'piana', lati: { gamba: 1, braccio: -1 },
+    ritmo: RITMO_SCENDI('Piega solo i gomiti', 'Barra vicino alla fronte', 'Distendi', 'Gomiti fermi'), spinta: 'torna', lavora: ['braccio'], muscoli: 'Lavorano i tricipiti',
+  },
+  'es:leg-raise': {
+    a: { anca: [104, 188], busto: 270, piedi: [{ ang: 93 }], mani: { b: [-50, 4] } }, b: { anca: [104, 188], busto: 270, piedi: [{ ang: 4 }], mani: { b: [-50, 4] } },
+    lati: { braccio: 1 }, sopra: true,
+    ritmo: RITMO_TIRA('Alza le gambe tese', 'Su fino in verticale', 'Giù piano, senza toccare', 'Schiena giù'), spinta: 'va', lavora: ['busto', 'coscia'], muscoli: 'Lavorano gli addominali bassi',
+  },
+  'es:abductor': {
+    a: { anca: [78, 140], busto: -4, piedi: [[124, 193], [120, 192]], ginocchia: [[125, 147], [121, 146]], mani: [84, 150] }, b: { anca: [78, 140], busto: -4, piedi: [[123, 194], [119, 188]], ginocchia: [[116, 155], [113, 135]], mani: [84, 150] },
+    scena: SEDUTO(84, 146), lati: { braccio: -1 },
+    ritmo: RITMO_TIRA('Apri le ginocchia', 'Tieni aperto', 'Chiudi piano', 'Schiena sullo schienale'), spinta: 'va', lavora: ['glutei', 'coscia'], muscoli: 'Lavorano i glutei (medio)',
+  },
+});
+MOVIMENTI['es:panca-inclinata-manubri'] = { ...MOVIMENTI['es:panca-inclinata'], attrezzo: 'manubri' };
+// le trazioni inverse (presa stretta, palmi verso di te): i gomiti scendono davanti al petto, si vedono bene di lato
+MOVIMENTI['es:trazioni-inverse'] = { ...MOVIMENTI['es:trazioni'], a: { anca: [96, 131], busto: -4, piedi: [[90, 212], [86, 210]], mani: [106, 20] }, b: { anca: [96, 94], busto: -12, piedi: [[90, 175], [86, 173]], mani: [106, 20] }, lati: { braccio: 1, gamba: -1 }, ritmo: RITMO_TIRA('Tira su, palmi verso di te', 'Mento sopra la sbarra', 'Scendi piano', 'Braccia tese'), muscoli: 'Lavorano dorsali e bicipiti (di più i bicipiti)' };
+// —— Le linee della postura (28-11-2026, Marco: «inserisci dove si può le linee per la postura») ——
+// schiena: la linea lungo la schiena, resta dritta mentre ci si piega; corpo: dalla caviglia alla spalla, il corpo in linea;
+// ginocchio: la verticale sopra il piede davanti, il ginocchio non la passa; gomito: la verticale dalla spalla, il gomito resta lì
+const LINEE = {
+  schiena: ['es:stacco', 'es:stacco-rumeno', 'es:rematore-bilanciere', 'es:rematore', 'es:kettlebell-swing', 'es:trap-bar', 'es:stacco-sumo', 'es:squat', 'es:front-squat', 'es:goblet-squat', 'es:thruster'],
+  corpo: ['es:plank', 'es:piegamenti'],
+  ginocchio: ['es:affondi', 'es:bulgaro', 'es:step-up'],
+  gomito: ['es:curl', 'es:curl-martello', 'es:curl-bilanciere', 'es:tricipiti'],
+};
+for (const [linea, ids] of Object.entries(LINEE)) for (const id of ids) if (MOVIMENTI[id]) MOVIMENTI[id] = { ...MOVIMENTI[id], linea };
+const SCRITTA = { schiena: 'schiena dritta', corpo: 'corpo in linea', ginocchio: 'ginocchio sul piede', gomito: 'gomito fermo' };
+function linea(m, p) {
+  const f = (v) => v.toFixed(1);
+  let a, b;
+  if (m.linea === 'schiena') { const o = 16, dietro = (p.peso.x - p.spalla.x) * p.n.x + (p.peso.y - p.spalla.y) * p.n.y < 0, fine = m.attrezzo === 'bilanciere' && dietro ? -20 : 6; a = { x: p.anca.x - p.u.x * 10 - p.n.x * o, y: p.anca.y - p.u.y * 10 - p.n.y * o }; b = { x: p.spalla.x + p.u.x * fine - p.n.x * o, y: p.spalla.y + p.u.y * fine - p.n.y * o }; }
+  else if (m.linea === 'corpo') { const c = p.caviglie[0], d = Math.hypot(p.spalla.x - c.x, p.spalla.y - c.y), ux = (p.spalla.x - c.x) / d, uy = (p.spalla.y - c.y) / d; a = { x: c.x + uy * 9, y: c.y - ux * 9 }; b = { x: p.spalla.x + ux * 10 + uy * 9, y: p.spalla.y + uy * 10 - ux * 9 }; }
+  else if (m.linea === 'ginocchio') { const x = p.caviglie[0].x + 13; a = { x, y: p.caviglie[0].y + 4 }; b = { x, y: Math.min(p.ginocchia[0].y, a.y - 47) - 18 }; }
+  else if (m.linea === 'gomito') { const g0 = posa(m, 0).gomiti[0], g1 = posa(m, 1).gomiti[0], g = { x: (g0.x + g1.x) / 2, y: (g0.y + g1.y) / 2 }; a = { x: g.x, y: g.y - 30 }; b = { x: g.x, y: g.y + 14 }; const t = `<text x="${f(g.x - 16)}" y="${f(g.y + 3)}" text-anchor="end" font-size="7" font-weight="700" letter-spacing=".4" fill="#8fd6b4" stroke="#0d0912" stroke-width="2.4" stroke-opacity=".75" paint-order="stroke">${SCRITTA.gomito}</text>`; return `<line x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}" stroke="#0d0912" stroke-width="3.2" stroke-linecap="round" opacity=".5"/><line x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}" stroke="#8fd6b4" stroke-width="1.3" stroke-dasharray="3 3" stroke-linecap="round" opacity=".9"/>` + t; }
+  else return '';
+  const tx = (a.x + b.x) / 2, ty = (a.y + b.y) / 2;
+  const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, giro = ang > 90 ? ang - 180 : ang < -90 ? ang + 180 : ang;
+  return `<line x1="${f(a.x)}" y1="${f(a.y)}" x2="${f(b.x)}" y2="${f(b.y)}" stroke="#8fd6b4" stroke-width="1.3" stroke-dasharray="3 3" stroke-linecap="round" opacity=".85"/>` +
+    `<text x="${f(tx)}" y="${f(ty)}" transform="rotate(${giro.toFixed(1)} ${f(tx)} ${f(ty)}) translate(0 ${m.linea === 'ginocchio' ? 9 : -4})" text-anchor="middle" stroke="#0d0912" stroke-width="2.4" stroke-opacity=".75" paint-order="stroke" font-size="7" font-weight="700" letter-spacing=".4" fill="#8fd6b4" opacity=".9">${SCRITTA[m.linea]}</text>`;
+}
 export const haGuida = (id) => Boolean(MOVIMENTI[id]);
 
 // —— La posa a un istante: t = 0 la posa a, t = 1 la posa b ——
@@ -109,20 +277,28 @@ function ik(a, b, l1, l2, lato) {
 }
 const mix = (x, y, t) => Array.isArray(x) ? x.map((v, i) => mix(v, y[i] ?? v, t)) : typeof x === 'object' && x ? Object.fromEntries(Object.keys(x).map((k) => [k, mix(x[k], y?.[k] ?? x[k], t)])) : typeof x === 'number' ? lerp(x, y ?? x, t) : x;
 function posa(m, t) {
+  // (28-11-2026) una posa di mezzo (m.mezzo): da a a mezzo nella prima metà, da mezzo a b nella seconda (burpees)
+  if (m.mezzo) { const { mezzo, ...r } = m; return t <= 0.5 ? posa({ ...r, b: mezzo }, t * 2) : posa({ ...r, a: mezzo }, (t - 0.5) * 2); }
   const p = mix(m.a, m.b, t), lati = { gamba: -1, braccio: 1, ...(m.lati || {}) };
   const anca = { x: p.anca[0], y: p.anca[1] }, spalla = verso(anca, p.busto, L.busto), testa = verso(spalla, p.busto - 4, L.collo);
   const u = { x: Math.sin(rad(p.busto)), y: -Math.cos(rad(p.busto)) }, n = { x: Math.sin(rad(p.busto + 90)), y: -Math.cos(rad(p.busto + 90)) };
-  const dove = (x) => Array.isArray(x) ? { x: x[0], y: x[1] } : x.b ? { x: spalla.x + u.x * x.b[0] + n.x * x.b[1], y: spalla.y + u.y * x.b[0] + n.y * x.b[1] } : verso(spalla, x.ang, L.braccio + L.avambraccio);
-  const caviglie = [p.piedi[0], p.piedi[1] ?? [p.piedi[0][0] - 5, p.piedi[0][1]]].map(([x, y]) => ({ x, y }));
-  const gambe = caviglie.map((c) => ik(anca, c, L.coscia, L.stinco, lati.gamba));
+  const dove = (x) => Array.isArray(x) ? { x: x[0], y: x[1] } : x.b ? { x: spalla.x + u.x * x.b[0] + n.x * x.b[1], y: spalla.y + u.y * x.b[0] + n.y * x.b[1] } : x.g ? verso({ x: x.g[0], y: x.g[1] }, x.ang, L.avambraccio) : verso(spalla, x.ang, x.lung ?? L.braccio + L.avambraccio);
+  // un piede è [x, y], o { ang, lung } dall'anca (la gamba gira in un arco: gambe tese che salgono)
+  const piedeDi = (x) => Array.isArray(x) ? { x: x[0], y: x[1] } : verso(anca, x.ang, x.lung ?? 92);
+  const primo = piedeDi(p.piedi[0]), caviglie = [primo, p.piedi[1] ? piedeDi(p.piedi[1]) : { x: primo.x - 5, y: primo.y }];
+  // (28-11-2026) le ginocchia si possono dare a mano (p.ginocchia): la gamba che si apre di lato, vista di scorcio (abductor)
+  const gambe = p.ginocchia ? caviglie.map((c, i) => [{ x: p.ginocchia[i][0], y: p.ginocchia[i][1] }, c]) : caviglie.map((c) => ik(anca, c, L.coscia, L.stinco, lati.gamba));
   // le mani: se le due pose le dicono nello stesso modo si mescolano i numeri; se no si va in linea retta da un punto all'altro
   const tipo = (x) => Array.isArray(x) ? 'punto' : x.b ? 'b' : 'ang';
   let mano;
   if (tipo(m.a.mani) === tipo(m.b.mani)) mano = dove(p.mani);
   else { const qa = t < 1 ? posa({ ...m, b: m.a }, 0).mani[0] : null, qb = t > 0 ? posa({ ...m, a: m.b }, 0).mani[0] : null; mano = !qa ? qb : !qb ? qa : { x: lerp(qa.x, qb.x, t), y: lerp(qa.y, qb.y, t) }; }
   const mani = [mano, { x: mano.x - 4, y: mano.y }];
-  const braccia = mani.map((h) => ik(spalla, h, L.braccio, L.avambraccio, lati.braccio));
-  return { anca, spalla, testa, u, n, ginocchia: gambe.map((g) => g[0]), caviglie: gambe.map((g) => g[1]), gomiti: braccia.map((b) => b[0]), mani: braccia.map((b) => b[1]), peso: braccia[0][1], busto: p.busto };
+  // il braccio di scorcio (mani con «lung»): dritto, il gomito a metà, perché va verso chi guarda e sembra più corto
+  // (28-11) o i gomiti dati a mano (p.gomiti): presa larga e pec deck, dove il gomito va di lato, verso chi guarda
+  const scorcio = Boolean(p.gomiti) || (!Array.isArray(p.mani) && p.mani.lung != null);
+  const braccia = p.gomiti ? mani.map((h, i) => [{ x: p.gomiti[0][0] - 4 * i, y: p.gomiti[0][1] }, h]) : mani.map((h) => scorcio ? [{ x: lerp(spalla.x, h.x, 0.53), y: lerp(spalla.y, h.y, 0.53) }, h] : ik(spalla, h, L.braccio, L.avambraccio, lati.braccio));
+  return { anca, spalla, testa, u, n, ginocchia: gambe.map((g) => g[0]), caviglie: gambe.map((g) => g[1]), gomiti: braccia.map((b) => b[0]), mani: braccia.map((b) => b[1]), peso: braccia[0][1], busto: p.busto, scorcio, scorcioGambe: Boolean(p.ginocchia), punte: Boolean(m.punte), rovescio: m.piedeDietro ? [false, true] : [false, false] };
 }
 
 // —— Il disegno ——
@@ -132,12 +308,16 @@ function capsula(a, b, ra, rb) {
   const f = (v) => v.toFixed(1);
   return `M${f(a.x + nx * ra)} ${f(a.y + ny * ra)}L${f(b.x + nx * rb)} ${f(b.y + ny * rb)}A${rb} ${rb} 0 0 0 ${f(b.x - nx * rb)} ${f(b.y - ny * rb)}L${f(a.x - nx * ra)} ${f(a.y - ny * ra)}A${ra} ${ra} 0 0 0 ${f(a.x + nx * ra)} ${f(a.y + ny * ra)}Z`;
 }
-const piede = (c) => capsula({ x: c.x - 4, y: Math.min(196, c.y + 3) }, { x: c.x + 12, y: 197 }, 3.6, 2.6);
+const piede = (c, punte = false, rovescio = false) => {
+  if (rovescio) return capsula({ x: c.x + 4, y: c.y + 3 }, { x: c.x - 12, y: c.y + 4 }, 3.6, 2.6); // il collo del piede sulla panca, la punta indietro
+  if (punte && c.y < 196) return capsula({ x: c.x - 2, y: c.y + 2 }, { x: c.x + 11, y: 197 }, 3.6, 2.6); // il tallone su, la punta a terra
+  return capsula({ x: c.x - 4, y: c.y + 3 }, { x: c.x + 12, y: c.y + 4 }, 3.6, 2.6); // anche sollevato (macchine, a terra)
+};
 function corpo(p, lavora, cl) {
   // i pezzi: [nome, path, lato] (lato 1 = lontano, più scuro, sotto)
   const pezzi = [];
   for (const i of [1, 0]) {
-    pezzi.push(['stinco', capsula(p.ginocchia[i], p.caviglie[i], 7, 4.5), i], ['piede', piede(p.caviglie[i]), i], ['coscia', capsula(p.anca, p.ginocchia[i], 10.5, 7), i]);
+    pezzi.push(['stinco', capsula(p.ginocchia[i], p.caviglie[i], 7, 4.5), i], ['piede', piede(p.caviglie[i], p.punte, p.rovescio?.[i]), i], ['coscia', capsula(p.anca, p.ginocchia[i], 10.5, 7), i]);
     if (i === 1) pezzi.push(['braccio', capsula(p.spalla, p.gomiti[1], 6, 4.5), 1], ['avambraccio', capsula(p.gomiti[1], p.mani[1], 4.5, 3.4), 1]);
   }
   const petto = { x: p.spalla.x - p.u.x * 18, y: p.spalla.y - p.u.y * 18 };
@@ -150,7 +330,7 @@ function corpo(p, lavora, cl) {
     `<circle class="g-testa ${cl}" cx="${p.testa.x.toFixed(1)}" cy="${p.testa.y.toFixed(1)}" r="9.5" fill="url(#${NS_ID}-testa)"/>` +
     p.mani.map((h, i) => `<circle class="g-mano ${i ? 'lontano' : ''}" cx="${h.x.toFixed(1)}" cy="${h.y.toFixed(1)}" r="3.8" fill="url(#${NS_ID}-${i ? 'lontano' : 'corpo'})"/>`).join('');
 }
-function attrezzo(m, p) {
+function pesi(m, p) {
   const f = (v) => v.toFixed(1), h = p.peso;
   if (m.attrezzo === 'bilanciere' || m.attrezzo === 'bilanciere-anche') {
     const c = m.attrezzo === 'bilanciere-anche' ? { x: p.anca.x - p.n.x * 4 + p.u.x * 9, y: p.anca.y - p.n.y * 4 + p.u.y * 9 - 4 } : h;
@@ -161,12 +341,35 @@ function attrezzo(m, p) {
   if (m.attrezzo === 'kettlebell') return `<g class="g-kb"><path d="M${f(h.x - 5)} ${f(h.y + 4)}Q${f(h.x)} ${f(h.y - 4)} ${f(h.x + 5)} ${f(h.y + 4)}" stroke="#bfb6d1" stroke-width="2.4" fill="none"/><circle cx="${f(h.x)}" cy="${f(h.y + 11)}" r="8.5" fill="url(#${NS_ID}-disco)" stroke="url(#${NS_ID}-lavora)" stroke-width="1.2"/></g>`;
   return '';
 }
+// il rullo sta sullo stinco, appena sopra la caviglia, dal lato giusto (m.rullo = 1 davanti, -1 dietro, true = come prima)
+function rulloDove(m, p) {
+  const c = p.caviglie[0];
+  if (m.rullo === true) return { x: c.x + 2, y: c.y - 7 };
+  const g = p.ginocchia[0], dx = c.x - g.x, dy = c.y - g.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+  return { x: c.x - ux * 6 + -uy * 8 * m.rullo, y: c.y - uy * 6 + ux * 8 * m.rullo };
+}
+function attrezzo(m, p) {
+  const f = (v) => v.toFixed(1), h = p.peso;
+  let x = '';
+  // il cavo dalla mano alla carrucola, le maniglie, il cuscino alla caviglia, la pedana della leg press
+  if (m.cavo) x += `<line x1="${f(h.x)}" y1="${f(h.y)}" x2="${m.cavo[0]}" y2="${m.cavo[1]}" stroke="#cfc6e3" stroke-width="1.2" opacity=".8"/><circle cx="${m.cavo[0]}" cy="${m.cavo[1]}" r="5" fill="url(#${NS_ID}-disco)" stroke="#cfc6e3" stroke-width="1.2"/>`;
+  if (m.maniglie) x += `<rect x="${f(h.x - 2.5)}" y="${f(h.y - 6)}" width="5" height="12" rx="2.5" fill="url(#${NS_ID}-disco)" stroke="url(#${NS_ID}-lavora)" stroke-width=".9"/>`;
+  if (m.rullo) { const c = rulloDove(m, p); x += `<circle cx="${f(c.x)}" cy="${f(c.y)}" r="6.5" fill="url(#${NS_ID}-disco)" stroke="url(#${NS_ID}-lavora)" stroke-width="1"/>`; }
+  if (m.pedana != null) { const c = p.caviglie[0], a = rad(m.pedana), dx = Math.cos(a) * 26, dy = Math.sin(a) * 26, ox = 9 * Math.sin(a), oy = -9 * Math.cos(a); x += `<line x1="${f(c.x + ox * 0.9 - dx)}" y1="${f(c.y + 3 + oy * 0.9 - dy)}" x2="${f(c.x + ox * 0.9 + dx)}" y2="${f(c.y + 3 + oy * 0.9 + dy)}" stroke="#2c2244" stroke-width="7" stroke-linecap="round"/>`; }
+  return x + pesi(m, p);
+}
 function scena(m) {
   let s = '';
   if (m.panca === 'piana') s += `<rect class="g-panca" x="26" y="152" width="130" height="8" rx="4"/><rect class="g-panca-gamba" x="40" y="160" width="5" height="39"/><rect class="g-panca-gamba" x="134" y="160" width="5" height="39"/>`;
-  if (m.panca === 'dietro') s += `<rect class="g-panca" x="0" y="151" width="62" height="8" rx="4"/><rect class="g-panca-gamba" x="14" y="159" width="5" height="40"/><rect class="g-panca-gamba" x="48" y="159" width="5" height="40"/>`;
+  if (m.panca === 'dietro') s += `<rect class="g-panca" x="0" y="160" width="62" height="8" rx="4"/><rect class="g-panca-gamba" x="14" y="168" width="5" height="31"/><rect class="g-panca-gamba" x="48" y="168" width="5" height="31"/>`;
   if (m.panca === 'bassa') s += `<rect class="g-panca" x="14" y="150" width="50" height="8" rx="4"/><rect class="g-panca-gamba" x="24" y="158" width="5" height="41"/><rect class="g-panca-gamba" x="52" y="158" width="5" height="41"/>`;
-  if (m.sbarra) s += `<line class="g-sbarra" x1="56" x2="146" y1="20" y2="20"/><line class="g-panca-gamba-l" x1="58" x2="58" y1="20" y2="-30"/><line class="g-panca-gamba-l" x1="144" x2="144" y1="20" y2="-30"/>`;
+  for (const [tipo, ...v] of m.scena || []) {
+    if (tipo === 'piano') s += `<rect class="g-panca" x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}" rx="4"/>`;
+    else if (tipo === 'gamba') s += `<rect class="g-panca-gamba" x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}"/>`;
+    else if (tipo === 'linea') s += `<line x1="${v[0]}" y1="${v[1]}" x2="${v[2]}" y2="${v[3]}" stroke="#2c2244" stroke-width="${v[4]}" stroke-linecap="round"/>`;
+  }
+  // la sbarra vista di lato è un tondo dove stanno le mani (28-11: prima era una linea che la testa attraversava), col suo sostegno
+  if (m.sbarra) { const x = Array.isArray(m.a.mani) ? m.a.mani[0] : 100; s += `<line class="g-panca-gamba-l" x1="${x}" x2="${x}" y1="20" y2="-30"/><circle cx="${x}" cy="20" r="4.5" fill="url(#${NS_ID}-disco)" stroke="#cfc6e3" stroke-width="1.4"/>`; }
   return s;
 }
 // il riquadro che contiene tutto il movimento, con le proporzioni dello spazio (200 × 210)
@@ -178,6 +381,7 @@ function riquadro(m) {
     y0 = Math.min(y0, p.testa.y - 12); x0 = Math.min(x0, p.testa.x - 12); x1 = Math.max(x1, p.testa.x + 12);
   }
   if (!m.sbarra) y1 = Math.max(y1, 203); else y0 = Math.min(y0, 12);
+  if (m.cavo) { x0 = Math.min(x0, m.cavo[0] - 6); x1 = Math.max(x1, m.cavo[0] + 6); y0 = Math.min(y0, m.cavo[1] - 6); y1 = Math.max(y1, m.cavo[1] + 6); }
   const pad = 16, w = x1 - x0 + pad * 2, h = y1 - y0 + pad * 2, scala = Math.max(w / 200, h / 210), W = 200 * scala, H = 210 * scala;
   return [(x0 + x1) / 2 - W / 2, Math.max(y1 + pad - H, (y0 + y1) / 2 - H / 2), W, H].map((v) => +v.toFixed(1));
 }
@@ -206,6 +410,7 @@ function figuraSvg(grande, m) {
     <g class="g-scena">${scena(m)}</g>
     <g class="g-scia" aria-hidden="true"></g>
     <g class="g-fig"></g>
+    ${m.linea ? '<g class="g-linee" aria-hidden="true"></g>' : ''}
   </svg>`;
 }
 
@@ -213,6 +418,7 @@ function disegna(svg, m, t, lavora, scia = null) {
   const p = posa(m, t), $ = (s) => svg.querySelector(s);
   const quanto = { chi: m.lavora || [], quanto: lavora };
   $('.g-fig').innerHTML = corpo(p, quanto, '') + attrezzo(m, p);
+  if (m.linea && !svg.closest('.es-ico')) $('.g-linee').innerHTML = linea(m, p);
   // la scia: la posa di un attimo fa, trasparente, solo mentre si muove
   const sc = $('.g-scia');
   if (scia !== null && Math.abs(scia - t) > 0.02) { sc.innerHTML = corpo(posa(m, scia), { chi: [], quanto: 0 }, 'scia'); sc.style.opacity = String(Math.min(0.22, Math.abs(scia - t) * 2.2)); }
@@ -235,10 +441,11 @@ function momento(m, sec) {
   for (const [fase, d, frase] of ritmo) {
     if (x < d) {
       const f = x / d, spinge = fase === m.spinta;
-      if (fase === 'va') return { t: morbido(f), frase, fase, resta: d - x, lavora: spinge ? 0.6 + 0.4 * f : 0.35 };
-      if (fase === 'fermo-la') return { t: 1, frase, fase, resta: d - x, lavora: 0.85 };
-      if (fase === 'torna') return { t: 1 - morbido(f), frase, fase, resta: d - x, lavora: spinge ? 1 : 0.35 };
-      return { t: 0, frase, fase, resta: d - x, lavora: 0.1 };
+      const corta = d < FASE_CORTA;
+      if (fase === 'va') return { t: morbido(f), frase, fase, corta, resta: d - x, lavora: spinge ? 0.6 + 0.4 * f : 0.35 };
+      if (fase === 'fermo-la') return { t: 1, frase, fase, corta, resta: d - x, lavora: 0.85 };
+      if (fase === 'torna') return { t: 1 - morbido(f), frase, fase, corta, resta: d - x, lavora: spinge ? 1 : 0.35 };
+      return { t: 0, frase, fase, corta, resta: d - x, lavora: 0.1 };
     }
     x -= d;
   }
@@ -265,11 +472,23 @@ function tic(ora) {
   if (giri.size) requestAnimationFrame(tic);
 }
 
+// la frase sotto la figura (Marco, 27-11 sera: «le scritte vanno troppo veloci nelle animazioni»): le fasi brevi (mezzo secondo)
+// cambiavano la scritta prima che si potesse leggere. Ora una frase resta almeno FRASE_MS; se nel frattempo la fase è cambiata,
+// arriva la frase della fase in cui si è quando scade (le più brevi si saltano). Il movimento resta al suo ritmo vero.
+// (27-11 sera, di nuovo: «si interscambiano troppo velocemente, soprattutto quella sul punto B») le fasi di meno di un secondo
+// (il punto B, la pausa in fondo) non cambiano più la scritta: resta quella del movimento; e ogni frase resta almeno 3,4 s.
+export const FRASE_MS = 3400, FASE_CORTA = 1;
+function scriviPiano(nodo, testo, ora, subito = false, corta = false) {
+  if (!nodo || nodo.textContent === testo || (corta && !subito && nodo.textContent)) return;
+  if (!subito && nodo._fraseDa && ora - nodo._fraseDa < FRASE_MS) return;
+  nodo.textContent = testo; nodo._fraseDa = ora;
+}
+
 export function montaAnteprime(radice) {
   for (const el of radice.querySelectorAll('[data-guida-anteprima]')) {
     const m = MOVIMENTI[el.dataset.guidaAnteprima], svg = el.querySelector('svg'), frase = el.querySelector('[data-g-frase]');
     if (!m || el.dataset.montata) continue; el.dataset.montata = '1';
-    const g = gira(el, (ora) => { const sec = (ora - g.inizio) / 1000, k = momento(m, sec); disegna(svg, m, k.t, k.lavora, momento(m, sec - 0.12).t); if (frase.textContent !== k.frase) frase.textContent = k.frase; });
+    const g = gira(el, (ora) => { const sec = (ora - g.inizio) / 1000, k = momento(m, sec); disegna(svg, m, k.t, k.lavora, momento(m, sec - 0.12).t); scriviPiano(frase, k.frase, ora, false, k.corta); });
   }
 }
 
@@ -341,7 +560,7 @@ export function montaGuida(radice, o, fine) {
       const fatte = Math.floor(sec / durata(m));
       if (fatte !== s.ultimaRip) { s.ultimaRip = fatte; s.rip = fatte; q('[data-g-rip]').textContent = String(fatte); if (fatte) vibra(30); }
       const frase = s.rip >= o.rip - 1 && k.fase === m.spinta ? 'Ultima: spingi!' : k.frase;
-      if (q('[data-g-frase]').textContent !== frase) q('[data-g-frase]').textContent = frase;
+      scriviPiano(q('[data-g-frase]'), frase, ora, frase === 'Ultima: spingi!', k.corta);
       if (s.rip >= o.rip) chiudiSerie();
     } else if (s.stato === 'riposo') {
       const resta = Math.max(0, (s.riposoFine - ora) / 1000);
@@ -361,3 +580,17 @@ export function montaGuida(radice, o, fine) {
 // per le prove: la posa di un esercizio a un istante, e il disegno fermo
 export const _posa = (id, t) => posa(MOVIMENTI[id], t);
 export const _prova = (svg, id, t) => disegna(svg, MOVIMENTI[id], t, t, null);
+
+// —— L'iconcina tonda dell'esercizio (28-11-2026, Marco: «metti un piccolissima icona rotonda dell'esercizio»): la figura ferma,
+// a metà movimento, in un tondo di 32 px accanto al nome negli esercizi fatti. Senza animazione (le animazioni dell'interfaccia sono tolte)
+export function htmlIconcina(id) {
+  const m = MOVIMENTI[id]; if (!m) return '';
+  return `<span class="es-ico" data-guida-ico="${id}" aria-hidden="true">${figuraSvg(false, m)}</span>`;
+}
+export function montaIconcine(radice) {
+  for (const el of radice.querySelectorAll('[data-guida-ico]')) {
+    const m = MOVIMENTI[el.dataset.guidaIco], svg = el.querySelector('svg');
+    if (!m || !svg || el.dataset.montata) continue; el.dataset.montata = '1';
+    disegna(svg, m, 0.5, 0, null);
+  }
+}

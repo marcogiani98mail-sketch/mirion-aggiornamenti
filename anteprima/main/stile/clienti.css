@@ -132,9 +132,8 @@
 @media (max-width: 600px) { .conti-riga { grid-template-columns: 1fr auto; } }
 
 /* il QR di Mirion Fit senza licenza: il campo per incollarla; sulla Mirion di Marco, la licenza per un altro trainer (25-11) */
-.invito-scatola .licenza-campo, .licenza-altro input { width: 100%; margin: 6px 0; box-sizing: border-box; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linea-forte); background: var(--carta-2); color: var(--testo); }
-.licenza-altro { margin-top: 12px; text-align: left; }
-.licenza-altro summary { cursor: pointer; color: var(--testo-2); }
+.invito-scatola .licenza-campo, .qr-trainer-modulo input { width: 100%; margin: 6px 0; box-sizing: border-box; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linea-forte); background: var(--carta-2); color: var(--testo); }
+.qr-trainer-modulo { display: grid; gap: 2px; text-align: left; margin-top: 8px; }
 
 /* gli allenamenti di Mirion Fit (25-11-2026): il cerchio delle prestazioni, le sedute con un fastidio, i messaggi su un dolore */
 .cerchio-fit { margin: 4px auto 8px; max-width: 260px; }
@@ -176,12 +175,6 @@
 .cruscotto-oggi a { display: grid; gap: 2px; color: inherit; text-decoration: none; }
 .trainer-passi { margin: .2rem 0; padding-left: 1.2rem; text-align: left; display: grid; gap: .3rem; font-size: .88rem; }
 
-/* gli accessi alle app nella Squadra di Marco (accessi-app.js, 26-11-2026) */
-.accessi-app { display: grid; gap: .6rem; }
-.accessi-app h3 { font: 600 .95rem var(--titoli, inherit); margin: .6rem 0 0; }
-.accessi-app .app-licenza { display: grid; grid-template-columns: 2fr 1.2fr auto auto; gap: .5rem; align-items: center; }
-@media (max-width: 760px) { .accessi-app .app-licenza { grid-template-columns: 1fr; } }
-.accessi-app details summary { cursor: pointer; color: var(--testo-2); font-size: .9rem; }
 .licenze-date li .bottoni { margin-top: .3rem; }
 
 /* La guida animata di un esercizio, come in Mirion Fit (26-11-2026, fit-guida.js) */
@@ -307,3 +300,132 @@
 .guida-svg .g-fig path, .guida-svg .g-fig circle:not(.g-disco circle), .guida-svg .g-scia path, .guida-svg .g-scia circle { stroke: none; }
 .guida-desk .guida-puntini i { width: 12px; height: 12px; min-width: 0; padding: 0; margin: 0; border: 0; font-size: 0; }
 .guida-desk .guida-svg.grande { width: 300px; }
+
+/* tutte le card dentro la card principale (26-11-2026 notte): la fila di icone e, sotto, le card aperte; ingrandita o a schermo
+   intero le card aperte stanno una accanto all'altra */
+.carte-dentro { margin-top: .9rem; padding-top: .8rem; border-top: 1px solid var(--linea); }
+.carte-dentro .icone-dentro { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 0; padding: 0; position: static; }
+.carte-dentro .icona-card { padding: .4rem .55rem; border-radius: 10px; min-width: 3.6rem; }
+.carte-dentro .icona-card.aperta, .carte-dentro .icona-card.aperta:hover { background: var(--viola-tenue); color: var(--testo); }
+.carte-dentro .dentro-pagina { margin-left: auto; }
+.dentro-pannelli { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: .8rem; margin-top: .8rem; align-items: start; }
+.dentro-pannelli[hidden] { display: none; }
+.dentro-pannello { position: relative; border: 1px solid var(--linea); border-radius: 14px; padding: .2rem .8rem .8rem; background: var(--carta); animation: dentro-entra .22s ease-out; }
+.dentro-pannello > .fascia { margin: 0; box-shadow: none; border: 0; background: none; padding: 0; }
+.dentro-pannello > .fascia > header { padding-right: 2rem; }
+.dentro-chiudi { position: absolute; top: .45rem; right: .45rem; z-index: 1; }
+.riquadro.intero .dentro-pannelli { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); }
+@keyframes dentro-entra { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dentro-pannello { animation: none; } }
+/* Il punto di Mirion Fit (Marco, 27-11-2026): la card principale in cima alla scrivania di Fit, come «Adesso» per le task */
+.fit-punto { display: grid; grid-template-columns: minmax(240px, 1fr) 2fr; gap: 1rem 1.4rem; align-items: start; margin: 0 0 1rem; padding: 1rem 1.1rem;
+  border-radius: 22px; border: 1px solid color-mix(in srgb, var(--viola) 45%, transparent);
+  background: radial-gradient(700px 260px at 0% 0%, color-mix(in srgb, var(--viola) 32%, transparent), transparent 70%), radial-gradient(600px 240px at 100% 100%, rgba(217, 119, 87, .14), transparent 70%), linear-gradient(170deg, #1e2140, #141729); }
+.fit-punto > .vuoto { grid-column: 1 / -1; margin: 0; }
+.fit-punto-kcal { display: grid; gap: .35rem; min-width: 0; }
+.fit-punto-grande { text-decoration: none; color: inherit; }
+.fit-punto-grande:hover .oggi-grande { color: var(--lilla); }
+.fit-punto .oggi-macro { display: grid; gap: .3rem; margin-top: .3rem; }
+.fit-punto .il-punto { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .45rem; align-content: start; }
+.fit-punto .punto-voce { font: inherit; font-size: .76rem; cursor: pointer; text-align: left; flex-wrap: wrap; column-gap: .45rem; row-gap: .1rem; }
+.fit-punto .punto-voce span { white-space: normal; overflow: visible; }
+@media (max-width: 760px) { .fit-punto { grid-template-columns: 1fr; padding: .85rem; } .fit-punto .il-punto { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* le schede da mandare (27-11-2026): «Parti da» una scheda pronta o mia, i clienti da spuntare, chi ha già la sua */
+.scheda-parti { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .4rem 0 .6rem; }
+.scheda-parti > svg.ic { color: var(--lilla, var(--viola)); }
+.scheda-parti select { flex: 1 1 260px; max-width: 520px; }
+.manda-schede { display: grid; gap: .7rem; }
+.manda-schede-invio { display: grid; gap: .6rem; }
+.manda-schede-invio[hidden] { display: none; }
+.manda-schede-esercizi { margin: 0; padding-left: 1.3rem; display: grid; gap: .15rem; }
+.manda-schede-clienti { display: flex; flex-wrap: wrap; gap: .35rem .6rem; align-items: center; }
+.manda-schede-clienti > small { flex-basis: 100%; }
+.manda-schede-cliente { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .6rem; border: 1px solid var(--linea); border-radius: 999px; cursor: pointer; }
+.manda-schede-cliente:has(input:checked) { background: var(--viola-tenue); border-color: transparent; }
+.manda-schede-cliente input { margin: 0; }
+.manda-schede-hanno a { display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+
+/* Le dashboard nuove (27-11-2026, Marco: «per ogni cosa»): i pezzi del cruscotto comune (cruscotto.css) anche nella dashboard del
+   trainer sul computer. Il mezzo anello delle calorie, le barre con valore e obiettivo, la striscia dei 7 giorni, le cifre in riquadri. */
+:root { --cr-a: var(--viola); --cr-b: var(--accento-2); --cr-testo: var(--testo); --cr-tenue: var(--tenue); --cr-bene: var(--bene); --cr-presto: var(--presto); --cr-male: var(--scaduto);
+  --cr-velo: color-mix(in oklch, var(--testo) 8%, transparent); --cr-linea: color-mix(in oklch, var(--testo) 9%, transparent); }
+.anello-box.mezzo { width: 150px; height: auto; display: block; }
+.anello-box.mezzo.grande { width: 230px; }
+.anello-box.mezzo .cr-mezzo-dentro b { font-size: 1.55rem; }
+.anello-box.mezzo.grande .cr-mezzo-dentro b { font-size: 2.3rem; }
+.cliente-piatto { gap: 1.2rem; }
+.cliente-macro .cr-barre-lista { gap: .55rem; }
+.cliente-macro .cr-riga > span { font-size: .8rem; color: var(--testo-2); }
+.cliente-macro .cr-riga > b { font-size: .78rem; }
+.cliente-macro .cr-barra { height: 5px; }
+.pagina-macro .cr-barre-lista { gap: .9rem; }
+.cliente-settimana .cr-traccia { width: 104px; }
+.cliente-stato { font-size: .72rem; padding: .22rem .6rem; }
+/* le cifre in cima come i riquadri delle app: etichetta tenue, numero grande, fondo appena più chiaro */
+.clienti-cifra { border: 0; background: linear-gradient(180deg, color-mix(in oklch, var(--testo) 6%, transparent), color-mix(in oklch, var(--testo) 2.5%, transparent)); box-shadow: inset 0 1px 0 color-mix(in oklch, var(--testo) 7%, transparent); border-radius: 18px; }
+.clienti-cifra b { letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+/* i grafici del cliente: barre tenui e linea dell'obiettivo tratteggiata */
+.clienti-pagina .oggi-barra { height: 6px; border-radius: 99px; background: var(--cr-velo); }
+.clienti-pagina .oggi-barra:not(.abbonamento) i { border-radius: 99px; background: linear-gradient(90deg, var(--cr-a), var(--cr-b)); }
+@media (max-width: 760px) { .anello-box.mezzo.grande { width: 200px; } }
+/* le card della dashboard: liste con le righe sottili e l'etichetta a destra, il mezzo anello del cerchio, le sedute con la barra */
+.guarda-elenco { gap: 0; }
+.guarda-elenco a { background: none; border-radius: 0; padding: .7rem .2rem; align-items: center; }
+.guarda-elenco li + li a { border-top: 1px solid var(--cr-linea); }
+.guarda-elenco a:hover { background: color-mix(in oklch, var(--testo) 4%, transparent); border-radius: 10px; }
+.guarda-elenco li.urgente a { background: none; box-shadow: none; }
+.guarda-elenco a > div { flex: 1; min-width: 0; }
+.guarda-elenco a > .cr-pill { flex: none; }
+.guarda-icona { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: 1rem; background: var(--cr-velo); }
+.guarda-elenco li.urgente .guarda-icona { background: color-mix(in oklch, var(--presto) 16%, transparent); }
+.cruscotto-mezzo { display: grid; gap: .8rem; }
+.cruscotto-mezzo .cr-mezzo { max-width: 220px; }
+.cruscotto-centro { display: flex; justify-content: center; }
+.cruscotto-classifica { gap: 0; }
+.cruscotto-classifica li + li a { border-top: 1px solid var(--cr-linea); }
+.cruscotto-classifica a { padding: .5rem 0; }
+.cruscotto-classifica i { background: var(--cr-velo); }
+.cruscotto-classifica i::after { background: linear-gradient(90deg, var(--cr-a), var(--cr-b)); }
+.sedute-oggi { gap: 0 !important; }
+.sedute-oggi li { display: block; padding: 0; border: 0; }
+.sedute-oggi li + li .sedute-riga { border-top: 1px solid var(--cr-linea); }
+.sedute-riga { display: grid; gap: .45rem; padding: .65rem 0; color: inherit; text-decoration: none; }
+.sedute-riga > div { display: grid; gap: 1px; }
+.sedute-riga .cr-riga > span, .sedute-riga .cr-riga > b { font-size: .78rem; color: var(--tenue); }
+/* la card «Oggi» del cliente: il mezzo anello sopra, le barre sotto a tutta larghezza */
+.cliente-oggi { grid-template-columns: 1fr; justify-items: center; gap: 1rem; }
+.cliente-oggi .pagina-macro { width: 100%; }
+/* le colonne giorno per giorno (anche nelle pagine di Mirion Fit sul computer): tenui, l'ultima accesa, l'obiettivo tratteggiato */
+.pagina-colonna i { background: var(--cr-velo); opacity: 1; box-shadow: none; }
+.pagina-colonna:last-child i, .pagina-colonna.oggi i { background: linear-gradient(180deg, var(--cr-a), var(--cr-b)); box-shadow: none; }
+.pagina-colonna:last-child small { color: var(--testo); font-weight: 600; }
+/* le icone di «Da guardare oggi» a tema, come sul telefono */
+.guarda-icona.guarda-icona-tema { color: #fff; background: linear-gradient(135deg, var(--cr-a), var(--cr-b)); }
+.guarda-elenco li.urgente .guarda-icona.guarda-icona-tema { background: linear-gradient(135deg, var(--cr-presto), color-mix(in oklch, var(--cr-presto) 60%, var(--cr-male))); }
+.guarda-icona-tema svg { width: 17px; height: 17px; }
+
+/* Mirion Trainer sul computer in una card sola, come il Diario di Mirion Fit (27-11-2026 notte, cartaUnica in clienti.js) */
+.trainer-unica { display: flex; flex-direction: column; gap: 0; padding: 22px 24px; }
+.trainer-unica .pezzo-unica { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 0; margin: 0; min-width: 0; }
+.trainer-unica > .pezzo-unica + *, .trainer-unica > .unica-colonne + .pezzo-unica { border-top: 1px solid var(--cr-linea); margin-top: 20px; padding-top: 20px; }
+.unica-colonne { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px; }
+.unica-sx, .unica-dx { display: flex; flex-direction: column; min-width: 0; }
+.unica-dx { border-left: 1px solid var(--cr-linea); padding-left: 36px; }
+.unica-sx > .pezzo-unica + .pezzo-unica, .unica-dx > .pezzo-unica + .pezzo-unica { border-top: 1px solid var(--cr-linea); margin-top: 18px; padding-top: 18px; }
+.trainer-unica .pezzo-unica > header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.trainer-unica .pezzo-unica > header h2 { flex: 1; margin: 0; }
+.pezzo-icona { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 9px; color: #fff; background: linear-gradient(135deg, var(--cr-a), var(--cr-b)); box-shadow: 0 6px 14px -8px color-mix(in oklch, var(--cr-a) 80%, transparent); }
+.pezzo-icona svg { width: 16px !important; height: 16px !important; }
+@media (max-width: 900px) { .unica-colonne { grid-template-columns: minmax(0, 1fr); gap: 0; } .unica-dx { border-left: 0; padding-left: 0; border-top: 1px solid var(--cr-linea); margin-top: 18px; padding-top: 18px; } }
+/* la pagina del cliente in una card sola */
+.cliente-unica { padding: 22px 24px; display: flex; flex-direction: column; gap: 0; }
+.cliente-unica .pezzo-unica { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 0; margin: 0; min-width: 0; }
+.cliente-unica > .pezzo-chat { border-bottom: 1px solid var(--cr-linea); padding-bottom: 20px; margin-bottom: 20px; }
+.cliente-unica .pagina-griglia { gap: 22px 36px; }
+.cliente-unica .pagina-griglia > .pezzo-unica { border-top: 1px solid var(--cr-linea); padding-top: 18px; }
+.cliente-unica .pezzo-unica > header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.cliente-unica .pezzo-unica > header h2 { margin: 0; }
+/* niente scritte che dicono una mancanza (27-11-2026 notte, Marco: «fallo per tutte le scritte dove descrivi una mancanza») */
+.mancanza { display: none !important; }
+.clienti-vuoto { display: none !important; }

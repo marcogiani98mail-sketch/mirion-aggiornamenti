@@ -10,10 +10,16 @@ import * as aree from './aree.js'
 import { pulsanteIndietro, ricorda } from './indietro.js'
 import { notificheSquadra } from './notifiche-squadra.js'
 import { pulsanteAggiornami } from './aggiornami.js'
+import { campanella } from './campanella.js'
+import './tendina-casella.js'
 
 const SOLO_TRAINER = ['clienti', 'impostazioni'] // le stanze della Mirion di un trainer
 const STANZE = {
-  scrivania: () => import('./scrivania.js'), scadute: () => import('./task.js'), lavoro: () => import('./lavoro.js'),
+  scrivania: () => import('./scrivania.js'), telefoni: () => import('./telefoni.js'), // «Le app sul telefono», sotto la Scrivania (26-11 notte)
+  prove: () => import('./prove.js'), // «Le prove»: Fit e Trainer con dati inventati, sotto Telefoni (28-11)
+  alpha: () => import('./alpha.js'), // «Alpha»: i clienti di Mirion Alpha, accessi e uso dell'IA, sotto Prove (28-11)
+  scadute: () => import('./task.js'), lavoro: () => import('./lavoro.js'),
+  flussi: () => import('./flussi.js'), // i flussi di Claude Code (flussi.js, 27-11)
   lavagne: () => import('./lavagne.js'), cerca: () => import('./cerca.js'), notizie: () => import('./notizie.js'), // le notizie (notizie.js, 23-11)
   prodotto: () => import('./prodotto.js'), // la scrivania di un software (prodotto.js, 23-11)
   diario: () => import('./diario.js'), ia: () => import('./spazio-ia.js'), calendario: () => import('./calendario.js'), impostazioni: () => import('./impostazioni.js'),
@@ -55,7 +61,8 @@ async function vai () {
 function orologio () {
   const t = $('[data-orologio]'), giro = () => { const d = new Date(); t.textContent = d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); t.dateTime = d.toISOString() }
   giro(); setInterval(giro, 15_000)
-  t.before(pulsanteAggiornami({ cima: true })) // «Aggiornami» in ogni pagina, accanto all'ora (Marco, 24-11)
+  const ag = pulsanteAggiornami({ cima: true }); t.before(ag) // «Aggiornami» in ogni pagina, accanto all'ora (Marco, 24-11)
+  // la campanella delle notifiche in alto è tolta (Marco, 29-11: «il pallino delle notifiche levalo»): le notifiche restano nella card «Adesso»
 }
 
 export async function bollino () {
@@ -132,6 +139,8 @@ function ascoltaIlVault () {
   sorgente.onmessage = e => {
     // un avviso del server, non un file cambiato: quello che hai fatto sulla scrivania non è arrivato su GitHub (rotte-squadra.mjs)
     let d = null; try { d = JSON.parse(e.data) } catch { /* un file cambiato */ }
+    // le pagine nuove di Mirion sono arrivate dal web (server/interfaccia.mjs): si vedono ricaricando, quando vuoi tu
+    if (d?.interfaccia) { pagineArrivate(d.interfaccia); return }
     if (d?.legame) { if (!d.legame.ok && d.legame.errore) notifica('Non è ancora arrivato agli altri: ' + d.legame.errore, { tipo: 'sempre', durata: 9000 }); return }
     rimanda()
   }
@@ -139,6 +148,37 @@ function ascoltaIlVault () {
   sorgente.onerror = () => { STATO.allineato = false; dispatchEvent(new Event('delion-allineato')) } // il server non risponde: non si è in pari
   addEventListener('delion-aggiornami', () => { clearTimeout(timer); timer = null; giro() }) // il tasto «Aggiornami»
   giro()
+}
+
+// la pagina è partita: se le pagine sono arrivate dal web, da qui valgono (se no, dopo 3 aperture si torna a quelle installate)
+const pagineBuone = () => fetch('/api/interfaccia/ok', { method: 'POST' }).catch(() => {})
+
+// Le pagine nuove subito (Marco, 27-11 sera: «non può essere più immediato?»): oltre al giro del server (ogni 10 minuti nella 0.1.59, 2 dalla 0.1.60), la pagina
+// chiede al server di controllare quando si apre, quando torni sulla finestra, con «Aggiornami» e ogni 2 minuti mentre la guardi.
+// Arrivate le pagine nuove, Mirion si ricarica da sola appena non stai scrivendo niente (subito, se la finestra non è davanti);
+// se stai scrivendo, la notifica con «Vedi adesso» e la ricarica quando lasci la finestra
+let pagineInArrivo = false, ultimoControllo = 0
+const controllaPagine = (subito = false) => {
+  if (!subito && Date.now() - ultimoControllo < 30_000) return
+  ultimoControllo = Date.now()
+  fetch('/api/interfaccia/controlla', { method: 'POST' }).catch(() => {})
+}
+const scrivendo = () => document.activeElement?.matches?.('input, textarea, select, [contenteditable="true"]') || document.querySelector('.si-trascina, .si-allarga, .cassetto-fondo, .menu-destro, dialog[open]')
+function ricaricaSePuoi () { if (pagineInArrivo && !scrivendo()) location.reload() }
+function pagineArrivate (info) {
+  pagineInArrivo = true
+  if (document.hidden || !document.hasFocus()) return ricaricaSePuoi()
+  notifica('Mirion ha pagine nuove' + (info.note ? ': ' + info.note : '') + '. Si caricano appena finisci, o adesso.', { tipo: 'sempre', durata: 20000, fonte: 'aggiornamenti', azione: { testo: 'Vedi adesso', fai: () => location.reload() } })
+  setTimeout(ricaricaSePuoi, 300)
+}
+function seguiPagine () {
+  controllaPagine(true)
+  setInterval(() => { if (!document.hidden) controllaPagine() }, 2 * 60_000) // e subito con «Aggiornami» (aggiornami.js, 29-11)
+  addEventListener('focus', () => controllaPagine())
+  addEventListener('blur', () => setTimeout(ricaricaSePuoi, 500))
+  document.addEventListener('visibilitychange', () => { if (document.hidden) ricaricaSePuoi(); else controllaPagine() })
+  document.addEventListener('focusout', () => setTimeout(ricaricaSePuoi, 1500))
+  addEventListener('delion-aggiornami', () => controllaPagine(true)) // il tasto «Aggiornami»
 }
 
 async function parti () {
@@ -151,9 +191,9 @@ async function parti () {
   // l'installatore del collaboratore: finché la licenza non è attivata su questo computer, si vede solo l'attivazione;
   // poi, a ogni apertura, nome utente e password (accesso.js), prima di chiedere qualunque altra cosa al server
   const att = await api('/api/attivazione').catch(() => null)
-  if (att?.serve) { (await import('./attivazione.js')).attivazione(att); return }
+  if (att?.serve) { (await import('./attivazione.js')).attivazione(att); pagineBuone(); return }
   const porta = await api('/api/accesso').catch(() => null)
-  if (porta?.serve && !porta.dentro) { (await import('./accesso.js')).accesso(porta); return }
+  if (porta?.serve && !porta.dentro) { (await import('./accesso.js')).accesso(porta); pagineBuone(); return }
   // la scelta all'avvio (Marco, 22-11): il workspace di squadra o un prodotto (scelta.js, server/prodotti.mjs);
   // un cervello senza .delion/prodotti.json non ce l'ha, e Mirion si apre come prima
   const prodotti = await api('/api/prodotti').catch(() => null)
@@ -180,6 +220,7 @@ async function parti () {
   if (STATO.edizione?.tipo === 'cliente' && !/^#\w/.test(location.hash) && !leggiSegno('mirion-importa-visto')) { history.replaceState(null, '', '#importa'); scriviSegno('mirion-importa-visto') }
   addEventListener('hashchange', vai)
   await vai()
+  pagineBuone(); seguiPagine()
   ascoltaIlVault()
   // la guida si apre da sola solo se manca qualcosa e non l'hai saltata; quando non serve, la prima volta c'è il primo sguardo.
   // Un'area di lavoro mai letta (nuova, o con la cartella cambiata) parte con il primo sguardo, come la prima volta.

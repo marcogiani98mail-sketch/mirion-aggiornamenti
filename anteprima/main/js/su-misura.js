@@ -9,8 +9,38 @@ export const MISURA = { d: null }
 export const scrivania = () => MISURA.d?.scrivanie?.find(s => s.id === MISURA.d.attiva) ?? MISURA.d?.scrivanie?.[0]
 let attesa = null
 
+// Le card che il server non conosce ancora (Marco, 29-11: le estensioni non arrivavano sulla scrivania): il server della Mirion
+// installata (0.1.60) tiene solo le card che conosceva quando è uscito e scarta le altre (Mirion Bank, le estensioni, Le edizioni),
+// e le pagine dal web non possono cambiare il server. Queste card le tiene questo computer: ogni volta che salvi, quelle che il server
+// ha scartato si ricordano qui con il loro posto, e ogni volta che la disposizione torna dal server si rimettono dove stavano.
+const LOCALI = 'mirion:riquadri-locali'
+const leggiLocali = () => { try { return JSON.parse(localStorage.getItem(LOCALI)) ?? {} } catch { return {} } }
+function ricordaLocali (mandata, tornata) {
+  const l = leggiLocali()
+  for (const s of mandata?.scrivanie ?? []) {
+    const t = tornata?.scrivanie?.find(x => x.id === s.id)
+    if (!t?.riquadri || !s.riquadri) continue
+    const tenute = new Set(t.riquadri.map(r => r.id))
+    l[s.id] = { ordine: s.riquadri.map(r => r.id), extra: Object.fromEntries(s.riquadri.filter(r => !tenute.has(r.id)).map(r => [r.id, { ...r, gruppo: null }])) }
+  }
+  try { localStorage.setItem(LOCALI, JSON.stringify(l)) } catch { }
+}
+function rimettiLocali (d) {
+  const l = leggiLocali()
+  for (const s of d?.scrivanie ?? []) {
+    const m = l[s.id]
+    if (!m || !s.riquadri) continue
+    const ci = new Set(s.riquadri.map(r => r.id))
+    for (const [id, r] of Object.entries(m.extra ?? {})) if (!ci.has(id)) s.riquadri.push({ ...r })
+    const posto = new Map((m.ordine ?? []).map((id, i) => [id, i]))
+    s.riquadri.sort((a, b) => (posto.get(a.id) ?? 1e9) - (posto.get(b.id) ?? 1e9))
+  }
+  return d
+}
+const dalServer = (mandata, tornata) => { ricordaLocali(mandata, tornata); return rimettiLocali(tornata) }
+
 export async function carica () {
-  try { MISURA.d = await api('/api/disposizione') } catch { MISURA.d = null }
+  try { MISURA.d = rimettiLocali(await api('/api/disposizione')) } catch { MISURA.d = null }
   fermo = MISURA.d ? JSON.stringify(MISURA.d) : null
   return MISURA.d
 }
@@ -25,7 +55,7 @@ export async function annulla () {
   const prima = storia.pop()
   if (!prima) return notifica('Non c’è niente da annullare.')
   MISURA.d = JSON.parse(prima); fermo = prima; avvisa()
-  try { MISURA.d = await api('/api/disposizione', MISURA.d); fermo = JSON.stringify(MISURA.d); avvisa(); notifica(storia.length ? `Annullato. Puoi tornare indietro ancora ${storia.length} ${storia.length === 1 ? 'volta' : 'volte'}.` : 'Annullato.') }
+  try { MISURA.d = dalServer(MISURA.d, await api('/api/disposizione', MISURA.d)); fermo = JSON.stringify(MISURA.d); avvisa(); notifica(storia.length ? `Annullato. Puoi tornare indietro ancora ${storia.length} ${storia.length === 1 ? 'volta' : 'volte'}.` : 'Annullato.') }
   catch (e) { notifica('Non riesco ad annullare: ' + e.message, { tipo: 'sempre' }) }
 }
 export const pulsanteAnnulla = () => el('button', { type: 'button', class: 'scrivania-libreria annulla-ultima', title: 'Torna a com’era prima dell’ultima modifica (Ctrl+Z)', onclick: annulla }, ic('arrow-counter-clockwise'), 'Annulla')
@@ -50,7 +80,9 @@ export function salva ({ subito = false } = {}) {
     const ora = JSON.stringify(MISURA.d)
     if (fermo && ora !== fermo) { storia.push(fermo); if (storia.length > PILA) storia.shift() } // com'era prima, per «Annulla»
     fermo = ora
+    const mandata = JSON.parse(ora)
     return api('/api/disposizione', MISURA.d).then(d => {
+    d = dalServer(mandata, d)
     if (mio !== giro) return
     const cambiata = uguale(d) !== uguale(MISURA.d)
     if (cambiata) { MISURA.d = d; fermo = JSON.stringify(d) }
@@ -63,7 +95,7 @@ export function salva ({ subito = false } = {}) {
 
 export async function rimettiComEra () {
   if (fermo) storia.push(fermo) // anche «Rimetti tutto com'era» si annulla
-  MISURA.d = await api('/api/disposizione', { rimetti: true }); fermo = JSON.stringify(MISURA.d)
+  MISURA.d = rimettiLocali(await api('/api/disposizione', { rimetti: true })); fermo = JSON.stringify(MISURA.d)
   avvisa(); notifica('Tutto com\'era all\'inizio.', { azione: { testo: 'Annulla', fai: annulla }, durata: 8000 })
 }
 

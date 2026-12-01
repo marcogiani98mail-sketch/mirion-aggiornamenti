@@ -12,7 +12,7 @@ import { applica as applicaLogo } from './logo.js'
 const S = () => MISURA.d.stanze
 const cartella = id => S().cartelle.find(c => c.id === id)
 // le icone delle stanze: Phosphor duotone (icone.js), al posto dei disegni a linea di index.html
-const ICONE_STANZE = { scrivania: 'desktop', scadute: 'check-square', lavoro: 'briefcase', lavagne: 'pencil-simple-line', cerca: 'magnifying-glass', notizie: 'book-open-text', diario: 'notebook', calendario: 'calendar-dots', conti: 'briefcase', impostazioni: 'gear-six' }
+const ICONE_STANZE = { scrivania: 'desktop', telefoni: 'device-mobile', prove: 'sparkle', alpha: 'users-three', scadute: 'check-square', lavoro: 'briefcase', lavagne: 'pencil-simple-line', cerca: 'magnifying-glass', notizie: 'book-open-text', diario: 'notebook', calendario: 'calendar-dots', conti: 'briefcase', impostazioni: 'gear-six' }
 
 // una volta sola, all'avvio: i contenitori restano, cambiano i figli
 export function preparaBarre () {
@@ -70,6 +70,10 @@ export function disegnaBarre () {
     const box = el('div', { class: 'cartella-stanze' + (aperta === id ? ' aperta' : ''), 'data-id': id }, apri, volo)
     fondo.before(box)
   }
+  // «Prove» (28-11) non è fra le stanze che il server conosce: sta sempre subito sotto «Telefoni», dovunque sia
+  { const p = stanza('prove'), t = stanza('telefoni'); if (p && t && !d.stanze.ordine.includes('prove')) t.after(p) }
+  // «Alpha» (28-11, Mirion Alpha) uguale: subito sotto «Prove»
+  { const a = stanza('alpha'), p = stanza('prove'); if (a && p && !d.stanze.ordine.includes('alpha')) p.after(a) }
   const software = $('.voci-prodotti', nav); if (software) fondo.before(software) // i software restano sotto le stanze (prodotto.js)
   document.body.dataset.tema = d.tema ?? 'aurora' // il tema (su-misura.css)
   document.body.dataset.stile = d.stile ?? 'classica' // Classica, Carta, Netto o Spazio (stili.css, Marco 23-11 e 25-11)

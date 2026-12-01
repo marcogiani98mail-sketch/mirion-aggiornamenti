@@ -4,7 +4,7 @@ import { $, el, api, STATO, nomeNota, notifica } from './base.js'
 import { conIA, inOrdine } from './ia.js'
 import { apriAccesso, icona } from './dock.js'
 
-const STANZE = [['scrivania', 'Scrivania'], ['scadute', 'Task'], ['lavoro', 'Lavoro e accessi'], ['lavagne', 'Lavagne'], ['calendario', 'Calendario'], ['scrivania?sezione=squadra', 'Squadra'], ['cerca', 'Cerca nelle note'], ['diario', 'Diario'], ['ia', 'Lavoro con l’IA'], ['impostazioni', 'Impostazioni']]
+const STANZE = [['scrivania', 'Scrivania'], ['scadute', 'Task'], ['lavoro', 'Lavoro e accessi'], ['lavagne', 'Lavagne'], ['flussi', 'Flussi'], ['calendario', 'Calendario'], ['scrivania?sezione=squadra', 'Squadra'], ['cerca', 'Cerca nelle note'], ['diario', 'Diario'], ['ia', 'Lavoro con l’IA'], ['impostazioni', 'Impostazioni']]
 let scelta = 0, voci = [], timer = null
 
 function chiudi () { $('[data-comandi]').hidden = true }
