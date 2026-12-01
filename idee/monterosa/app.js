@@ -653,20 +653,31 @@ function testoScelte () {
     (SC.generale?.trim() ? `\n\nCommento:\n${SC.generale.trim()}` : '')
 }
 // Marco 1-12: «se clicco due volte invia la mail non me la invia, e non mi dà la possibilità di scegliere l'app»:
-// il tasto apre una scelta con link veri (Gmail, Outlook, app di posta, copia), così funziona sempre e a ogni clic
 function oggettoScelte () { return (testoIncontro() ? 'Incontro per l\'installazione' : 'Scelte sulla proposta per ' + COMPRENSORIO) + (SC.nome?.trim() ? ' · ' + SC.nome.trim() : '') }
-function inviaScelte (e) {
-  SC.inviato = new Date().toISOString(); salvaScelte()
-  const dove = e?.currentTarget?.closest('.azioni'); if (!dove) return
-  dove.parentElement.querySelector('.scegli-posta')?.remove()
-  const ogg = encodeURIComponent(oggettoScelte()), corpo = encodeURIComponent(testoScelte()), a = encodeURIComponent(DESTINATARIO)
-  const fatto = () => avviso('Si apre la mail già scritta: controllate e premete Invia.')
-  dove.after(h('div', { class: 'scegli-posta' }, h('small', { class: 'piccolo' }, 'Con cosa volete mandarla?'),
-    h('div', { class: 'chips' },
-      h('a', { class: 'chip', href: `https://mail.google.com/mail/?view=cm&fs=1&to=${a}&su=${ogg}&body=${corpo}`, target: '_blank', rel: 'noopener', onclick: fatto }, ic('busta'), ' Gmail'),
-      h('a', { class: 'chip', href: `https://outlook.live.com/mail/0/deeplink/compose?to=${a}&subject=${ogg}&body=${corpo}`, target: '_blank', rel: 'noopener', onclick: fatto }, ic('busta'), ' Outlook'),
-      h('a', { class: 'chip', href: `mailto:${DESTINATARIO}?subject=${ogg}&body=${corpo}`, onclick: fatto }, ic('device-mobile'), ' App di posta')),
-    h('small', { class: 'piccolo' }, 'Indirizzo: ' + DESTINATARIO)))
+// Marco 1-12 13:10: «fallo come quello dell'immobiliare, con la finestra che si apre» (stessa finestra della demo Uno Case,
+// riapribile sempre: tornando indietro da Gmail la finestra rimasta si chiude e si riapre)
+let ultimaApertura = 0
+addEventListener('pageshow', () => document.querySelectorAll('.posta-velo').forEach(v => v.remove()))
+function inviaScelte () {
+  if (Date.now() - ultimaApertura < 700 && document.querySelector('.posta-scelta')) return
+  document.querySelectorAll('.posta-velo').forEach(v => v.remove()); ultimaApertura = Date.now()
+  const oggetto = oggettoScelte()
+  const testo = testoScelte(); const a = encodeURIComponent(DESTINATARIO), o = encodeURIComponent(oggetto), t = encodeURIComponent(testo)
+  const fatto = () => { SC.inviato = new Date().toISOString(); salvaScelte(); chiudi() }
+  const apri = url => { fatto(); const w = window.open(url, '_blank'); if (w) w.opener = null; else location.href = url }
+  const chiudi = () => { velo.remove() }
+  // il secondo clic di un doppio clic può cadere su una scelta (sul telefono la finestra copre il tasto): si ignora per mezzo secondo
+  const scelta = (icona, nome, fai) => h('button', { class: 'quieto', type: 'button', onclick: () => { if (Date.now() - aperta > 500) fai() } }, ic(icona), nome)
+  const velo = h('div', { class: 'posta-velo', onclick: e => { if (e.target === velo && Date.now() - aperta > 600) chiudi() } },
+    h('div', { class: 'posta-scelta card', role: 'dialog', 'aria-label': 'Con cosa mandare la mail' },
+      h('b', {}, 'Con cosa la mandate?'),
+      scelta('paper-plane-tilt', 'Gmail', () => apri(`https://mail.google.com/mail/?view=cm&fs=1&to=${a}&su=${o}&body=${t}`)),
+      scelta('paper-plane-tilt', 'Outlook', () => apri(`https://outlook.office.com/mail/deeplink/compose?to=${a}&subject=${o}&body=${t}`)),
+      scelta('paper-plane-right', 'L\'app di posta del dispositivo', () => { fatto(); location.href = `mailto:${a}?subject=${o}&body=${t}` }),
+      scelta('copy', 'Copia il testo', async () => { try { await navigator.clipboard.writeText(`A: ${DESTINATARIO}\nOggetto: ${oggetto}\n\n${testo}`); fatto(); avviso('Testo copiato: incollatelo in una mail a ' + DESTINATARIO) } catch { avviso('Non riesco a copiare da qui.') } }),
+      h('button', { class: 'quieto chiudi-posta', type: 'button', onclick: chiudi }, 'Chiudi')))
+  const aperta = Date.now(); document.body.append(velo)
+  velo.querySelector('.posta-scelta button')?.focus()
 }
 // Marco 1-12: «la proposta non ci deve essere: alla fine avrà la lista di quello che vuole, senza descrizione di come si fa, direttamente sul suo pc»
 function testoLista () {
