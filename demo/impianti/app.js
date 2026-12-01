@@ -714,7 +714,7 @@ function pScelte () {
 
 // la guida: ogni passo con «idea» è una scelta; «fase» dice in quale fase della proposta finisce
 const GUIDA = [
-  { dove: '', t: PER === 'monterosa' ? 'Benvenuto, Giorgio' : 'Benvenuti nella demo', come: 'Lavora accanto ai sistemi che usate già, senza cambiare biglietteria, tornelli o prezzi: si adatta alle vostre regole.', d: (PER === 'monterosa' ? 'Giorgio, questa demo è fatta solo per lei e per Monterosa. ' : '') + (TEMA ? `Colori e nomi degli impianti sono di ${TEMA.nome}, stati e numeri sono di esempio` : 'Un comprensorio inventato, con dati di esempio') + ': si può toccare tutto. In ogni passo segnate con la V le idee che vi interessano e con la X quelle che no; se volete, lasciate una nota. Alla fine trovate la lista di quello che vi interessa, da salvare sul vostro computer.' },
+  { dove: '', t: PER === 'monterosa' ? 'Benvenuto, Giorgio' : 'Benvenuti nella demo', come: 'Lavora accanto ai sistemi che usate già, senza cambiare biglietteria, tornelli o prezzi: si adatta alle vostre regole.', d: (PER === 'monterosa' ? 'Giorgio, questa demo è fatta solo per lei e per Monterosa. ' : '') + (TEMA ? `Colori e nomi degli impianti sono di ${TEMA.nome}, stati e numeri sono di esempio` : 'Un comprensorio inventato, con dati di esempio') + ': si può toccare tutto. In ogni passo segnate con la V le idee che vi interessano e con la X quelle che no; se volete, lasciate una nota. Ogni idea ha un segno: «Innovativa» per le novità del settore, «Pensata da noi» per quelle nate guardando il vostro lavoro. Alla fine trovate la lista di quello che vi interessa, da salvare sul vostro computer.' },
   { dove: '', sel: '.striscia-prova', t: 'La barra in alto', d: '«Ufficio» è il lato di chi lavora negli uffici e in direzione, «Pubblico» quello che vedono gli sciatori dal telefono.', fai: 'Toccate «Ufficio» per entrare.' },
   { dove: 'u/oggi', idea: 'cruscotto', fase: 1, t: 'Il cruscotto della direzione', come: '1. Ogni mattina si carica nella pagina il rapporto vendite e ingressi del giorno prima, esportato dal sistema di vendita. 2. L\'IA lo legge e aggiorna i numeri. 3. Quando il fornitore della biglietteria (qui SKIDATA) apre l\'accesso ai dati, i numeri arrivano da soli ogni pochi minuti.', d: 'Vendite, primi ingressi, impianti aperti, meteo e vendite per canale in una pagina.', fai: 'Toccate «Com\'è andata ieri?».' },
   { dove: 'u/oggi', sel: '#propone', t: 'L\'IA propone', come: '1. L\'IA guarda richieste, meteo, impianti e affluenza. 2. Prepara le azioni già scritte. 3. Una persona le legge e le approva con un tocco; niente parte da solo.', d: 'Le cose da fare per prime, già pronte: un avviso da pubblicare, i turni di sabato, il bollettino.', fai: 'Toccate «Pubblica l\'avviso».' },
@@ -753,11 +753,14 @@ function vaiGuida (n) {
     scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - sopra), behavior: 'smooth' })
   }, 300)
 }
+// Marco 1-12 11:44: nella guida le idee innovative con un tag e quelle pensate da noi con un altro
+const INNOVATIVE = new Set(['assistente', 'bollettino', 'previsione', 'attese', 'avvisi', 'pratiche'])
+const tagIdea = p => p.idea ? (INNOVATIVE.has(p.idea) ? h('span', { class: 'pill tag-inn' }, ic('sparkle'), 'Innovativa') : h('span', { class: 'pill tag-noi' }, ic('lightbulb'), 'Pensata da noi')) : null
 function cartaGuida () {
   const n = S.guida; if (n == null || !GUIDA[n]) return null
   const p = GUIDA[n]; const ultimo = n === GUIDA.length - 1; const sc = sceltaGuida(p)
   return h('aside', { class: 'guida card' + (S.guidaPiccola ? ' piccola' : ''), 'aria-label': 'Guida' },
-    h('div', { class: 'riga-t' }, h('span', { class: 'pill t' }, `Guida · ${n + 1} di ${GUIDA.length}`),
+    h('div', { class: 'riga-t' }, h('span', { class: 'pill t' }, `Guida · ${n + 1} di ${GUIDA.length}`), tagIdea(p),
       h('button', { class: 'quieto', type: 'button', 'aria-label': S.guidaPiccola ? 'Apri la guida' : 'Riduci la guida', onclick: () => cambia(s => { s.guidaPiccola = !s.guidaPiccola }) }, ic(S.guidaPiccola ? 'caret-up' : 'caret-down'))),
     h('div', { class: 'corpo' }, h('b', {}, p.t), h('p', {}, p.d), p.fai ? h('p', { class: 'fai' }, h('b', {}, 'Provate: '), p.fai) : null,
       p.come ? (n === 0 || !/^1\. /.test(p.come) ? h('p', { class: 'come' }, p.come)
