@@ -1,7 +1,7 @@
 // Le demo guidate per settore, aperte dalla tessera del volantino (Marco, 1-12-2026: «scegli dei target, costruisci delle demo guidate
 // come quelle di Monterosa e immobiliare … un funnel dove stampiamo dei volantini con dentro una tessera con un codice che porta
 // all'Alpha, dove inserendo il codice si attiva la demo relativa alla nicchia … e poi un funnel che li porta a contattarci»).
-// Un motore solo e un file di dati per settore (bb.js, artigiani.js, estetica.js, ristoranti.js): le pagine sono fatte di blocchi
+// Un motore solo e un file di dati per settore (bb.js, artigiani.js, estetica.js, palestre.js): le pagine sono fatte di blocchi
 // (numeri, liste, IA, automatismi, settimana, chat…), la guida segue la pagina, in ogni passo V / X / nota, alla fine «La vostra
 // lista» con invio a Marco, il suo contatto diretto e (dal 2-12) il link a «Prenota il vostro posto» sul sito, dove stanno prezzi e posti. Le scelte restano nel browser, sotto
 // «mirion-demo:nicchie», finché non si preme «Invia» (dal 2-12 la lista va al server di Mirion Alpha, POST /lista, oppure per mail). Il codice della tessera dice il settore (le due lettere davanti) e finisce nella mail, così Marco sa
@@ -10,10 +10,12 @@ import { ic as icona } from './icone.js'
 import BB from './bb.js'
 import ARTIGIANI from './artigiani.js'
 import ESTETICA from './estetica.js'
-import RISTORANTI from './ristoranti.js'
+import PALESTRE from './palestre.js'
+import GUIDE from './guide.js'
 import { leggiCodice } from './codice.js'
 
-const NICCHIE = { bb: BB, ar: ARTIGIANI, be: ESTETICA, ri: RISTORANTI }
+// 2-12: le palestre (PA) al posto di ristoranti e agriturismi (RI), con dentro Mirion Fit e la sua promozione
+const NICCHIE = { bb: BB, ar: ARTIGIANI, be: ESTETICA, pa: PALESTRE, ga: GUIDE }
 // le scelte arrivano a Marco (indirizzo dato da lui, 30-11); il contatto diretto è il suo numero, mai quello di Sava
 const DESTINATARIO = 'marcogiani98mail@gmail.com'
 const TELEFONO = '+393926980523'
@@ -34,6 +36,7 @@ const CHIAVE = MEMO + ':' + (N?.k ?? 'nessuna') + (tessera?.codice ? ':' + tesse
 
 // ---------- utilità ----------
 const PROPRIE = {
+  manubrio: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M80,128H176"/><rect x="48" y="72" width="32" height="112" rx="8"/><rect x="176" y="72" width="32" height="112" rx="8"/><path d="M48,104H24v48H48M208,104h24v48H208"/></g>',
   letto: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M24,208V56"/><path d="M24,168H232v40"/><path d="M104,168V104h104a24,24,0,0,1,24,24v40"/><circle cx="64" cy="128" r="20"/></g>',
   chiave: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><circle cx="84" cy="172" r="44"/><path d="M115,141,212,44"/><path d="M180,76l28,28"/><path d="M156,100l20,20"/></g>',
   euro: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M184,64a72,72,0,1,0,0,128"/><path d="M40,112h96M40,144h88"/></g>',
@@ -273,7 +276,7 @@ function inviaScelte () {
         if (!SC.recapito?.trim()) { avviso('Scrivete un telefono o una mail in «Dove vi ricontattiamo», così Marco può rispondervi.'); chiudi(); document.querySelector('#manda input, #manda textarea')?.focus(); return }
         e.currentTarget.disabled = true
         try {
-          const r = await fetch(SERVER + '/lista', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: SC.nome, attivita: SC.attivita, comune: SC.comune, recapito: SC.recapito, ricontatto: RICONTATTO.find(x => x[0] === SC.ricontatto)?.[1] ?? '', tessera: tessera?.codice ?? '', settore: { bb: 'bb', ar: 'artigiani', be: 'estetica', ri: 'ristoranti' }[tessera?.nicchia] ?? '', testo }) })
+          const r = await fetch(SERVER + '/lista', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: SC.nome, attivita: SC.attivita, comune: SC.comune, recapito: SC.recapito, ricontatto: RICONTATTO.find(x => x[0] === SC.ricontatto)?.[1] ?? '', tessera: tessera?.codice ?? '', settore: SETTORE_SITO[tessera?.nicchia] ?? '', testo }) })
           const d = await r.json().catch(() => ({}))
           if (!r.ok) throw new Error(d.errore || 'Non sono riuscito a mandarla.')
           fatto(); avviso('Lista arrivata a Marco: vi ricontatta lui.')
@@ -300,11 +303,16 @@ function contatto () {
 }
 // «Prenota il vostro posto» (Marco e Sava, 2-12-2026): prezzi, canone e contatore dei posti stanno sulla pagina del sito, qui solo il link.
 // Posti contati per settore: Alpha (i primi 2) e Beta (10, si apre quando l'Alpha è prenotata).
-const SETTORE_SITO = { bb: 'bb', ar: 'artigiani', be: 'estetica', ri: 'ristoranti' }
+const SETTORE_SITO = { bb: 'bb', ar: 'artigiani', be: 'estetica', pa: 'palestre', ga: 'guide' }
+const SU_PRENOTA = new Set(['bb', 'ar', 'be', 'pa']) // i settori con i posti sulla pagina Prenota; gli altri (guide) chiedono l'invito
 function prenota () {
-  const url = 'https://mirionsoftware.com/prenota/?' + (tessera?.codice ? 't=' + encodeURIComponent(tessera.codice) : 'n=' + SETTORE_SITO[tessera.nicchia])
+  if (!SU_PRENOTA.has(N.k)) return h('div', { class: 'blocco' }, h('h2', {}, ic('check-square'), 'Volete Mirion per il vostro lavoro?'),
+    h('p', { class: 'piccolo', style: { margin: '0 0 10px' } }, 'Per il vostro settore partiamo con pochi posti, su invito, da gennaio 2027. Chiedete l\'invito: vi richiamiamo noi. Non costa nulla e non vi impegna.'),
+    h('div', { class: 'azioni', style: { justifyContent: 'flex-start' } },
+      h('a', { class: 'bot', href: 'https://mirionsoftware.com/invito/', target: '_blank', rel: 'noopener' }, ic('paper-plane-right'), 'Chiedete l\'invito')))
+  const url = 'https://mirionsoftware.com/prenota/?' + (tessera?.codice ? 't=' + encodeURIComponent(tessera.codice) : 'n=' + SETTORE_SITO[N.k])
   return h('div', { class: 'blocco' }, h('h2', {}, ic('check-square'), 'Prenotate il vostro posto'),
-    h('p', { class: 'piccolo', style: { margin: '0 0 10px' } }, 'I posti per gennaio 2027 sono contati per ogni settore. Sulla pagina trovate quanti ne restano, i prezzi e cosa succede dopo la prova. Prenotare non costa nulla e non vi impegna.'),
+    h('p', { class: 'piccolo', style: { margin: '0 0 10px' } }, 'L\'Alpha parte l\'8 gennaio 2027, la Beta dal 18 gennaio. I posti sono contati per ogni settore. Sulla pagina trovate quanti ne restano, i prezzi e cosa succede dopo la prova. Prenotare non costa nulla e non vi impegna.'),
     h('div', { class: 'azioni', style: { justifyContent: 'flex-start' } },
       h('a', { class: 'bot', href: url, target: '_blank', rel: 'noopener' }, ic('paper-plane-right'), 'Vedi i posti e prenota')))
 }

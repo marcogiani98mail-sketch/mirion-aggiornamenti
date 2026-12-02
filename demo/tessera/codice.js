@@ -2,7 +2,7 @@
 // di battitura si vede subito. Niente 0/O/1/I, che si confondono. Non è un segreto: le demo sono pubbliche, il codice serve ad aprire
 // la demo giusta e a sapere da quale volantino arriva chi ci scrive.
 export const ALFA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-export const PREFISSI = { BB: 'bb', AR: 'ar', BE: 'be', RI: 'ri' }
+export const PREFISSI = { BB: 'bb', AR: 'ar', BE: 'be', PA: 'pa', GA: 'ga' } // 2-12: PA (palestre) al posto di RI (ristoranti)
 export const controllo = s => ALFA[[...s].reduce((a, c, i) => a + ALFA.indexOf(c) * (i + 1), 0) % 32]
 export function leggiCodice (testo) {
   const p = String(testo ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')

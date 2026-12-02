@@ -153,7 +153,7 @@ function prenotazioni (d, corpo) {
       el('div', { class: 'alpha-sez-cima' }, el('div', {}, el('h3', { testo: 'Prenotazioni e inviti' }), el('span', { class: 'tenue piccolo', testo: 'Dal sito («Prenota il tuo posto», «Vorrei un invito») e dalla fine delle demo dei settori («La vostra lista»)' }))),
       el('div', { class: 'alpha-numeri' }, settori.map(s => numero(s.nome, `Alpha ${s.alpha.presi}/${s.alpha.posti} · Beta ${s.beta.presi}/${s.beta.posti}` + (s.attesa ? ` · ${s.attesa} in attesa` : '')))),
       el('p', { class: 'tenue piccolo', testo: `Firmate: ${firmate.length}. Avvio previsto delle Beta firmate: ${euroIntero(firmate.filter(p => p.fase === 'beta').reduce((t, p) => t + (p.prezzi?.beta?.avvio ?? 0), 0))}; canoni al mese da gennaio (Beta) e da aprile (Alpha): ${euroIntero(firmate.reduce((t, p) => t + (p.fase === 'alpha' ? p.prezzi?.alpha?.canoneDopo ?? 0 : p.prezzi?.canone ?? 0), 0))}.` }),
-      el('div', { class: 'alpha-fila' }, chip('aperte', `Da seguire (${tutte.filter(p => ['nuova', 'richiamata'].includes(p.stato)).length})`), chip('firmata', 'Firmate'), chip('inviti', `Inviti (${d.inviti.length})`), chip('liste', `Liste dalla demo (${(d.liste ?? []).length})`), chip('annullata', 'Annullate'), chip('tutte', `Tutte (${tutte.length})`)),
+      el('div', { class: 'alpha-fila' }, chip('aperte', `Da seguire (${tutte.filter(p => ['nuova', 'richiamata'].includes(p.stato)).length})`), chip('firmata', 'Firmate'), chip('inviti', `Inviti (${d.inviti.length})`), chip('liste', `Liste e idee (${(d.liste ?? []).length})`), chip('annullata', 'Annullate'), chip('tutte', `Tutte (${tutte.length})`)),
       visti.length ? el('div', { class: 'alpha-tabella', role: 'table' },
         el('div', { class: 'alpha-riga alpha-riga-pren alpha-intestazione', role: 'row' }, ['Chi', 'Cosa', 'Contatti', 'Arrivata', 'A che punto'].map(t => el('span', { role: 'columnheader', testo: t }))),
         visti.map(p => rigaPren(p, corpo))) : el('p', { class: 'vuoto', testo: tutte.length ? 'Niente in questo gruppo.' : 'Ancora nessuna prenotazione. Arrivano qui appena qualcuno compila il modulo sul sito.' }))
@@ -162,7 +162,7 @@ function prenotazioni (d, corpo) {
 const euroIntero = n => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n)
 function rigaPren (p, corpo) {
   const settore = SETTORI_NOMI[p.settore] ?? p.settore
-  const [fase, tono] = p.tipo === 'invito' ? ['Chiede l\'invito', 'presto'] : p.tipo === 'lista' ? ['Lista dalla demo', 'presto'] : FASI[p.fase] ?? [p.fase, 'tenue']
+  const [fase, tono] = p.tipo === 'invito' ? ['Chiede l\'invito', 'presto'] : p.tipo === 'lista' ? [p.origine === 'idea' ? 'Idea dal sito' : 'Lista dalla demo', 'presto'] : FASI[p.fase] ?? [p.fase, 'tenue']
   const cosa = p.tipo === 'invito' ? [p.attivita, settore, p.nota].filter(Boolean).join(' · ') : p.tipo === 'lista' ? [p.attivita, settore, p.ricontatto ? 'preferisce: ' + p.ricontatto : ''].filter(Boolean).join(' · ') : [p.struttura, settore, p.prezzi?.nome].filter(Boolean).join(' · ')
   // il recapito della lista è uno solo, scritto a mano: telefono o mail
   const recapito = r => /@/.test(r) ? el('a', { href: 'mailto:' + r, testo: r }) : el('a', { href: 'tel:' + r.replace(/[^+\d]/g, ''), testo: r })

@@ -358,7 +358,7 @@ function pAdesso () {
 
 // il gestionale completo del settore, quando c'è (le demo della tessera, telefono/demo/nicchie: Marco 1-12, «mettili anche sulla
 // demo del tablet di Sava»): si apre senza codice con ?n=
-const GESTIONALI = { ospitalita: ['bb', 'B&B e case vacanza'], artigiano: ['ar', 'artigiani e imprese'], estetica: ['be', 'estetica e parrucchieri'], ristorante: ['ri', 'ristoranti e agriturismi'] }
+const GESTIONALI = { ospitalita: ['bb', 'B&B, case vacanza e Airbnb'], artigiano: ['ar', 'artigiani e imprese'], estetica: ['be', 'estetica e parrucchieri'], palestra: ['pa', 'palestre e centri fitness'] }
 function gestionale () {
   const g = GESTIONALI[S.settore]
   if (!g) return null

@@ -94,7 +94,7 @@ export const SETTORI = {
     adesso: { numeri: [['Corsi oggi', '6'], ['Abbonamenti in scadenza', '3'], ['Da richiamare', '9'], ['Prove questa settimana', '2']], agenda: [['07:00', 'Pilates (pieno)'], ['18:00', 'Functional, 3 posti liberi'], ['19:30', 'Prova gratuita: amico di Luca']] }
   },
   ospitalita: {
-    nome: 'B&B e case vacanza', ic: 'letto', attivita: 'La vostra struttura', titolare: 'Giulia',
+    nome: 'B&B, case vacanza e Airbnb', ic: 'letto', attivita: 'La vostra struttura', titolare: 'Giulia',
     domande: ['Su quanti portali siete? Booking, Airbnb, il vostro sito?', 'Come date le informazioni per arrivare e per il check-in?', 'Chi si occupa delle pulizie tra un ospite e l\'altro?'],
     messaggio: { da: 'Familie Weber', canale: 'Booking', testo: 'Hello! We arrive on Friday around 22:00, is late check-in possible? Is there parking nearby?' },
     risposta: 'Hello! Late check-in is no problem: you will receive the door code on Friday morning. There is free parking 50 metres from the entrance, on the left. Have a good trip, see you on Friday!',

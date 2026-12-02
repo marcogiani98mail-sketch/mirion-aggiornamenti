@@ -1,12 +1,15 @@
 // La demo per B&B, case vacanza e affittacamere (1-12-2026). Struttura inventata: «Ca' del Glicine», tre camere e un bilocale.
 // Niente prezzi né offerte di Mirion; gli euro qui sono quelli inventati della struttura.
+// 2-12-2026, Marco: «facciamo una cosa pulita, solo proposta B&B». La demo dice chiaro che Mirion sta SOPRA quello che usano già
+// (calendari iCal, channel manager come Smoobu, Chekin, Alloggiati Web, tassa di soggiorno, CIN, ISTAT) e ha una pagina per chi fa
+// pulizie e check-in per più host. Le pulizie inventate: «Pulito Canavese» di Rosa, tre host e nove alloggi.
 export default {
-  k: 'bb', nome: 'Mirion per B&B e case vacanza', breve: 'B&B e case vacanza', sopra: 'per B&B, case vacanza e affittacamere', icona: 'letto',
+  k: 'bb', nome: 'Mirion per B&B, case vacanza e Airbnb', breve: 'B&B, case vacanza e Airbnb', sopra: 'per B&B, case vacanza, Airbnb e affittacamere', icona: 'letto',
   attivita: 'Ca\' del Glicine', segnaposto: 'Es. B&B La Serra',
-  titolo: 'Prenotazioni, ospiti, check-in e pulizie in un posto solo, con l\'IA che risponde anche in inglese',
-  sotto: 'Booking, Airbnb e le prenotazioni dirette nello stesso calendario. I messaggi agli ospiti partono da soli, le schedine e la tassa di soggiorno si preparano da sole, le pulizie si organizzano da sole. Voi approvate.',
-  punti: ['Un calendario solo per tutti i portali', 'Messaggi agli ospiti in ogni lingua', 'Schedine, statistiche e tassa di soggiorno pronte', 'Pulizie e biancheria organizzate', 'Recensioni con la risposta già scritta'],
-  collegati: 'Booking, Airbnb, il vostro sito, WhatsApp, Gmail, Google Calendar, la banca, Alloggiati Web (in sola preparazione).',
+  titolo: 'Sopra quello che usate già: prenotazioni, ospiti, check-in e pulizie in un posto solo',
+  sotto: 'Tenete Airbnb, Booking, il channel manager e il check-in online che avete. Mirion li legge e ci mette sopra quello che manca: la giornata in una pagina, i messaggi nella lingua dell\'ospite, schedine e tassa di soggiorno pronte, le pulizie organizzate. Voi approvate.',
+  punti: ['Non cambiate niente: Mirion si mette sopra', 'Un calendario solo per tutti i portali', 'Messaggi agli ospiti in ogni lingua', 'Schedine, ISTAT, tassa di soggiorno e CIN pronti', 'Pulizie organizzate, anche per chi lavora per più host'],
+  collegati: 'I calendari di Airbnb e Booking (iCal), il channel manager che usate (Smoobu, Krossbooking, Octorate), il check-in online (Chekin o altri), WhatsApp, Gmail, la banca, Alloggiati Web e le statistiche (in sola preparazione).',
   pagine: [
     { id: 'oggi', nome: 'Oggi', icona: 'house', titolo: 'Buongiorno, Ca\' del Glicine', sotto: 'Oggi 2 arrivi e 1 partenza. Mirion ha già preparato quello che serve.',
       spiega: ['La giornata in una pagina: chi arriva, chi parte, le pulizie e le cose che Mirion propone, già pronte da approvare.', 'I numeri si aggiornano da soli dai portali.'],
@@ -32,7 +35,7 @@ export default {
         ] }
       ] },
     { id: 'prenotazioni', nome: 'Prenotazioni', icona: 'calendar-dots', titolo: 'Tutte le prenotazioni, da ogni portale', sotto: 'Booking, Airbnb, sito e telefono nello stesso calendario. Niente più doppie prenotazioni.',
-      spiega: ['Un calendario solo per tutte le camere e tutti i portali: quando una camera si prenota su Booking, si chiude da sola anche su Airbnb e sul sito.', 'I calendari si parlano da soli; le tariffe restano dove le gestite oggi.'],
+      spiega: ['Un calendario solo per tutte le camere e tutti i portali: quando una camera si prenota su Booking, si chiude da sola anche su Airbnb e sul sito.', 'Mirion legge i calendari che avete già: i link iCal di Airbnb e Booking, oppure il channel manager (Smoobu, Krossbooking, Octorate). Le tariffe restano dove le gestite oggi.'],
       blocchi: [
         { tipo: 'numeri', voci: [['31', 'Prenotazioni del mese'], ['14', 'Da Booking'], ['9', 'Da Airbnb'], ['8', 'Dirette, senza commissioni', true]] },
         { tipo: 'settimana', titolo: 'I prossimi giorni', giorni: [
@@ -100,6 +103,28 @@ export default {
           { id: 'b2', i: 'carrello', t: 'Capsule caffè: ne restano 18', s: 'Al ritmo di questa settimana finiscono sabato.', az: ['Ordina', 'Ordine pronto nel carrello del fornitore.', 'carrello', 'Ordinato'] }
         ] }
       ] },
+    { id: 'servizi', nome: 'Per chi pulisce', icona: 'chiave', titolo: 'Per chi fa pulizie e check-in per più host', sotto: 'Pulito Canavese · Rosa e Paola · 3 host, 9 alloggi. Il giro si fa da solo dai calendari di tutti.',
+      spiega: ['Chi pulisce e fa i check-in per più host vede in una pagina sola gli arrivi e le partenze di tutti gli alloggi che segue, presi dai loro calendari. Il giro della giornata si fa da solo e si sposta se cambia una prenotazione.', 'A fine mese il conto per ogni host è pronto. Ogni host vede solo i suoi alloggi.'],
+      blocchi: [
+        { tipo: 'numeri', voci: [['6', 'Pulizie oggi', true], ['2', 'Check-in di persona'], ['9', 'Alloggi di 3 host'], ['1.240 €', 'Da fatturare a novembre']] },
+        { tipo: 'due', a: [
+          { tipo: 'lista', id: 'giro', titolo: 'Il giro di oggi', icona: 'scopa', ia: { bottone: 'Rifai il giro', titolo: 'Il giro più corto', testo: 'Rosa: Glicine (11:30), Bilocale (14:00), poi l\'attico di via Arduino (15:30, è a 400 metri).\n\nPaola: le due case di Banchette (dalle 10), check-in di persona alle 17 a Borgofranco.\n\nCosì nessuna delle due torna indietro, e Paola è libera per il check-in delle 17 con mezz\'ora di margine.' }, voci: [
+            { i: 'scopa', t: '11:30 · Ca\' del Glicine, camera Glicine', s: 'Host: Ca\' del Glicine · cambio completo · Rosa', pill: 'Da fare', pc: 'att' },
+            { i: 'scopa', t: '15:30 · Attico via Arduino', s: 'Host: Luca B. · Airbnb · arrivo alle 18 · Rosa', pill: 'Da fare', pc: 'att' },
+            { id: 'g3', i: 'chiave', t: '17:00 · Check-in di persona a Borgofranco', s: 'Host: Elena M. · 4 ospiti tedeschi · Paola', az: ['Avvisa gli ospiti', 'Messaggio mandato in tedesco: Paola vi aspetta alle 17.', 'paper-plane-right', 'Avvisati'] },
+            { i: 'warning', t: 'Cambiato: Casa Banchette 2 parte domani', s: 'L\'host ha allungato di una notte su Booking: pulizia spostata da sola', pill: 'Spostata', pc: 'ok' }
+          ] }
+        ], b: [
+          { tipo: 'telefono', titolo: 'Il telefono di Rosa', nome: 'Pulito Canavese · oggi', sotto: '3 alloggi, in ordine di giro', righe: [
+            { t: 'Glicine · cambio completo', s: 'fatto' }, { t: 'Foto del bagno e del letto', s: 'mandate all\'host' }, { t: 'Manca: carta igienica', s: 'segnalato', scelta: true }, { t: 'Prossimo: Bilocale, 14:00' }
+          ], bottone: 'Segna fatto', avviso: 'Fatto: l\'host vede le foto, la scorta mancante è nella lista della spesa.' },
+          { tipo: 'lista', id: 'conti-host', titolo: 'Da fatturare agli host', icona: 'euro', ia: { bottone: 'Prepara i conti', titolo: 'Novembre, un conto per host', testo: 'Ca\' del Glicine: 22 pulizie, 2 cambi extra · 560 €.\nLuca B. (attico): 9 pulizie, 4 check-in di persona · 370 €.\nElena M. (Borgofranco): 8 pulizie, 6 check-in · 310 €.\n\nTotale 1.240 €. Le ricevute sono pronte da mandare, con l\'elenco dei giorni.' }, voci: [
+            { i: 'euro', t: 'Ca\' del Glicine', s: '22 pulizie a novembre', pill: '560 €', pc: 't' },
+            { i: 'euro', t: 'Luca B. · attico', s: '9 pulizie, 4 check-in', pill: '370 €', pc: 't' },
+            { i: 'euro', t: 'Elena M. · Borgofranco', s: '8 pulizie, 6 check-in', pill: '310 €', pc: 't' }
+          ] }
+        ] }
+      ] },
     { id: 'recensioni', nome: 'Recensioni', icona: 'stella', titolo: 'Le recensioni di tutti i portali', sotto: 'Booking, Airbnb e Google insieme, con la risposta già scritta.',
       spiega: ['Le recensioni di tutti i portali in un posto, con il voto medio e la risposta preparata dall\'IA nella lingua di chi ha scritto.', 'Le risposte le pubblicate voi.'],
       blocchi: [
@@ -131,15 +156,18 @@ export default {
         ] }
       ] },
     { id: 'collegamenti', nome: 'Collegamenti', icona: 'spina', titolo: 'I vostri account collegati', sotto: 'Mirion lavora sopra quello che usate già: non cambiate niente.',
-      spiega: ['Gli account che collegate a Mirion. Ognuno si collega con il vostro accesso, e si scollega quando volete.', 'L\'installazione la facciamo noi, insieme a voi.'],
+      spiega: ['Tenete i vostri strumenti: Airbnb, Booking, il channel manager, il check-in online. Mirion li legge e aggiunge quello che manca: la giornata in una pagina, i messaggi, le pulizie, le scadenze, gli agenti.', 'Ogni account si collega con il vostro accesso e si scollega quando volete. L\'installazione la facciamo noi, insieme a voi.'],
       blocchi: [
         { tipo: 'collega', sotto: 'Ogni collegamento usa il vostro account: i dati restano vostri.', voci: [
-          { i: 'calendar-dots', t: 'Booking e Airbnb', s: 'Calendari e prenotazioni, messaggi degli ospiti' },
+          { i: 'calendar-dots', t: 'Airbnb e Booking', s: 'Calendari con i link iCal, prenotazioni e messaggi degli ospiti' },
+          { i: 'spina', t: 'Il vostro channel manager', s: 'Smoobu, Krossbooking, Octorate o quello che usate: resta lui a gestire tariffe e disponibilità' },
+          { i: 'documento', t: 'Il check-in online', s: 'Chekin o quello che usate: Mirion legge i documenti arrivati e prepara le schedine' },
           { i: 'mondo', t: 'Il vostro sito', s: 'Richieste e prenotazioni dirette' },
           { i: 'chat', t: 'WhatsApp Business', s: 'Messaggi agli ospiti' },
           { i: 'paper-plane-tilt', t: 'Gmail o la vostra mail', s: 'Richieste e conferme' },
           { i: 'euro', t: 'La banca', s: 'Movimenti in sola lettura' },
-          { i: 'scudo', t: 'Alloggiati Web e statistiche', s: 'Mirion prepara i file, l\'invio lo fate voi', stato: 'Preparazione', pc: 'att' }
+          { i: 'scudo', t: 'Alloggiati Web e statistiche ISTAT', s: 'Mirion prepara i file, l\'invio lo fate voi', stato: 'Preparazione', pc: 'att' },
+          { i: 'euro', t: 'Tassa di soggiorno e CIN', s: 'Il conto per il Comune pronto ogni mese, il CIN controllato sugli annunci', stato: 'Preparazione', pc: 'att' }
         ] }
       ] }
   ],
@@ -153,9 +181,11 @@ export default {
     { pagina: 'burocrazia', t: 'Schedine e check-in online', d: 'L\'ospite manda i documenti dal telefono prima di arrivare, la schedina si prepara da sola.', fai: 'Toccate «Manda il check-in».', come: 'Mirion prepara, l\'invio alla Questura lo fate voi.' },
     { pagina: 'burocrazia', t: 'Statistiche e tassa di soggiorno', d: 'Le scadenze del mese pronte, e il riassunto per il commercialista.', fai: 'Toccate «Riassunto per il commercialista».', come: 'Con i dati che avete già.' },
     { pagina: 'pulizie', t: 'Pulizie e biancheria', d: 'I turni si fanno dagli arrivi e dalle partenze, e chi pulisce li vede sul telefono.', fai: 'Toccate «Ordina».', come: 'Ognuno vede solo il suo lavoro.' },
+    { pagina: 'servizi', t: 'Per chi pulisce per più host', d: 'Tutti gli alloggi seguiti in una pagina, il giro di oggi fatto dai calendari degli host.', fai: 'Toccate «Rifai il giro».', come: 'Se un host cambia una prenotazione, la pulizia si sposta da sola.' },
+    { pagina: 'servizi', sel: '#conti-host', t: 'Un conto per ogni host', d: 'Pulizie e check-in del mese contati da soli, host per host.', fai: 'Toccate «Prepara i conti».', come: 'Ogni host vede solo i suoi alloggi.' },
     { pagina: 'recensioni', t: 'Le recensioni, tutte insieme', d: 'Voto medio, cosa piace e cosa no, e la risposta già scritta.', fai: 'Toccate «Scrivi le risposte».', come: 'Le pubblicate voi.' },
     { pagina: 'conti', t: 'Quanto rende ogni portale', d: 'Incassi e commissioni per canale, dalla banca in sola lettura.', fai: 'Toccate «Cosa mi conviene?».', come: 'Mirion non può spostare soldi.' },
     { pagina: 'agenti', t: 'Il portiere di notte', d: 'Un agente che lavora mentre dormite e vi lascia solo le decisioni.', fai: 'Toccate «Conferma».', come: 'Decidete voi cosa può fare da solo.' },
-    { pagina: 'collegamenti', t: 'Collegato a quello che usate già', d: 'Booking, Airbnb, sito, WhatsApp, mail, banca.', come: 'L\'installazione la facciamo noi, insieme a voi.' }
+    { pagina: 'collegamenti', t: 'Sopra quello che usate già', d: 'Airbnb, Booking, il channel manager, il check-in online, WhatsApp, mail, banca: tenete tutto, Mirion si mette sopra.', come: 'L\'installazione la facciamo noi, insieme a voi.' }
   ]
 }
