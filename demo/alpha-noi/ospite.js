@@ -3,7 +3,7 @@
 // e smette di funzionare il giorno dopo la partenza (server: /bnb/ospite/<chiave>, alpha/server/nucleo.mjs). L'ospite non rivede mai
 // i dati già mandati: se li rimanda, i nuovi prendono il posto dei vecchi. Il testo dell'informativa è un riassunto della bozza
 // «Informativa ospiti e accordo host» (Cervello, 5 Legale): DA VERIFICARE con il consulente privacy prima dell'8-1-2027.
-import { ic } from './icone.js?v=mx6rthho'
+import { ic } from './icone.js?v=mx6ryjhz'
 
 const CHIAVE = location.hash.slice(1).replace(/[^A-Za-z0-9_-]/g, '')
 const radice = () => document.getElementById('radice')
@@ -85,7 +85,7 @@ const italia = s => /^ital/i.test(s ?? '')
 async function configura () {
   const r = await fetch('config.json', { cache: 'no-store' }).catch(() => null)
   const d = r?.ok ? await r.json() : null
-  if (d?.prova) { PROVA = await import('./prova.js?v=mx6rthho'); await PROVA.prepara() } else API = d?.api || null
+  if (d?.prova) { PROVA = await import('./prova.js?v=mx6ryjhz'); await PROVA.prepara() } else API = d?.api || null
 }
 async function chiama (metodo, corpo) {
   const percorso = '/bnb/ospite/' + CHIAVE

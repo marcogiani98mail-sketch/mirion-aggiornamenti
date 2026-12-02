@@ -21,7 +21,7 @@ export const GIRI = [
   ['Glosolì', 'B&B', 'Ivrea', 'Ivrea centro', 'ST', 'È anche una residenza per artisti.'],
   ['…per il Sirio', 'B&B', 'Ivrea', 'Via Lago Sirio 12', 'B', ''],
   ['Cascina Moncrava', 'B&B', 'Ivrea', 'Ivrea collina', 'BT', 'Più di 100 recensioni sui comparatori.'] ] },
- { n: '3', titolo: 'Alto Canavese: da Montalto a Quincinetto', come: 'in auto', ore: '10:00-13:00', nota: 'Da Chiaverano si scende a Montalto e si sale lungo la statale 26: Borgofranco, Settimo Vittone, Quincinetto. Tutto in Piemonte (provincia di Torino): in Valle d\'Aosta non si va.', voci: [
+ { n: '3', titolo: 'Alto Canavese: da Montalto a Quincinetto', come: 'in auto', ore: '10:00-13:00', nota: 'Da Chiaverano si scende a Montalto e si sale lungo la statale 26: Borgofranco, Settimo Vittone, Quincinetto. Tutto in provincia di Torino.', voci: [
   ['Casa Ikigai', 'B&B', 'Montalto Dora', 'Via Aosta 35', '', ''],
   ['L\'Albero Maestro', 'B&B', 'Borgofranco d\'Ivrea', 'Via Torazza 18, San Germano', 'BE', ''],
   ['La Rampichina', 'B&B', 'Borgofranco d\'Ivrea', 'Borgofranco d\'Ivrea', 'BE', ''],

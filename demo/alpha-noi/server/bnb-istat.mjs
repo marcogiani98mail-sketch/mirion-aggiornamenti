@@ -9,7 +9,7 @@
 // DA VERIFICARE alla prima prova vera: se i numeri (camere e letti) vanno con gli zeri davanti (qui sì: il documento dice solo
 // «lunghezza fissa»), se il tracciato del 2016 è ancora quello in uso (la Regione ne linka uno del 2019 che non abbiamo letto), e se
 // per i familiari si può mettere la residenza del capo (qui sì, se non l'hanno scritta loro).
-import { codice, TIPI_ALLOGGIATO } from './bnb-ospiti.mjs?v=mx6rthho'
+import { codice, TIPI_ALLOGGIATO } from './bnb-ospiti.mjs?v=mx6ryjhz'
 
 const ascii = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9' /+.-]/g, ' ').toUpperCase()
 const campo = (s, n) => ascii(s).slice(0, n).padEnd(n, ' ')
