@@ -6,6 +6,7 @@ import { applica, leggiScelta, salvaScelta, TEMI, icona, calcolaTema, coloreDaTo
 import { chiedi, esc } from './schede/comune.js'
 import * as adesso from './schede/adesso.js'
 import * as passaggio from './schede/passaggio.js'
+import * as trainer from './schede/trainer.js'
 import * as prodotti from './schede/prodotti.js'
 import * as persone from './schede/persone.js'
 import * as estensioni from './schede/estensioni.js'
@@ -90,6 +91,7 @@ const SCHEDE = [
   { id: 'adesso', nome: 'Adesso', icona: 'adesso', apri: adesso.apri }, // la prima pagina, come il banner «Adesso» di oggi
   { id: 'api', nome: 'API e uso', icona: 'api', apri: () => apriApi() },
   { id: 'prodotti', nome: 'Prodotti', icona: 'prodotti', apri: prodotti.apri },
+  { id: 'trainer', nome: 'Clienti di Trainer', icona: 'trainer', apri: trainer.apri }, // le card dei clienti di Mirion Trainer (Marco, 2-12)
   { id: 'persone', nome: 'Persone e accessi', icona: 'persone', apri: persone.apri },
   { id: 'estensioni', nome: 'Estensioni', icona: 'estensioni', apri: estensioni.apri },
   { id: 'numeri', nome: 'Numeri e costi', icona: 'numeri', apri: numeri.apri },
@@ -123,7 +125,7 @@ let schedaAttiva = ''
 const CARTELLE = [
   { id: 'lavoro', nome: 'Il lavoro', icona: 'lavoro', schede: ['lavoro', 'calendario', 'diario', 'notizie', 'flussi'] },
   { id: 'cervello', nome: 'Il Cervello', icona: 'cervello', schede: ['cervello', 'lavagne', 'importa'] },
-  { id: 'prodotti', nome: 'I prodotti', icona: 'prodotti', schede: ['prodotti', 'prove', 'anteprime', 'versioni'] },
+  { id: 'prodotti', nome: 'I prodotti', icona: 'prodotti', schede: ['prodotti', 'trainer', 'prove', 'anteprime', 'versioni'] },
   { id: 'persone', nome: 'Persone e squadra', icona: 'persone', schede: ['persone', 'squadra'] },
   { id: 'mirion', nome: 'Le mie Mirion', icona: 'gruppo', conta: true, schede: id => Object.hasOwn(PAGINE_ESTENSIONI, id) },
   { id: 'regia', nome: 'Impostazioni', icona: 'ingranaggio', schede: ['estensioni', 'api', 'numeri', 'passaggio'] }
