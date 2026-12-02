@@ -154,7 +154,7 @@ function salva () {
 }
 function cambia (fn) { fn(DATI); salva(); disegna() }
 // gli attrezzi che la pagina Prenotazioni (bnb.js) usa da qui
-const attrezziBnb = () => ({ el, ic, testa, sez, vuoto, avviso, copia, conferma, dataBella, oggiISO, server, DATI, cambia, salva, disegna, api: API, prova: Boolean(PROVA), tit: ruolo() !== 'collaboratore',
+const attrezziBnb = () => ({ el, ic, testa, sez, vuoto, avviso, copia, conferma, dataBella, oggiISO, server, DATI, cambia, salva, disegna, api: API, prova: Boolean(PROVA), tit: ruolo() !== 'collaboratore', titolare: ruolo() === 'titolare',
   salvaOra, ricarica: async () => { clearTimeout(salvataggio); await caricaDati() } })
 // salva subito (prima che il server legga i dati, per esempio i calendari appena incollati)
 async function salvaOra () {

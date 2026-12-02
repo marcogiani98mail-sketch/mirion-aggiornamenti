@@ -20,10 +20,13 @@ const fa = iso => { if (!iso) return 'mai'; const m = Math.round((Date.now() - D
 let ULTIMO = null // il resoconto dell'ultima lettura, finché la pagina è aperta
 let LEGGE = false
 let LINK = {} // i link del calendario di Mirion già chiesti, per alloggio
+let LINK_PUL = {} // i link del calendario per la ditta delle pulizie, per alloggio
 let APERTO = null // l'alloggio aperto in «I tuoi alloggi»
 let SCHEDA = null // la prenotazione aperta in «Schedine per la Questura»
 let LINK_OSP = {} // i link del modulo per l'ospite già chiesti, per prenotazione
 let MANCANO = null // i codici che mancavano all'ultimo «Prepara il file»
+let MANCANO_DA = 'schedine' // per quale file mancano: «schedine» (Alloggiati Web) o «ross» (ISTAT del Piemonte)
+let ROSS = null // l'esito dell'ultimo file per Ross1000
 let PREPARA = false
 let MSG = null // il messaggio aperto in «Messaggi agli ospiti»
 let MSG_LINGUA = {} // la lingua scelta a mano per un messaggio, finché la pagina è aperta
@@ -150,7 +153,8 @@ function schedaAlloggio (x, al) {
       ic(aperto ? 'caret-up' : 'caret-down')),
     aperto ? el('div', { class: 'bnb-alloggio-corpo' },
       el('div', { class: 'bnb-campi' }, casella('nome', 'Nome'), casella('posti', 'Posti letto', { inputmode: 'numeric', numero: true }), casella('comune', 'Comune'), casella('indirizzo', 'Indirizzo'),
-        casella('cin', 'CIN (codice identificativo nazionale)', { placeholder: 'Es. IT001272C2XXXXXXXX', maxlength: 30 })),
+        casella('cin', 'CIN (codice identificativo nazionale)', { placeholder: 'Es. IT001272C2XXXXXXXX', maxlength: 30 }),
+        casella('idAlloggiati', 'ID appartamento su Alloggiati Web (solo se usi «Gestione appartamenti»)', { placeholder: 'Dall\'elenco appartamenti del portale', maxlength: 6 })),
       el('span', { class: 'sopra', testo: 'Per i messaggi agli ospiti' }),
       el('p', { class: 'piccolo', testo: 'Le scrivi una volta: Mirion le mette nei messaggi. Una parte lasciata vuota non compare. La password del wifi e il modo di entrare vanno solo nelle istruzioni del giorno prima.' }),
       el('div', { class: 'bnb-campi' },
@@ -176,8 +180,31 @@ function schedaAlloggio (x, al) {
       x.prova && indirizzo ? el('p', { class: 'piccolo', testo: 'Nella prova il link è d\'esempio: funziona quando Mirion è acceso per te.' }) : null,
       tit ? el('div', { class: 'riga' },
         indirizzo ? null : el('button', { class: 'quieto', type: 'button', onclick: async () => { try { LINK[al.id] = (await x.server('POST', '/bnb/uscita', { alloggio: al.id })).percorso; x.disegna() } catch (e) { x.avviso(e.message, 'no') } } }, ic('calendar-plus'), 'Prendi il link'),
-        indirizzo ? el('button', { class: 'quieto', type: 'button', onclick: async () => { if (!await x.conferma({ titolo: 'Fare un link nuovo?', testo: 'Il link vecchio smette di funzionare: dovrai incollare quello nuovo su Airbnb e Booking.', si: 'Fai il link nuovo' })) return; try { LINK[al.id] = (await x.server('POST', '/bnb/uscita', { alloggio: al.id, rigenera: true })).percorso; x.disegna() } catch (e) { x.avviso(e.message, 'no') } } }, ic('arrows-clockwise'), 'Link nuovo') : null) : null)
+        indirizzo ? el('button', { class: 'quieto', type: 'button', onclick: async () => { if (!await x.conferma({ titolo: 'Fare un link nuovo?', testo: 'Il link vecchio smette di funzionare: dovrai incollare quello nuovo su Airbnb e Booking.', si: 'Fai il link nuovo' })) return; try { LINK[al.id] = (await x.server('POST', '/bnb/uscita', { alloggio: al.id, rigenera: true })).percorso; x.disegna() } catch (e) { x.avviso(e.message, 'no') } } }, ic('arrows-clockwise'), 'Link nuovo') : null) : null,
+      perPulizie(x, al))
       : null)
+}
+
+// il calendario per la ditta delle pulizie: la ditta lo incolla una volta in Mirion Pulizie e vede tutte le partenze di questo
+// alloggio, da tutti i portali insieme, con quante persone arrivano. Niente nomi degli ospiti né codici della porta.
+function perPulizie (x, al) {
+  const { el, ic, tit } = x
+  const link = LINK_PUL[al.id]
+  const indirizzo = link ? (x.api ?? '') + link : null
+  const prendi = async rigenera => {
+    if (rigenera && !await x.conferma({ titolo: 'Fare un link nuovo per la ditta?', testo: 'Il link vecchio smette di funzionare: la ditta dovrà incollare quello nuovo in Mirion Pulizie.', si: 'Fai il link nuovo' })) return
+    try { LINK_PUL[al.id] = (await x.server('POST', '/bnb/uscita', { alloggio: al.id, per: 'pulizie', rigenera })).percorso; x.disegna() } catch (e) { x.avviso(e.message, 'no') }
+  }
+  const messaggio = indirizzo && `Ciao! Questo è il calendario di ${al.nome} per le pulizie: incollalo in Mirion Pulizie, nell'alloggio, alla voce dei calendari. Ci sono tutte le prenotazioni, da tutti i portali, con quante persone arrivano.\n${indirizzo}`
+  return [
+    el('span', { class: 'sopra', testo: 'Per la ditta delle pulizie' }),
+    el('p', { class: 'piccolo', testo: 'Un link solo al posto di quelli di Airbnb e Booking: la ditta lo incolla una volta in Mirion Pulizie e vede le partenze, con quante persone arrivano (per la biancheria). Non ci sono i nomi degli ospiti né il modo di entrare.' }),
+    indirizzo ? el('div', { class: 'riga' }, el('code', { class: 'indirizzo', testo: indirizzo }), el('button', { class: 'quieto', type: 'button', onclick: () => x.copia(indirizzo) }, ic('copy'), 'Copia')) : null,
+    tit ? el('div', { class: 'riga' },
+      indirizzo ? null : el('button', { class: 'quieto', type: 'button', onclick: () => prendi(false) }, ic('calendar-plus'), 'Prendi il link per la ditta'),
+      indirizzo ? el('a', { class: 'quieto', href: 'https://wa.me/?text=' + encodeURIComponent(messaggio), target: '_blank', rel: 'noopener' }, ic('paper-plane-tilt'), 'Mandalo alla ditta') : null,
+      indirizzo ? el('button', { class: 'quieto', type: 'button', onclick: () => prendi(true) }, ic('arrows-clockwise'), 'Link nuovo') : null) : null
+  ]
 }
 
 // ── pezzo 2: le schedine per la Questura (Alloggiati Web) ──────────────────────
@@ -185,7 +212,7 @@ function schedaAlloggio (x, al) {
 // caricare lui su Alloggiati Web con le sue credenziali (Mirion non le chiede). Il server fa il file (/bnb/schedine, bnb-ospiti.mjs).
 const ALLOGGIATI = 'https://alloggiatiweb.poliziadistato.it/'
 const chiaveCod = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9' -]/g, ' ').toUpperCase().replace(/\s+/g, ' ').trim()
-const COSA = { stati: 'dello Stato', comuni: 'del Comune', documenti: 'del documento', rilascio: 'del luogo di rilascio' }
+const COSA = { stati: 'dello Stato', comuni: 'del Comune', documenti: 'del documento', rilascio: 'del luogo di rilascio', appartamento: 'dell\'appartamento (ID dell\'elenco appartamenti)' }
 
 function statoSchedina (a, oggi) {
   if (a.schedina?.stato === 'pronta') return ['File pronto', 'ok']
@@ -202,14 +229,33 @@ function sezSchedine (x, oggi, tutte) {
   const pronte = lista.filter(a => a.schedina?.stato === 'pronta')
   return x.sez('Schedine per la Questura', [
     el('p', { class: 'piccolo', testo: 'Entro 24 ore dall\'arrivo vanno comunicati gli ospiti alla Polizia di Stato. Manda all\'ospite il link del modulo: scrive lui i dati prima di partire. Tu li guardi, prepari il file e lo carichi su Alloggiati Web con il tuo accesso.' }),
-    MANCANO ? boxCodici(x) : null,
+    MANCANO && MANCANO_DA === 'schedine' ? boxCodici(x) : null,
     lista.length ? lista.map(a => rigaSchedina(x, a, oggi)) : vuoto('Nessuna schedina da fare nelle prossime due settimane.'),
     el('div', { class: 'riga', style: { marginTop: '10px' } },
       el('button', { class: 'bot', type: 'button', disabled: PREPARA || !conDati.length, onclick: () => preparaFile(x, conDati.map(a => a.id)) }, ic('download-simple'), PREPARA ? 'Preparo…' : conDati.length > 1 ? `Prepara il file (${conDati.length} prenotazioni)` : 'Prepara il file'),
       pronte.length ? el('button', { class: 'quieto', type: 'button', onclick: () => caricate(x, pronte) }, ic('check-circle'), pronte.length > 1 ? `Le ho caricate (${pronte.length})` : 'L\'ho caricata') : null,
       el('a', { class: 'quieto', href: ALLOGGIATI, target: '_blank', rel: 'noopener' }, ic('arrow-square-out'), 'Apri Alloggiati Web')),
-    x.prova ? el('p', { class: 'piccolo', testo: 'Nella prova i codici di Stati, Comuni e documenti sono finti: il file serve solo a vedere com\'è fatto.' }) : null
+    x.prova ? el('p', { class: 'piccolo', testo: 'Nella prova i codici di Stati, Comuni e documenti sono finti: il file serve solo a vedere com\'è fatto.' }) : null,
+    x.titolare ? registroOspiti(x) : null
   ])
+}
+
+// chi ha guardato e cambiato i dati degli ospiti (lo tiene il server, lo vede solo il titolare). I documenti sono cifrati sul server
+// e si cancellano da soli: quando la schedina è caricata, e comunque 2 giorni dopo l'arrivo.
+let REGISTRO = null
+function registroOspiti (x) {
+  const { el, dataBella } = x
+  const apri = async e => {
+    if (!e.target.open || REGISTRO) return
+    try { REGISTRO = (await x.server('GET', '/bnb/registro')).voci } catch (err) { REGISTRO = []; x.avviso(err.message, 'no') }
+    x.disegna()
+  }
+  const ora = q => new Date(q).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+  return el('details', { class: 'bnb-come', open: REGISTRO ? true : undefined, ontoggle: apri }, el('summary', { testo: 'Chi ha guardato i dati degli ospiti' }),
+    el('p', { class: 'piccolo', testo: 'I documenti degli ospiti sono cifrati sul server e si cancellano da soli quando segni la schedina caricata, e comunque 2 giorni dopo l\'arrivo. Gli altri dati degli ospiti restano 13 mesi per la tassa di soggiorno e l\'ISTAT.' }),
+    REGISTRO == null ? el('p', { class: 'piccolo', testo: 'Apro il registro…' })
+      : REGISTRO.length ? el('div', {}, REGISTRO.slice(0, 50).map(v => el('p', { class: 'piccolo', testo: `${dataBella(v.quando.slice(0, 10))} ${ora(v.quando)} · ${v.chi} · ${v.cosa}` })))
+        : el('p', { class: 'piccolo', testo: 'Ancora niente.' }))
 }
 
 function rigaSchedina (x, a, oggi) {
@@ -267,20 +313,34 @@ async function prendiLink (x, a) {
   } catch (e) { x.avviso(e.message, 'no') }
 }
 
+async function preparaRoss (x) {
+  PREPARA = true; x.disegna()
+  try {
+    await x.salvaOra()
+    const r = await x.server('POST', '/bnb/ross1000', { mese: MESE })
+    ROSS = r; MANCANO = r.mancano.length ? r.mancano : null; MANCANO_DA = 'ross'
+    if (r.righe) scaricaTesto(r.file, `ross1000-${MESE}.txt`, 'text/plain;charset=utf-8')
+    x.avviso(r.righe ? `File per Ross1000 pronto: ${r.righe === 1 ? '1 ospite' : r.righe + ' ospiti'}. Caricalo su Piemonte Dati Turismo (Importazione file).${MANCANO ? ' Per altri mancano dei codici: scrivili qui sotto.' : ''}` : MANCANO ? 'Mancano dei codici: scrivili nel riquadro giallo e rifai il file.' : 'In questo mese non ci sono ospiti con il modulo compilato.', r.righe ? 'ok' : 'no')
+  } catch (e) { x.avviso(e.message, 'no') } finally { PREPARA = false; x.disegna() }
+}
+
 async function preparaFile (x, ids) {
   PREPARA = true; x.disegna()
   try {
     await x.salvaOra()
     const r = await x.server('POST', '/bnb/schedine', { ids })
-    MANCANO = r.mancano.length ? r.mancano : null
+    MANCANO = r.mancano.length ? r.mancano : null; MANCANO_DA = 'schedine'
     if (r.file) {
       const a = document.createElement('a')
-      a.href = URL.createObjectURL(new Blob([r.file], { type: 'text/plain' }))
+      a.href = URL.createObjectURL(new Blob([r.file], { type: 'text/plain;charset=utf-8' }))
       a.download = `alloggiati-${new Date().toISOString().slice(0, 10)}.txt`
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000)
     }
     await x.ricarica()
-    x.avviso(r.pronte.length ? `File pronto con ${r.pronte.length === 1 ? '1 prenotazione' : r.pronte.length + ' prenotazioni'}: caricalo su Alloggiati Web (Schedine → Invio file).${MANCANO ? ' Per le altre mancano dei codici: scrivili qui sopra.' : ''}` : 'Mancano dei codici: scrivili nel riquadro giallo e rifai il file.', r.pronte.length ? 'ok' : 'no')
+    // il portale accetta solo gli arrivi di oggi o di ieri (manuale di Alloggiati Web)
+    const quando = r.tardi?.length ? ` Attenzione: per ${r.tardi.join(', ')} sono passati più di un giorno dall'arrivo e il portale non accetta più il file: senti la Questura.`
+      : r.presto?.length ? ` Caricalo il giorno dell'arrivo o il giorno dopo: prima il portale non lo accetta (${r.presto.join(', ')}).` : ''
+    x.avviso(r.pronte.length ? `File pronto con ${r.pronte.length === 1 ? '1 prenotazione' : r.pronte.length + ' prenotazioni'}: caricalo su Alloggiati Web (Schedine → Invio file).${quando}${MANCANO ? ' Per le altre mancano dei codici: scrivili qui sopra.' : ''}` : 'Mancano dei codici: scrivili nel riquadro giallo e rifai il file.', r.pronte.length ? (r.tardi?.length ? 'no' : 'ok') : 'no')
   } catch (e) { x.avviso(e.message, 'no') } finally { PREPARA = false; x.disegna() }
 }
 
@@ -302,13 +362,13 @@ function boxCodici (x) {
       }
     })
     const ids = MANCANO.map(p => p.id); MANCANO = null
-    preparaFile(x, ids)
+    if (MANCANO_DA === 'ross') preparaRoss(x); else preparaFile(x, ids)
   }
   return el('div', { class: 'bnb-codici', role: 'alert' },
     el('b', { testo: 'Mancano dei codici di Alloggiati Web' }),
-    el('small', { testo: 'Il file vuole i codici delle tabelle ufficiali. Li trovi su Alloggiati Web, in «Tabelle» (Stati, Comuni, Documenti). Li scrivi una volta sola: Mirion se li ricorda.' }),
+    el('small', { testo: 'Il file vuole i codici delle tabelle ufficiali. Li trovi su Alloggiati Web, nella sezione Supporto (tabelle di Stati, Comuni e Documenti). Li scrivi una volta sola: Mirion se li ricorda.' }),
     voci.map(v => el('label', { class: 'campo' }, el('span', { testo: `Codice ${COSA[v.tipo] ?? ''}: ${v.nome}${v.provincia ? ` (${v.provincia})` : ''}${v.ospite ? ` · ${v.ospite}` : ''}` }),
-      el('input', { class: 'casella', maxlength: v.tipo === 'documenti' ? 5 : 9, autocomplete: 'off', oninput: e => { v.valore = e.target.value } }))),
+      el('input', { class: 'casella', maxlength: v.tipo === 'documenti' ? 5 : v.tipo === 'appartamento' ? 6 : 9, autocomplete: 'off', oninput: e => { v.valore = e.target.value } }))),
     el('div', { class: 'riga' }, el('button', { class: 'bot', type: 'button', onclick: salva }, ic('check'), 'Salva e rifai il file'),
       el('button', { class: 'quieto', type: 'button', onclick: () => { MANCANO = null; x.disegna() } }, 'Dopo')))
 }
@@ -439,6 +499,8 @@ export function pIncassi (x) {
   const alloggi = DATI.raccolte?.alloggi ?? []
   const comuni = [...new Set(alloggi.map(a => a.comune).filter(Boolean))]
   const cambiaArr = (id, fn) => x.cambia(d => { const a = d.raccolte.arrivi.find(y => y.id === id); if (a) fn(a, d) })
+  // la tassa si vede solo se almeno un Comune la chiede (o se l'host non ha ancora risposto)
+  const conTassa = !comuni.length || comuni.some(c => !DATI.bnb?.tassa?.[chiaveComune(c)]?.nessuna)
 
   return [
     testa('Incassi', 'Soldi, tassa di soggiorno, ISTAT e resoconto del mese',
@@ -449,14 +511,14 @@ export function pIncassi (x) {
     el('div', { class: 'bnb-numeri' },
       numero(x, euro(m.incassato), 'Incassato nel mese', 'check-circle'),
       numero(x, euro(m.daIncassare), 'Ancora da incassare', 'clock', m.daIncassare > 0),
-      numero(x, euro(m.perComune.reduce((s, c) => s + c.dovuta, 0)), 'Tassa di soggiorno', 'briefcase'),
+      conTassa ? numero(x, euro(m.perComune.reduce((s, c) => s + c.dovuta, 0)), 'Tassa di soggiorno', 'briefcase') : null,
       numero(x, m.notti, 'Notti vendute', 'calendar-dots')),
     m.senzaImporto ? el('p', { class: 'piccolo', testo: `${m.senzaImporto === 1 ? '1 prenotazione non ha' : m.senzaImporto + ' prenotazioni non hanno'} ancora l'importo: i portali non lo mandano nel calendario, scrivilo tu (lo trovi nell'estratto di Airbnb o Booking).` }) : null,
 
     sez('Le prenotazioni del mese', m.righe.length ? m.righe.map(r => rigaIncasso(x, r, cambiaArr)) : vuoto(`Nessun arrivo a ${nomeMese(MESE)}.`)),
 
     sez('Tassa di soggiorno',
-      el('p', { class: 'piccolo', testo: 'La calcola Mirion con le regole del tuo Comune (le trovi nel suo regolamento). La tassa non è un tuo guadagno: la incassi per il Comune e gliela versi nei tempi che dice lui.' }),
+      conTassa ? el('p', { class: 'piccolo', testo: 'La calcola Mirion con le regole del tuo Comune (le trovi nel suo regolamento). La tassa non è un tuo guadagno: la incassi per il Comune e gliela versi nei tempi che dice lui.' }) : null,
       m.perComune.map(c => riga(x, 'briefcase', `${c.comune}: ${euro(c.dovuta)} nel mese`, [`${c.presenze} pernottamenti che pagano`, c.incassata ? `${euro(c.incassata)} già incassata` : null, c.senzaRegola ? `${c.senzaRegola} senza regola` : null].filter(Boolean).join(' · '), c.senzaRegola ? 'att' : 'ok', c.senzaRegola ? 'Manca la regola' : 'Calcolata')),
       comuni.length ? comuni.map(c => regolaComune(x, c)) : el('p', { class: 'piccolo', testo: 'Scrivi il Comune degli alloggi in Prenotazioni → I tuoi alloggi.' })),
 
@@ -473,7 +535,11 @@ export function pIncassi (x) {
           el('div', { class: 'inc-tr inc-th', role: 'row' }, ['Giorno', 'Arrivi', 'Partenze', 'Presenti', 'Camere'].map(t => el('span', { role: 'columnheader', testo: t }))),
           st.giorni.map(g => el('div', { class: 'inc-tr' + (g.presenti || g.arrivi || g.partenze ? '' : ' vuota'), role: 'row' }, el('span', { testo: dataBella(g.giorno, { weekday: 'short', day: 'numeric' }) }), [g.arrivi, g.partenze, g.presenti, g.camere].map(n => el('span', { testo: String(n) })))))),
       el('div', { class: 'riga' }, el('button', { class: 'quieto', type: 'button', onclick: () => scaricaTesto(istatCsv(DATI, MESE), `istat-${MESE}.csv`) }, ic('download-simple'), 'Scarica i numeri (CSV)')),
-      el('p', { class: 'piccolo', testo: 'Il file da caricare direttamente su Ross1000 arriva appena controlliamo il suo formato: per ora copi i numeri o usi il CSV.' })),
+      el('div', { class: 'riga' }, el('button', { class: 'bot', type: 'button', disabled: PREPARA, onclick: () => preparaRoss(x) }, ic('download-simple'), 'Prepara il file per Ross1000')),
+      el('p', { class: 'piccolo', testo: 'Su Piemonte Dati Turismo: Importazione file → scegli il file → Invia. Entro il 10 del mese dopo, anche se il mese è vuoto (lì si segna «movimento zero»). Se rifai il file e lo ricarichi, i dati di prima si aggiornano, non si doppiano.' }),
+      MANCANO && MANCANO_DA === 'ross' ? boxCodici(x) : null,
+      ROSS?.senzaModulo?.length ? el('p', { class: 'piccolo', testo: `Fuori dal file perché manca il modulo dell'ospite: ${ROSS.senzaModulo.map(a => a.ospite).join(', ')}. Mandagli il link da Prenotazioni → Schedine.` }) : null,
+      ROSS?.daChiedere?.length ? el('p', { class: 'piccolo', testo: `Fuori dal file perché manca un dato: ${ROSS.daChiedere.map(v => `${v.cosa} (${v.ospite})`).join(', ')}. Chiedilo all'ospite e scrivilo nella sua schedina.` }) : null),
 
     sez('Per il commercialista',
       el('p', { class: 'piccolo', testo: 'Il resoconto del mese: tutte le prenotazioni con importi, incassi, ricevute e tassa di soggiorno. Si apre con Excel.' }),
@@ -525,8 +591,8 @@ function corpoIncasso (x, r, cambiaArr) {
       el('label', { class: 'campo' }, el('span', { testo: 'Quando' }), el('input', { class: 'casella', type: 'date', value: nuovo.giorno, oninput: e => { nuovo.giorno = e.target.value } }))),
     metodi,
     el('div', { class: 'riga' }, el('button', { class: 'bot', type: 'button', onclick: aggiungi }, ic('plus'), 'Segna incassato')),
-    el('span', { class: 'sopra', testo: 'Tassa di soggiorno' }),
-    t.dovuta == null
+    t.nessuna ? null : el('span', { class: 'sopra', testo: 'Tassa di soggiorno' }),
+    t.nessuna ? null : t.dovuta == null
       ? el('p', { class: 'piccolo', testo: `Manca la regola del Comune${r.comune ? ' di ' + r.comune : ''}: scrivila qui sotto, in «Tassa di soggiorno».` })
       : el('div', { class: 'bnb-link' }, el('b', { testo: euro(t.dovuta) }), el('small', { class: 'piccolo', testo: t.spiegazione }),
         el('div', { class: 'riga' },
@@ -546,9 +612,18 @@ function regolaComune (x, comune) {
   const scrivi = (campo, v) => { x.DATI.bnb ??= {}; x.DATI.bnb.tassa ??= {}; const r = (x.DATI.bnb.tassa[k] ??= {}); r[campo] = v; clearTimeout(regolaComune.t); regolaComune.t = setTimeout(() => { x.salva(); x.disegna() }, 700) }
   const num = v => v === '' ? null : Number(String(v).replace(',', '.')) || null
   const mesi = ora.mesi ?? []
-  return el('details', { class: 'bnb-alloggio inc-regola', open: !ora.euro },
-    el('summary', { class: 'bnb-alloggio-cima' }, el('div', { class: 'testo' }, el('b', { testo: `Le regole di ${comune}` }), el('small', { testo: ora.euro ? `${Number(ora.euro).toFixed(2).replace('.', ',')} € a persona a notte${ora.maxNotti ? `, al massimo ${ora.maxNotti} notti` : ''}${ora.sottoEta ? `, sotto i ${ora.sottoEta} anni non si paga` : ''}${mesi.length ? `, solo in ${mesi.length} mesi` : ''}` : 'Da scrivere' }))),
-    el('div', { class: 'bnb-alloggio-corpo' },
+  // prima la domanda: a <Comune> c'è la tassa? Se no, la parte della tassa sparisce da Incassi, ricevute e messaggi
+  const c_e = ora.nessuna ? false : ora.euro || ora.si ? true : null
+  const rispondi = si => x.cambia(d => { d.bnb ??= {}; d.bnb.tassa ??= {}; const r = d.bnb.tassa[k] ?? {}; d.bnb.tassa[k] = si ? { ...r, nessuna: undefined, si: true } : { nessuna: true } })
+  const domanda = el('div', { class: 'campo' }, el('span', { testo: `A ${comune} c'è la tassa di soggiorno?` }),
+    el('div', { class: 'chips' },
+      el('button', { class: 'chip', type: 'button', 'aria-pressed': String(c_e === true), onclick: () => rispondi(true) }, 'Sì'),
+      el('button', { class: 'chip', type: 'button', 'aria-pressed': String(c_e === false), onclick: () => rispondi(false) }, 'No')),
+    el('small', { class: 'piccolo', testo: 'Se non lo sai, cerca «imposta di soggiorno» sul sito del tuo Comune o chiedi all\'ufficio tributi.' }))
+  return el('details', { class: 'bnb-alloggio inc-regola', open: c_e !== false && !ora.euro },
+    el('summary', { class: 'bnb-alloggio-cima' }, el('div', { class: 'testo' }, el('b', { testo: `La tassa di ${comune}` }), el('small', { testo: c_e === false ? 'Nessuna tassa di soggiorno' : ora.euro ? `${Number(ora.euro).toFixed(2).replace('.', ',')} € a persona a notte${ora.maxNotti ? `, al massimo ${ora.maxNotti} notti` : ''}${ora.sottoEta ? `, sotto i ${ora.sottoEta} anni non si paga` : ''}${mesi.length ? `, solo in ${mesi.length} mesi` : ''}` : c_e === true ? 'Regole da scrivere' : 'Da rispondere' }))),
+    c_e !== true ? el('div', { class: 'bnb-alloggio-corpo' }, domanda) : el('div', { class: 'bnb-alloggio-corpo' },
+      domanda,
       el('div', { class: 'inc-campi' },
         el('label', { class: 'campo' }, el('span', { testo: 'Euro a persona a notte' }), el('input', { class: 'casella', inputmode: 'decimal', value: ora.euro ?? suggerita, placeholder: 'Es. 1,50', oninput: e => scrivi('euro', num(e.target.value)) })),
         el('label', { class: 'campo' }, el('span', { testo: 'Al massimo quante notti' }), el('input', { class: 'casella', inputmode: 'numeric', value: ora.maxNotti ?? '', placeholder: 'Vuoto: tutte', oninput: e => scrivi('maxNotti', num(e.target.value)) })),
@@ -621,7 +696,7 @@ export function passiAvvio (DATI) {
     { id: 'alloggi', fatto: alloggi.length > 0 && alloggi.every(a => a.nome && a.comune && a.cin), titolo: 'Scrivi i tuoi alloggi', testo: 'Nome, posti letto, Comune e CIN di ogni camera o appartamento.', dove: 'alloggio' },
     { id: 'calendari', fatto: alloggi.some(a => a.ical?.length), titolo: 'Collega i calendari di Airbnb e Booking', testo: 'Incolla il link iCal di ogni portale: le prenotazioni arrivano da sole.', dove: 'alloggio' },
     { id: 'uscita', fatto: Boolean(avvio.uscita), titolo: 'Metti il calendario di Mirion nei portali', testo: 'Così una notte presa su Booking si chiude anche su Airbnb. Quando l\'hai incollato, segnalo fatto.', dove: 'alloggio', aMano: true },
-    { id: 'tassa', fatto: comuni.length > 0 && comuni.every(c => Number(DATI.bnb?.tassa?.[chiaveComune(c)]?.euro) > 0), titolo: 'Scrivi le regole della tassa di soggiorno', testo: 'Euro a notte, notti massime ed esenti, dal regolamento del tuo Comune.', dove: 'incassi' },
+    { id: 'tassa', fatto: comuni.length > 0 && comuni.every(c => { const r = DATI.bnb?.tassa?.[chiaveComune(c)]; return r?.nessuna || Number(r?.euro) > 0 }), titolo: 'La tassa di soggiorno', testo: 'Dì se nel tuo Comune c\'è; se sì, euro a notte, notti massime ed esenti dal suo regolamento.', dove: 'incassi' },
     { id: 'ricevute', fatto: Boolean(i.nome && i.cf), titolo: 'Chi firma le ricevute', testo: 'Nome e codice fiscale, una volta sola.', dove: 'incassi' },
     { id: 'messaggi', fatto: alloggi.length > 0 && alloggi.every(a => !mancaAlloggio(a).length) && Boolean(DATI.bnb?.messaggi?.firma), titolo: 'Prepara i messaggi agli ospiti', testo: 'Orari, come si entra, wifi e telefono di ogni alloggio, e il nome con cui firmi.', dove: 'alloggio' },
     { id: 'modulo', fatto: arrivi.some(a => a.modulo?.mandato), titolo: 'Manda il modulo al primo ospite', testo: 'In «Schedine per la Questura», qui sotto: un link su WhatsApp e l\'ospite scrive i suoi dati.', dove: 'schedine' },
