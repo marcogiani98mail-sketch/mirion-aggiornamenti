@@ -15,6 +15,9 @@
 .alpha-tabella { display: grid; }
 .alpha-riga { display: grid; grid-template-columns: minmax(180px, 2fr) 1.1fr 1fr .6fr 1fr minmax(170px, 1.3fr); gap: .8rem; align-items: center; padding: .7rem .4rem; border-top: 1px solid var(--linea); }
 .alpha-riga-ia { grid-template-columns: minmax(160px, 1.6fr) .7fr 1.6fr .8fr .8fr minmax(220px, 1.4fr); }
+.alpha-riga-pren { grid-template-columns: minmax(150px, 1.3fr) minmax(180px, 2fr) minmax(170px, 1.4fr) .8fr minmax(150px, 1fr); } /* prenotazioni e inviti, 2-12 */
+.alpha-riga-pren .alpha-stato { margin-bottom: .2rem; } .alpha-riga-pren a { color: inherit; }
+.alpha-lista-testo summary { cursor: pointer; font-size: .8rem; color: var(--lilla); margin-top: .3rem; } .alpha-lista-testo pre { white-space: pre-wrap; font: .8rem/1.45 Inter, sans-serif; margin: .4rem 0 0; color: var(--testo-2, inherit); }
 .alpha-intestazione { border-top: 0; font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--tenue); font-weight: 600; padding-bottom: .3rem; }
 .alpha-riga b { display: block; } .alpha-riga small { display: block; overflow-wrap: anywhere; }
 .alpha-riga code { font: 500 .82rem 'JetBrains Mono', monospace; color: var(--lilla); }
@@ -48,7 +51,7 @@
 .alpha-prova-schermo { display: block; width: 100%; height: min(820px, 78vh); border: 0; }
 @media (max-width: 1000px) {
   .alpha-numeri { grid-template-columns: 1fr 1fr; }
-  .alpha-riga, .alpha-riga-ia { grid-template-columns: 1fr 1fr; }
+  .alpha-riga, .alpha-riga-ia, .alpha-riga-pren { grid-template-columns: 1fr 1fr; }
   .alpha-intestazione { display: none; }
   .alpha-tasti { justify-content: flex-start; }
 }
