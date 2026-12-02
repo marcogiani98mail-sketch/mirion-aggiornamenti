@@ -135,11 +135,18 @@ export function doppie (arrivi, oggi) {
 // Solo «Occupato»: niente nomi né telefoni degli ospiti, perché il link lo leggono i portali (e chiunque lo abbia).
 const piega = r => { const out = []; let s = r; while (s.length > 74) { out.push(s.slice(0, 74)); s = ' ' + s.slice(74) } out.push(s); return out.join('\r\n') }
 const esc = s => String(s).replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n')
-export function scriviIcal ({ alloggio, arrivi, ora = new Date() }) {
+// pulizie: il calendario per la ditta delle pulizie (Mirion Pulizie lo legge come quelli dei portali). Un link solo per alloggio al posto
+// di quelli di Airbnb e Booking, e in più quante persone arrivano (per la biancheria) e la loro lingua (per il check-in), che i portali
+// non danno. Mai nomi, telefoni, documenti o codici della porta: la ditta non ne ha bisogno.
+export function scriviIcal ({ alloggio, arrivi, ora = new Date(), pulizie = false }) {
   const stamp = ora.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
-  const righe = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mirion//B&B//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(alloggio.nome + ' · Mirion')}`]
+  const righe = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mirion//B&B//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(alloggio.nome + (pulizie ? ' · pulizie' : '') + ' · Mirion')}`]
   for (const a of (arrivi ?? []).filter(a => a.alloggio === alloggio.nome && a.stato !== 'cancellata' && a.arrivo && a.partenza)) {
-    righe.push('BEGIN:VEVENT', `UID:${esc(a.id)}@mirion`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${a.arrivo.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${a.partenza.replace(/-/g, '')}`, 'SUMMARY:Occupato', 'TRANSP:OPAQUE', 'END:VEVENT')
+    const blocco = a.tipo === 'blocco'
+    const persone = Number(a.persone) || a.ospiti?.length || 0
+    const nota = pulizie && !blocco ? [persone ? `${persone} ospiti` : null, a.lingua ? `lingua: ${a.lingua}` : null].filter(Boolean).join('\n') : ''
+    righe.push('BEGIN:VEVENT', `UID:${esc(a.id)}@mirion`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${a.arrivo.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${a.partenza.replace(/-/g, '')}`,
+      `SUMMARY:${pulizie ? (blocco ? 'Non disponibile' : 'Prenotato') : 'Occupato'}`, ...(nota ? [`DESCRIPTION:${esc(nota)}`] : []), 'TRANSP:OPAQUE', 'END:VEVENT')
   }
   righe.push('END:VCALENDAR')
   return righe.map(piega).join('\r\n') + '\r\n'

@@ -1,0 +1,12 @@
+{
+  "name": "I giri di Sava",
+  "short_name": "Giri",
+  "description": "Le strutture da visitare, giro per giro, con la demo di Mirion per ognuna.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#1c1226",
+  "theme_color": "#1c1226",
+  "icons": [{ "src": "../icona-demo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}

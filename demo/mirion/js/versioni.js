@@ -4,6 +4,16 @@
 // dopo un aggiornamento (server/rotte-sistema.mjs) leggono da qui. Niente DOM: lo usa anche il server.
 // A ogni versione nuova: una voce in cima, con le novità dette come le direbbe chi usa Mirion.
 export const VERSIONI = [
+  { versione: '0.1.67', data: '2026-12-02', titolo: 'La Mirion nuova più calma e più pratica', novita: [
+    'Le tendine sono a tema, della grandezza giusta, e quando sono lunghe scorrono con una barra sottile. Anche le conferme sono a tema, niente più finestre di Windows.',
+    'Adesso più leggibile: nei prossimi 7 giorni ogni cosa compare una volta sola, con l\'ora, la casella per spuntarla e il nome della nota, senza percorsi né emoji.',
+    'In Flussi, «Le lavagne»: i tuoi piani del Cervello (La lavagna e le Sottolavagne) letti in ordine, con i colori e i collegamenti.',
+    'Dove si può, si elimina con una conferma; le lavagne vanno nel cestino e si recuperano.',
+    'I numeri si toccano e aprono quello che contano; senza dati vedi 0 e «Collega».',
+    'In I prodotti, Mirion Fit si collega da sola con la firma del tuo computer: non serve incollare il link.',
+    'In Squadra, la cartella si sceglie con «Scegli cartella» o si scarica con «Scaricala per me».',
+    'Sul telefono il menu si chiude dopo aver scelto e le cartelle si aprono una alla volta.',
+  ] },
   { versione: '0.1.66', data: '2026-12-02', titolo: 'La Mirion nuova diventa la Mirion principale', novita: [
     'Da questa versione Mirion si apre nella Mirion nuova: un menu a cartelle (Il lavoro, Il Cervello, I prodotti, Persone e squadra, Le mie Mirion, Impostazioni) e «Adesso» come prima pagina.',
     'In Adesso: la cosa da fare adesso, con Fatta, Passa alla prossima e Torna alla precedente; sotto la giornata e i prossimi 7 giorni.',

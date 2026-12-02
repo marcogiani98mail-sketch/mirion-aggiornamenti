@@ -33,8 +33,18 @@ try { tessera = JSON.parse(localStorage.getItem(MEMO + ':tessera')) } catch {}
   else if (Q.get('t')) tessera = null // un codice sbagliato non apre la demo di prima
   else if (Q.get('n') && NICCHIE[Q.get('n')]) tessera = { nicchia: Q.get('n'), codice: null } // per Sava e le prove: ?n=bb
 }
-const N = tessera ? NICCHIE[tessera.nicchia] : null
-const CHIAVE = MEMO + ':' + (N?.k ?? 'nessuna') + (tessera?.codice ? ':' + tessera.codice : '')
+// 2-12 notte (Marco: «gli personalizziamo la visita»): sul tablet di Sava la demo B&B prende il nome della struttura che sta
+// visitando. ?n=bb&a=<nome>&c=<comune>: il nome prende il posto di quello inventato in tutte le pagine, il nome e il comune sono già
+// scritti in «La vostra lista», e le scelte di ogni struttura restano a parte (non si mescolano con quelle della visita prima).
+// Solo dati che la struttura pubblica; niente dal portale degli ospiti.
+const VISITA = tessera?.nicchia === 'bb' && Q.get('a')?.trim() ? { a: Q.get('a').trim().slice(0, 60), c: (Q.get('c') ?? '').trim().slice(0, 40) } : null
+const perVisita = n => {
+  if (!VISITA || !n?.attivita) return n
+  const finto = JSON.stringify(n.attivita).slice(1, -1), vero = JSON.stringify(VISITA.a).slice(1, -1)
+  return { ...JSON.parse(JSON.stringify(n).replaceAll(finto, vero)), attivita: VISITA.a }
+}
+const N = tessera ? perVisita(NICCHIE[tessera.nicchia]) : null
+const CHIAVE = MEMO + ':' + (N?.k ?? 'nessuna') + (tessera?.codice ? ':' + tessera.codice : '') + (VISITA ? ':visita:' + VISITA.a.toLowerCase() : '')
 
 // ---------- utilità ----------
 const PROPRIE = {
@@ -211,6 +221,7 @@ let SC
 try { SC = JSON.parse(localStorage.getItem(CHIAVE_SCELTE)) } catch {}
 if (!SC || typeof SC !== 'object') SC = { voci: {} }
 SC.voci ??= {}
+if (VISITA) { SC.attivita ||= VISITA.a; if (VISITA.c) SC.comune ||= VISITA.c }
 const salvaScelte = () => { try { localStorage.setItem(CHIAVE_SCELTE, JSON.stringify(SC)) } catch {} }
 const votabile = p => !!p?.idea
 const parti = () => GUIDA.filter(votabile)

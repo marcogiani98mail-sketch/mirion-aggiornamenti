@@ -8,12 +8,14 @@
 // Il Cervello, i dati di Marco e di Sava qui non ci sono e non ci arrivano.
 // La chiave di Anthropic sta solo qui (variabile della funzione): il browser del cliente manda il nome di una card IA e i suoi dati,
 // mai il prompt, che è fisso in ia.mjs; così la chiave non diventa un Claude gratis per chiunque.
-import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx6o6boe'
-import { PASS, ITERAZIONI, NUMERI_INVITO, PASS_PROVA, leggiPass } from './pass.mjs?v=mx6o6boe'
-import { creaPosti } from './posti.mjs?v=mx6o6boe'
-import { sincronizza, scriviIcal, scaricatore } from './bnb.mjs?v=mx6o6boe'
-import { leggiModulo, schedina } from './bnb-ospiti.mjs?v=mx6o6boe'
-import { TABELLE_ALLOGGIATI } from './tabelle-alloggiati.mjs?v=mx6o6boe'
+import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx6qssbw'
+import { PASS, ITERAZIONI, NUMERI_INVITO, PASS_PROVA, leggiPass } from './pass.mjs?v=mx6qssbw'
+import { creaPosti } from './posti.mjs?v=mx6qssbw'
+import { sincronizza, scriviIcal, scaricatore } from './bnb.mjs?v=mx6qssbw'
+import { leggiModulo, schedina, quandoCaricare } from './bnb-ospiti.mjs?v=mx6qssbw'
+import { creaCassaforte, kvProtetto, registra } from './bnb-sicurezza.mjs?v=mx6qssbw'
+import { ross1000 } from './bnb-istat.mjs?v=mx6qssbw'
+import { TABELLE_ALLOGGIATI } from './tabelle-alloggiati.mjs?v=mx6qssbw'
 
 const GIORNO = 86400_000
 const SESSIONE = 60 * GIORNO // il cliente resta dentro 60 giorni, poi rimette mail e codice
@@ -117,8 +119,14 @@ export function fondi (attuale, inviati, ruolo, mid) {
 }
 
 // collegamenti (facoltativo): Google, Telegram, Stripe e Cal.com di ogni cliente (collegamenti.mjs); nella prova nel browser non c'è
-export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI = PASS, numeri: NUMERI = NUMERI_INVITO, collegamenti = null, scarica = scaricatore(), tabelle = TABELLE_ALLOGGIATI }) {
+export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI = PASS, numeri: NUMERI = NUMERI_INVITO, collegamenti = null, scarica = scaricatore(), tabelle = TABELLE_ALLOGGIATI, cifra = '' }) {
   const adesso = () => ora().getTime()
+  // i dati degli ospiti: documenti cifrati nella tabella e dati scaduti cancellati da soli (bnb-sicurezza.mjs)
+  const oggiIt = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(ora())
+  kv = kvProtetto(kv, creaCassaforte(cifra), oggiIt)
+  const conOspiti = d => (d?.raccolte?.arrivi ?? []).some(a => a?.ospiti?.length)
+  const chiE = c => c.membro ? `${c.membro.nome} (${c.membro.ruolo})` : `${c.nome} (titolare)`
+  const segna = (c, cosa) => registra(kv, c.id, { chi: chiE(c), cosa }, ora())
 
   // ── i clienti ────────────────────────────────────────────────────────────────
   const cliente = id => kv.leggi('cli:' + id)
@@ -315,6 +323,7 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
       const c = await chiDalToken(q.token); deveEssereAttivo(c)
       const d = (await kv.leggi('dati:' + c.id)) ?? { dati: null, versione: 0 }
       const vista = () => ({ ...d, dati: d.dati && vistaPer(d.dati, c.ruolo, c.membro?.id) })
+      if (conOspiti(d.dati)) await segna(c, m === 'GET' ? 'apre i dati' : 'cambia i dati')
       if (m === 'GET') return vista()
       if (m === 'PUT') {
         if (typeof corpo.dati !== 'object' || corpo.dati === null) no(400, 'Dati non validi.')
@@ -335,7 +344,7 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
       const d = (await kv.leggi('dati:' + c.id))?.dati
       const al = (d?.raccolte?.alloggi ?? []).find(a => a.id === u.alloggio)
       if (!al) no(404, 'Questo calendario non c\'è più.')
-      return { file: { byte: enc.encode(scriviIcal({ alloggio: al, arrivi: d.raccolte.arrivi, ora: ora() })), tipo: 'text/calendar; charset=utf-8' } }
+      return { file: { byte: enc.encode(scriviIcal({ alloggio: al, arrivi: d.raccolte.arrivi, ora: ora(), pulizie: Boolean(u.pulizie) })), tipo: 'text/calendar; charset=utf-8' } }
     }
     // il modulo dell'ospite (pezzo 2): pagina pubblica con una chiave lunga e casuale per prenotazione; l'ospite non vede mai i dati
     // già mandati, e il link smette di funzionare il giorno dopo la partenza
@@ -360,12 +369,25 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
         a.schedina = { stato: 'da controllare' }
         await kv.scrivi('dati:' + c.id, { ...d, versione: d.versione + 1, salvato: quando })
         await kv.scrivi('mod:' + osp[1], { ...u, invii: (u.invii ?? 0) + 1 })
+        await registra(kv, c.id, { chi: 'l\'ospite, dal modulo', cosa: `manda i dati per ${a.alloggio} (${a.arrivo})` }, ora())
         return { ok: true }
       }
     }
     if (p.startsWith('/bnb/')) {
       const c = await chiDalToken(q.token); deveEssereAttivo(c)
       if (c.ruolo === 'collaboratore') no(403, 'I calendari li gestiscono il titolare e i responsabili.')
+      if (p === '/bnb/ross1000' && m === 'POST') { // il file del mese per l'ISTAT del Piemonte (Ross1000 → Importazione file): lo carica l'host
+        if (c.ruolo !== 'titolare') no(403, 'Il file per l\'ISTAT lo prepara il titolare.')
+        const mese = /^\d{4}-\d{2}$/.test(corpo.mese ?? '') ? corpo.mese : no(400, 'Quale mese?')
+        const d = await kv.leggi('dati:' + c.id)
+        const r = ross1000(d?.dati, mese, [d?.dati?.bnb?.codici ?? {}, tabelle])
+        if (r.righe.length) await segna(c, `prepara il file ISTAT di ${mese}`)
+        return { file: r.testo, righe: r.righe.length, mancano: r.mancano.length ? [{ id: 'ross', ospite: 'ISTAT', mancano: r.mancano }] : [], senzaModulo: r.senzaModulo, daChiedere: r.daChiedere }
+      }
+      if (p === '/bnb/registro' && m === 'GET') { // chi ha guardato e cambiato i dati degli ospiti: lo vede solo il titolare
+        if (c.ruolo !== 'titolare') no(403, 'Il registro lo vede solo il titolare.')
+        return { voci: ((await kv.leggi('registro:' + c.id))?.voci ?? []).slice().reverse() }
+      }
       if (p === '/bnb/sincronizza' && m === 'POST') {
         const d = await kv.leggi('dati:' + c.id)
         if (!d?.dati) no(400, 'Prima aggiungi gli alloggi.')
@@ -394,24 +416,33 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
         const d = await kv.leggi('dati:' + c.id)
         const ids = Array.isArray(corpo.ids) ? corpo.ids.map(x => pulito(x, 40)) : []
         const tab = [d?.dati?.bnb?.codici ?? {}, tabelle]
+        const alloggi = d?.dati?.raccolte?.alloggi ?? []
+        // «Gestione appartamenti» del portale: basta un ID appartamento scritto perché il file diventi il File Unico
+        const fileUnico = alloggi.some(x => x?.idAlloggiati) || Object.keys(d?.dati?.bnb?.codici?.appartamento ?? {}).length > 0
         const fuori = [], pronte = []
+        let righe = 0
+        const oggiIt = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(ora()) // il giorno in Italia
         for (const a of (d?.dati?.raccolte?.arrivi ?? []).filter(x => ids.includes(x.id))) {
-          const s = schedina(a, tab)
-          if (s.mancano.length) fuori.push({ id: a.id, ospite: a.ospite, mancano: s.mancano }); else pronte.push({ id: a.id, testo: s.testo })
+          const s = schedina(a, tab, { fileUnico, idAppartamento: alloggi.find(x => x.nome === a.alloggio)?.idAlloggiati ?? '' })
+          if (s.mancano.length) fuori.push({ id: a.id, ospite: a.ospite, mancano: s.mancano })
+          else if (righe + s.righe.length > 1000) break // il portale vuole al massimo 1000 righe per file
+          else { righe += s.righe.length; pronte.push({ id: a.id, ospite: a.ospite, testo: s.testo, quando: quandoCaricare(a.arrivo, oggiIt) }) }
         }
         if (pronte.length) {
+          await segna(c, `prepara il file per Alloggiati Web (${pronte.length})`)
           const quando = ora().toISOString()
           for (const a of d.dati.raccolte.arrivi) if (pronte.some(x => x.id === a.id)) a.schedina = { ...(a.schedina ?? {}), stato: 'pronta', preparata: quando }
           await kv.scrivi('dati:' + c.id, { ...d, versione: d.versione + 1, salvato: quando })
         }
-        return { file: pronte.map(x => x.testo).join(''), pronte: pronte.map(x => x.id), mancano: fuori }
+        return { file: pronte.map(x => x.testo).join('\r\n'), pronte: pronte.map(x => x.id), mancano: fuori, presto: pronte.filter(x => x.quando === 'presto').map(x => x.ospite), tardi: pronte.filter(x => x.quando === 'tardi').map(x => x.ospite) }
       }
       if (p === '/bnb/uscita' && m === 'POST') { // il link del calendario di Mirion per un alloggio (rigenera: il vecchio smette di funzionare)
         const aid = pulito(corpo.alloggio, 40); if (!aid) no(400, 'Quale alloggio?')
-        const k = 'icalout:' + c.id + ':' + aid
+        const pulizie = corpo.per === 'pulizie' // il calendario per la ditta delle pulizie: un altro link, con quante persone arrivano
+        const k = (pulizie ? 'icalpul:' : 'icalout:') + c.id + ':' + aid
         let chiave = (await kv.leggi(k))?.chiave
         if (chiave && corpo.rigenera === true) { await kv.togli('ical:' + chiave); chiave = null }
-        if (!chiave) { chiave = casuale(24); await kv.scrivi('ical:' + chiave, { cliente: c.id, alloggio: aid }); await kv.scrivi(k, { chiave }) }
+        if (!chiave) { chiave = casuale(24); await kv.scrivi('ical:' + chiave, { cliente: c.id, alloggio: aid, ...(pulizie ? { pulizie: true } : {}) }); await kv.scrivi(k, { chiave }) }
         return { percorso: `/bnb/cal/${chiave}.ics` }
       }
     }
@@ -559,10 +590,10 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
         const c = await cliente(String(corpo.id ?? '')); if (!c) no(404, 'Cliente non trovato.')
         if (c.stato !== 'rimosso') no(409, 'Prima rimuovi il cliente.')
         await file.togli(c.id)
-        for (const k of ['dati:' + c.id, 'spazio:' + c.id, 'cli:' + c.id]) await kv.togli(k)
+        for (const k of ['dati:' + c.id, 'spazio:' + c.id, 'cli:' + c.id, 'registro:' + c.id]) await kv.togli(k)
         await collegamenti?.cancella(c.id)
         for (const u of await kv.lista(`uso:${c.id}:`)) await kv.togli(u.k)
-        for (const u of await kv.lista(`icalout:${c.id}:`)) { await kv.togli('ical:' + u.v.chiave); await kv.togli(u.k) }
+        for (const u of [...await kv.lista(`icalout:${c.id}:`), ...await kv.lista(`icalpul:${c.id}:`)]) { await kv.togli('ical:' + u.v.chiave); await kv.togli(u.k) }
         for (const u of await kv.lista(`modout:${c.id}:`)) { await kv.togli('mod:' + u.v.chiave); await kv.togli(u.k) }
         return { ok: true }
       }

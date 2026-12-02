@@ -3,7 +3,7 @@
 // e smette di funzionare il giorno dopo la partenza (server: /bnb/ospite/<chiave>, alpha/server/nucleo.mjs). L'ospite non rivede mai
 // i dati già mandati: se li rimanda, i nuovi prendono il posto dei vecchi. Il testo dell'informativa è un riassunto della bozza
 // «Informativa ospiti e accordo host» (Cervello, 5 Legale): DA VERIFICARE con il consulente privacy prima dell'8-1-2027.
-import { ic } from './icone.js?v=mx6o6bpe'
+import { ic } from './icone.js?v=mx6qssd4'
 
 const CHIAVE = location.hash.slice(1).replace(/[^A-Za-z0-9_-]/g, '')
 const radice = () => document.getElementById('radice')
@@ -20,14 +20,14 @@ const T = {
     cognome: 'Cognome', nome: 'Nome', sesso: 'Sesso', m: 'Maschio', f: 'Femmina', nascita: 'Data di nascita',
     statoNascita: 'Stato di nascita', comuneNascita: 'Comune di nascita', provincia: 'Provincia (sigla)', cittadinanza: 'Cittadinanza',
     esStato: 'Es. Italia, Germania, Francia', documento: 'Il documento', tipoDoc: 'Tipo di documento', numero: 'Numero', rilascio: 'Rilasciato da (Comune o Stato)',
-    dove: 'Dove vivi', residenza: 'Stato in cui vivi', carta: 'Carta d\'identità', passaporto: 'Passaporto', patente: 'Patente',
+    dove: 'Dove vivi', residenza: 'Stato in cui vivi', comuneRes: 'Comune in cui vivi', carta: 'Carta d\'identità', passaporto: 'Passaporto', patente: 'Patente',
     viaggio: 'Viaggiate come', famiglia: 'Famiglia', gruppo: 'Gruppo di amici o colleghi',
     privacy: 'I tuoi dati', privacyBreve: s => `Servono solo per la comunicazione alla Polizia di Stato. Li tratta ${s}, che è il titolare; Mirion li conserva per suo conto su server nell'Unione europea e non li usa per altro. I dati del documento si cancellano dopo l'invio.`,
     privacyLunga: [
-      'Quali dati: cognome, nome, sesso, data e luogo di nascita, cittadinanza di ogni ospite; per chi registra il soggiorno anche tipo, numero e luogo di rilascio del documento.',
-      'Perché: è un obbligo di legge (art. 109 TULPS; art. 6.1.c del Regolamento UE 2016/679). Senza questi dati la struttura non può ospitarti.',
-      'Chi li vede: chi ti ospita e la Polizia di Stato (portale Alloggiati Web). Mirion è il programma che usa la struttura: li tiene per suo conto, su server in Irlanda (UE).',
-      'Per quanto: la ricevuta dell\'invio si tiene 5 anni; i dati del documento solo il tempo dell\'invio.',
+      'Quali dati: cognome, nome, sesso, data e luogo di nascita, cittadinanza di ogni ospite; per chi registra il soggiorno anche tipo, numero e luogo di rilascio del documento e dove vive (per le statistiche ISTAT).',
+      'Perché: è un obbligo di legge (art. 109 TULPS; statistiche ISTAT del turismo; art. 6.1.c del Regolamento UE 2016/679). Senza questi dati la struttura non può ospitarti.',
+      'Chi li vede: chi ti ospita, la Polizia di Stato (portale Alloggiati Web) e, senza documento, la Regione per l\'ISTAT. Mirion è il programma che usa la struttura: li tiene per suo conto, su server in Irlanda (UE).',
+      'Per quanto: la ricevuta dell\'invio si tiene 5 anni; i dati del documento solo il tempo dell\'invio (al massimo 2 giorni dopo l\'arrivo); gli altri 13 mesi, per la tassa di soggiorno e l\'ISTAT.',
       'I tuoi diritti: puoi chiedere a chi ti ospita di vedere, correggere o cancellare i tuoi dati quando non c\'è più un obbligo di tenerli, e fare reclamo al Garante privacy (www.garanteprivacy.it).'
     ],
     leggi: 'Leggi tutto', accetto: 'Ho letto come vengono usati i miei dati.', manda: 'Manda i dati', mando: 'Mando…',
@@ -44,14 +44,14 @@ const T = {
     cognome: 'Surname', nome: 'First name', sesso: 'Sex', m: 'Male', f: 'Female', nascita: 'Date of birth',
     statoNascita: 'Country of birth', comuneNascita: 'Town of birth (Italy)', provincia: 'Province (2 letters)', cittadinanza: 'Citizenship',
     esStato: 'E.g. Germany, France, United Kingdom', documento: 'ID document', tipoDoc: 'Document type', numero: 'Number', rilascio: 'Issued by (town or country)',
-    dove: 'Where you live', residenza: 'Country of residence', carta: 'Identity card', passaporto: 'Passport', patente: 'Driving licence',
+    dove: 'Where you live', residenza: 'Country of residence', comuneRes: 'Town of residence (Italy)', carta: 'Identity card', passaporto: 'Passport', patente: 'Driving licence',
     viaggio: 'You travel as', famiglia: 'Family', gruppo: 'Group of friends or colleagues',
     privacy: 'Your data', privacyBreve: s => `Used only to register your stay with the Italian State Police. ${s} is the data controller; Mirion stores it on their behalf on servers in the European Union and uses it for nothing else. ID details are deleted once sent.`,
     privacyLunga: [
-      'Which data: surname, first name, sex, date and place of birth and citizenship of every guest; for the main guest also type, number and place of issue of the ID document.',
-      'Why: it is required by Italian law (art. 109 TULPS; art. 6.1.c GDPR). Without it the property cannot host you.',
-      'Who sees it: your host and the Italian State Police (Alloggiati Web). Mirion is the software your host uses: it keeps the data on their behalf, on servers in Ireland (EU).',
-      'How long: the submission receipt is kept 5 years; ID details only until they are sent.',
+      'Which data: surname, first name, sex, date and place of birth and citizenship of every guest; for the main guest also type, number and place of issue of the ID document and where they live (for the ISTAT statistics).',
+      'Why: it is required by Italian law (art. 109 TULPS; ISTAT tourism statistics; art. 6.1.c GDPR). Without it the property cannot host you.',
+      'Who sees it: your host, the Italian State Police (Alloggiati Web) and, without the ID details, the Region for ISTAT. Mirion is the software your host uses: it keeps the data on their behalf, on servers in Ireland (EU).',
+      'How long: the submission receipt is kept 5 years; ID details only until they are sent (at most 2 days after arrival); the rest 13 months, for the tourist tax and ISTAT.',
       'Your rights: you can ask your host to see, correct or delete your data when there is no longer a legal duty to keep it, and complain to the Italian Data Protection Authority (www.garanteprivacy.it).'
     ],
     leggi: 'Read more', accetto: 'I have read how my data is used.', manda: 'Send details', mando: 'Sending…',
@@ -85,7 +85,7 @@ const italia = s => /^ital/i.test(s ?? '')
 async function configura () {
   const r = await fetch('config.json', { cache: 'no-store' }).catch(() => null)
   const d = r?.ok ? await r.json() : null
-  if (d?.prova) { PROVA = await import('./prova.js?v=mx6o6bpe'); await PROVA.prepara() } else API = d?.api || null
+  if (d?.prova) { PROVA = await import('./prova.js?v=mx6qssd4'); await PROVA.prepara() } else API = d?.api || null
 }
 async function chiama (metodo, corpo) {
   const percorso = '/bnb/ospite/' + CHIAVE
@@ -125,6 +125,7 @@ function schedaOspite (o, i) {
       el('div', { class: 'osp-campi' }, casella(o.documento, 'numero', t('numero'), { maxlength: 20, style: 'text-transform:uppercase' }), casella(o.documento, 'rilascio', t('rilascio'), { maxlength: 60 })),
       el('span', { class: 'sopra', testo: t('dove') }),
       el('div', { class: 'osp-campi' }, casella(o, 'residenza', t('residenza'), { placeholder: t('esStato'), maxlength: 60, 'data-it': italia(o.residenza) ? '1' : null }),
+        italia(o.residenza) ? casella(o, 'comuneResidenza', t('comuneRes'), { maxlength: 60 }) : null,
         italia(o.residenza) ? casella(o, 'provinciaResidenza', t('provincia'), { maxlength: 2, style: 'text-transform:uppercase' }) : null)) : null)
 }
 

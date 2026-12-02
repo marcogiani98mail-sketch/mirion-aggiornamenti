@@ -8,8 +8,12 @@
 //   gruppo: 'singolo' | 'famiglia' | 'gruppo'
 //   modulo: { mandato, ricevuto, informativa }      schedina: { stato: 'da controllare'|'pronta'|'caricata', preparata, caricata, codici }
 //
-// Il file per Alloggiati Web: un record di 168 caratteri per ospite, a larghezza fissa (manuale «tracciato record» della Polizia di
-// Stato; DA VERIFICARE sull'ultima versione del manuale prima del primo invio vero). Luoghi e documenti vanno scritti con i CODICI
+// Il file per Alloggiati Web: un record di 168 caratteri per ospite, a larghezza fissa. Riletto il 2-12-2026 sul manuale ufficiale
+// (MANUALEALBERGHI.pdf, cap. 12 «File tracciato record», e CREAFILE.pdf): file .txt in UTF-8, una riga per ospite, al massimo 1000
+// righe, CR+LF dopo ogni riga TRANNE l'ultima; i familiari e i membri subito sotto il loro capo, con 34 spazi al posto del documento;
+// Comune e provincia di nascita vuoti per chi è nato all'estero. Chi usa «Gestione appartamenti» manda il «File Unico»: in fondo a
+// ogni riga l'ID dell'appartamento (6 caratteri, dall'elenco appartamenti del portale), righe da 174. Il portale accetta solo arrivi
+// di oggi o di ieri (24 ore dall'arrivo, 6 se il soggiorno è più corto di un giorno). Luoghi e documenti vanno scritti con i CODICI
 // delle tabelle ufficiali di Alloggiati Web (Comuni, Stati, Documenti), che si scaricano dal portale con l'accesso dell'host: qui non
 // si inventano. Finché un codice manca, la schedina dice quale e l'host lo scrive a mano (una volta: Mirion se lo ricorda).
 
@@ -48,9 +52,9 @@ export function leggiModulo (corpo, { arrivo }) {
       if (!d.tipo || !d.numero || !d.rilascio) errori.push('Chi registra il soggiorno: servono tipo, numero e luogo di rilascio del documento.')
       x.documento = d
       // dove vive: serve per l'ISTAT (pezzo 5), lo scrive solo chi registra e vale per il gruppo
-      x.residenza = pulisci(o?.residenza, 60); x.provinciaResidenza = pulisci(o?.provinciaResidenza, 2).toUpperCase()
+      x.residenza = pulisci(o?.residenza, 60); x.provinciaResidenza = pulisci(o?.provinciaResidenza, 2).toUpperCase(); x.comuneResidenza = pulisci(o?.comuneResidenza, 60)
       if (!x.residenza) errori.push('Chi registra il soggiorno: manca lo Stato in cui vive.')
-      else if (/^ital/i.test(x.residenza) && !x.provinciaResidenza) errori.push('Chi registra il soggiorno: manca la provincia in cui vive.')
+      else if (/^ital/i.test(x.residenza) && (!x.provinciaResidenza || !x.comuneResidenza)) errori.push('Chi registra il soggiorno: mancano il Comune e la provincia in cui vive.')
     }
     return x
   })
@@ -67,12 +71,35 @@ export function codice (tabelle, tipo, nome, provincia) {
   return null
 }
 const italia = s => /^ital/i.test(s ?? '')
+// il luogo di rilascio arriva senza provincia: il Comune si trova col nome solo se nelle tabelle ce n'è uno solo con quel nome
+function codiceComuneSoloNome (tabelle, nome) {
+  const k = chiave(nome); if (!k) return null
+  for (const t of tabelle) {
+    const c = t?.comuni ?? {}
+    if (c[k + '|']) return c[k + '|']
+    const trovati = Object.keys(c).filter(x => x.startsWith(k + '|'))
+    if (trovati.length === 1) return c[trovati[0]]
+  }
+  return null
+}
+const giorniTra = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 86400_000)
+// quando si può caricare il file: il portale accetta solo la data di arrivo di oggi o di ieri
+export function quandoCaricare (arrivo, oggi) {
+  const g = giorniTra(arrivo, oggi)
+  return g < 0 ? 'presto' : g <= 1 ? 'ok' : 'tardi'
+}
 
 // la schedina di una prenotazione: i record e quello che manca. Non manda niente: il file lo carica l'host.
-export function schedina (arrivo, tabelle) {
+// fileUnico: l'host usa «Gestione appartamenti»; idAppartamento è quello scritto nell'alloggio (se no si cerca fra i codici dell'host).
+export function schedina (arrivo, tabelle, { fileUnico = false, idAppartamento = '' } = {}) {
   const mancano = [], righe = []
   const ospiti = arrivo.ospiti ?? []
   const giorni = Math.min(30, Math.max(1, notti(arrivo.arrivo, arrivo.partenza))) // Alloggiati Web: al massimo 30 giorni
+  let app = ''
+  if (fileUnico) {
+    app = String(idAppartamento ?? '').trim() || codice(tabelle, 'appartamento', arrivo.alloggio) || ''
+    if (!app) mancano.push({ tipo: 'appartamento', nome: arrivo.alloggio ?? '', provincia: '', ospite: '' })
+  }
   ospiti.forEach((o, i) => {
     const tipo = ospiti.length === 1 || arrivo.gruppo === 'singolo' ? TIPI_ALLOGGIATO.singolo
       : i === 0 ? (arrivo.gruppo === 'gruppo' ? TIPI_ALLOGGIATO.capoGruppo : TIPI_ALLOGGIATO.capoFamiglia)
@@ -84,16 +111,16 @@ export function schedina (arrivo, tabelle) {
     const citt = serve('stati', o.cittadinanza)
     const capo = i === 0
     const doc = capo && o.documento ? serve('documenti', o.documento.tipo) : ''
-    const rilascio = capo && o.documento ? (codice(tabelle, 'comuni', o.documento.rilascio, '') ?? codice(tabelle, 'stati', o.documento.rilascio) ?? (mancano.push({ tipo: 'rilascio', nome: o.documento.rilascio, provincia: '', ospite: chi }), '')) : ''
+    const rilascio = capo && o.documento ? (codiceComuneSoloNome(tabelle, o.documento.rilascio) ?? codice(tabelle, 'stati', o.documento.rilascio) ?? (mancano.push({ tipo: 'rilascio', nome: o.documento.rilascio, provincia: '', ospite: chi }), '')) : ''
     const r = [
       campo(tipo, 2), gma(arrivo.arrivo), String(giorni).padStart(2, '0'), campo(o.cognome, 50), campo(o.nome, 30), o.sesso === 'F' ? '2' : '1',
       gma(o.nascita), campo(comune, 9), campo(italia(o.statoNascita) ? o.provinciaNascita : '', 2), campo(stato, 9), campo(citt, 9),
-      campo(doc, 5), campo(capo ? o.documento?.numero : '', 20), campo(rilascio, 9)
+      campo(doc, 5), campo(capo ? o.documento?.numero : '', 20), campo(rilascio, 9), fileUnico ? campo(app, 6) : ''
     ].join('')
     righe.push(r)
   })
   if (!ospiti.length) mancano.push({ tipo: 'ospiti', nome: 'nessun ospite', provincia: '', ospite: '' })
-  return { righe, mancano, testo: righe.length ? righe.join('\r\n') + '\r\n' : '' }
+  return { righe, mancano, testo: righe.join('\r\n') } // niente a capo dopo l'ultima riga (manuale, cap. 12)
 }
 
 // le schedine da fare: arrivati da oggi in poi o da meno di 2 giorni, non ancora caricate. «scade» = 24 ore dall'arrivo (art. 109 TULPS).

@@ -49,7 +49,7 @@ export function leggiIcal (testo) {
 // Da dove viene il calendario, dal suo indirizzo (solo per scriverlo: il calendario si legge uguale)
 export function fonteDa (url = '') {
   const u = url.toLowerCase()
-  for (const [k, n] of [['airbnb', 'Airbnb'], ['booking.com', 'Booking'], ['smoobu', 'Smoobu'], ['krossbooking', 'Krossbooking'], ['octorate', 'Octorate'], ['vrbo', 'Vrbo'], ['google', 'Google Calendar']]) if (u.includes(k)) return n
+  for (const [k, n] of [['airbnb', 'Airbnb'], ['booking.com', 'Booking'], ['smoobu', 'Smoobu'], ['krossbooking', 'Krossbooking'], ['octorate', 'Octorate'], ['vrbo', 'Vrbo'], ['google', 'Google Calendar'], ['/bnb/cal/', 'Mirion']]) if (u.includes(k)) return n
   return 'Calendario'
 }
 

@@ -144,6 +144,8 @@ const TRATTI = {
   copia: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
   indietro: '<path d="m15 6-6 6 6 6"/>',
   avanti: '<path d="m9 6 6 6-6 6"/>',
+  cestino: '<path d="M4 7h16M9.5 7V5h5v2M6.5 7l1 12.5h9L17.5 7M10 11v5.5M14 11v5.5"/>',
+  chiudi: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
   fatture: '<path d="M6.5 3.5h8l3 3v14h-11z"/><path d="M14.5 3.5v3h3"/><path d="M9 11h6M9 14.5h6M9 18h3.5"/>',
   pagamenti: '<rect x="3" y="6" width="18" height="12.5" rx="2.4"/><path d="M3 10.5h18"/><path d="M7 15h3.5"/>',
   imprese: '<path d="M4 20.5V8.5l6-3v15"/><path d="M10 20.5V10.5l10 3v7"/><path d="M3 20.5h18"/><path d="M7 11v.01M7 14.5v.01M13.5 15.5v.01M16.5 16.5v.01"/>',

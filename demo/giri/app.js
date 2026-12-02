@@ -1,0 +1,196 @@
+// I giri di Sava nella demo del tablet (Marco, 2-12-2026 notte: «in base alla location preparagli nella demo principale qualcosa che
+// possa usare per consultare una volta che è lì o studiarsi prima … aiutarlo nel giro così da ottimizzare la probabilità di successo»).
+// Una scheda per struttura: chi è e cosa le serve, cosa dire, cosa mostrare (la demo B&B col suo nome, sulla pagina giusta), le
+// obiezioni probabili con la risposta, la strada su Google Maps, e «Com'è andata» che resta solo su questo tablet.
+// Tutto si ricava da dati pubblici (dati.js): niente telefoni né nomi di persone. Le risposte seguono il «Copione di Sava» del cervello.
+import { GIRI } from './dati.js'
+
+const DEMO = '../tessera/'
+const NOMI = { B: 'Booking', A: 'Airbnb', E: 'Expedia', S: 'sito proprio', T: 'Tripadvisor', X: 'Trip.com' }
+const PAGINE = { oggi: 'Oggi', prenotazioni: 'Prenotazioni', ospiti: 'Ospiti e messaggi', burocrazia: 'Check-in e burocrazia', pulizie: 'Pulizie', recensioni: 'Recensioni', conti: 'Conti', collegamenti: 'Collegamenti' }
+const MEMO = 'mirion-demo:giri'
+const enc = encodeURIComponent
+const strada = s => /^(Via|Piazza|Strada|Frazione|Regione|Canton)/.test(s)
+const dove = v => strada(v.indirizzo) ? `${v.indirizzo}, ${v.comune}` : `${v.tipo} ${v.nome}, ${v.comune}`
+const id = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+// ---------- la scheda: tutto quello che si sa della struttura, e cosa ne segue ----------
+function scheda (g, v, i) {
+  const [nome, tipo, comune, indirizzo, c, nota] = v
+  const s = { g, i, nome, tipo, comune, indirizzo, nota, id: id(nome + '-' + comune) }
+  const ha = k => c.includes(k)
+  const portali = ['B', 'A', 'E', 'X'].filter(ha).map(k => NOMI[k])
+  s.online = [...c.replace('?', '')].map(k => NOMI[k])
+  s.dubbio = c.includes('?')
+  s.chiusa = /chiuso dal/.test(nota)
+  s.forseChiusa = /forse chiuso/.test(nota)
+  s.casa = /casa vacanza|appartamento/.test(tipo)
+  s.ivrea = comune === 'Ivrea'
+  s.grande = /recensioni|castello/i.test(nota)
+  s.piccola = !portali.length && !ha('S')
+  s.sito = ha('S')
+
+  // chi è e cosa le serve
+  const chi = [`${tipo[0].toUpperCase() + tipo.slice(1)} a ${comune}.`]
+  if (s.online.length) chi.push(`Risulta su ${s.online.join(', ')}${s.dubbio ? ' (da confermare)' : ''}.`)
+  else chi.push('Online risulta solo negli elenchi turistici: probabilmente lavora con telefono, passaparola e qualche portale dei B&B.')
+  if (nota) chi.push(nota)
+  const serve = []
+  if (portali.length >= 2) serve.push(`Tenere allineati ${portali.join(' e ')}: ogni prenotazione va chiusa a mano sugli altri, ed è lì che nascono le doppie prenotazioni.`)
+  else if (portali.length === 1) serve.push(`Un portale solo (${portali[0]}) più le prenotazioni dirette: due calendari da guardare.`)
+  if (s.sito) serve.push('Ha un suo sito: le prenotazioni dirette (senza commissioni) vanno messe insieme a quelle dei portali.')
+  if (s.ivrea) serve.push('A Ivrea le scadenze fisse sono 17 l\'anno: tassa di soggiorno su Stay Tour ogni tre mesi (1,75 € a notte), ISTAT su Ross1000 ogni mese, una schedina per la Questura per ogni ospite.')
+  else serve.push('Le schedine per la Questura a ogni arrivo e l\'ISTAT ogni mese su Ross1000. La tassa di soggiorno nel suo Comune non risulta: chiederla.')
+  if (s.casa) serve.push('Una casa intera: il lavoro vero è il cambio fra un ospite e l\'altro (pulizie, biancheria, chiavi).')
+  if (s.grande) serve.push('Struttura con tanti ospiti e recensioni: rispondere a tutti, nelle lingue giuste, porta via tempo.')
+  if (s.piccola) serve.push('Piccola e poco online: il guadagno più facile è avere tutto in un posto e non dimenticare le scadenze.')
+
+  // cosa mostrare: la pagina che la colpisce di più per prima, poi le altre due
+  const mostra = []
+  if (s.chiusa) mostra.push('oggi')
+  if (s.casa) mostra.push('pulizie')
+  if (s.ivrea) mostra.push('burocrazia')
+  if (portali.length) mostra.push('prenotazioni')
+  if (s.grande) mostra.push('recensioni')
+  if (portali.length >= 2 || s.grande) mostra.push('ospiti')
+  mostra.push('burocrazia', 'oggi', 'prenotazioni')
+  s.mostra = [...new Set(mostra)].slice(0, 3).map(p => ({ p, nome: PAGINE[p], link: `${DEMO}?n=bb&a=${enc(nome)}&c=${enc(comune)}#p/${p}`, perche: PERCHE[p](s, portali) }))
+
+  // cosa dire
+  const dire = []
+  dire.push('«Buongiorno, siamo di Mirion, siamo di qui. Avete un B&B o una casa su Airbnb? Non vi vendo un altro gestionale: Mirion si mette sopra quello che usate già.»')
+  if (s.chiusa) dire.push('«Vedo che siete chiusi fino a fine febbraio: è il momento giusto per preparare la stagione. Vi lascio la tessera, la guardate con calma.»')
+  else if (s.casa) dire.push('«Per una casa intera il lavoro è il cambio fra un ospite e l\'altro: Mirion fa i turni delle pulizie dagli arrivi e manda il calendario a chi pulisce, senza i nomi degli ospiti.»')
+  else if (s.ivrea) dire.push('«A Ivrea sono 17 scadenze fisse l\'anno fra tassa, ISTAT e schedine. Mirion le prepara con i dati delle prenotazioni: voi controllate e caricate.»')
+  else if (portali.length >= 2) dire.push(`«Vedo che siete su ${portali.join(' e ')}: Mirion mette i calendari in uno solo e chiude le date da solo, così niente doppie prenotazioni. Quello che usate lo tenete.»`)
+  else if (portali.length === 1) dire.push(`«Oggi lavorate con ${portali[0]}${s.sito ? ' e il vostro sito' : ''}: con Mirion le prenotazioni dirette, il telefono e il portale stanno in un calendario solo.»`)
+  else dire.push('«Le prenotazioni vi arrivano per telefono e dai portali dei B&B: Mirion le tiene in un calendario e prepara da sola le schedine e il file ISTAT del mese.»')
+  s.dire = dire
+  s.chiedi = ['Come fate oggi con prenotazioni, messaggi agli ospiti, schedine e pulizie?', 'Cosa vi porta via più tempo?']
+  if (s.casa) s.chiedi.push('Chi vi fa le pulizie? Lavora anche per altri host?')
+  else if (s.sito) s.chiedi.push('Il vostro sito vi manda le prenotazioni con un calendario, o per mail?')
+  else if (!portali.length) s.chiedi.push('Pensate di mettervi su Booking o Airbnb?')
+  if (!s.ivrea) s.chiedi.push(`A ${comune} pagate la tassa di soggiorno?`)
+
+  // le obiezioni probabili, con la risposta
+  const ob = []
+  if (ha('B')) ob.push(['«Booking mi fa già tutto»', 'Booking tiene le sue prenotazioni, ma non fa le schedine, l\'ISTAT né la tassa, e non sa cosa arriva da altre parti. Mirion legge il calendario di Booking e ci aggiunge il resto.'])
+  if (ha('A')) ob.push(['«Su Airbnb è tutto automatico»', 'Airbnb gestisce i suoi ospiti. Se aprite anche Booking o prendete prenotazioni dirette, i calendari non si parlano: Mirion li unisce e chiude le date.'])
+  if (s.sito) ob.push(['«Ho già il sito con le prenotazioni»', 'Lo tenete. Le prenotazioni del sito entrano nello stesso calendario dei portali (da vedere insieme come le esporta il vostro sito).'])
+  if (s.grande) ob.push(['«Uso già un channel manager (Smoobu, Octorate…)»', 'Perfetto, lo tenete per calendari e tariffe. Mirion lo legge e ci mette sopra quello che non fa: la giornata in una pagina, i messaggi nella lingua dell\'ospite, le pulizie, la tassa e il riassunto per il commercialista.'])
+  if (s.ivrea) ob.push(['«La tassa la faccio già su Stay Tour»', 'Stay Tour resta: Mirion vi prepara i numeri del trimestre già contati, da copiare. Niente conti a mano a fine trimestre.'])
+  if (s.casa) ob.push(['«Le pulizie le faccio io» o «ho già una persona»', 'Anche chi pulisce da solo dimentica un cambio quando le prenotazioni si sovrappongono. Se c\'è una persona, riceve il calendario sul telefono, senza nomi degli ospiti né codici della porta.'])
+  if (s.piccola) ob.push(['«Ho poche prenotazioni, faccio a mano»', 'Proprio per questo: con poche prenotazioni le scadenze si dimenticano. Mirion vi ricorda e prepara schedine e ISTAT, e il resto non lo toccate.'])
+  ob.push(['«Non sono pratico col computer» / «non ho tempo di impararlo»', 'Si usa dal telefono, e non dovete configurare niente: veniamo noi un giorno e la sera è già tutto acceso.'])
+  ob.push(['«E i dati degli ospiti?»', 'I dati dei documenti sono cifrati e si cancellano da soli appena caricate la schedina, e c\'è il registro di chi li ha guardati. Li vedete solo voi.'])
+  ob.push(['«Quanto costa?»', 'Per i primi due è gratis fino a marzo, in cambio ci dite cosa funziona. Per gli altri, chi prenota entro il 31 dicembre non paga l\'installazione. I prezzi sono sulla pagina Prenota e alla fine della demo; prenotare non impegna.'])
+  ob.push(['«Non ho tempo adesso»', 'Vi lascio la tessera: la guardate stasera dal telefono, cinque minuti con la guida. Se vi interessa ci chiamate voi.'])
+  s.obiezioni = ob
+
+  s.chi = chi; s.serve = serve
+  s.mappa = `https://www.google.com/maps/search/?api=1&query=${enc(dove(s))}`
+  return s
+}
+const PERCHE = {
+  oggi: () => 'La giornata in una pagina: chi arriva, chi parte, cosa propone Mirion.',
+  prenotazioni: (s, p) => p.length >= 2 ? `I calendari di ${p.join(' e ')} in uno solo: niente doppie prenotazioni.` : 'Portali, sito e telefono nello stesso calendario.',
+  ospiti: () => 'I messaggi di tutti i portali in una casella, con la risposta nella lingua dell\'ospite.',
+  burocrazia: s => s.ivrea ? 'Schedine, ISTAT e tassa di Ivrea pronte con i dati delle prenotazioni.' : 'Schedine per la Questura e file ISTAT pronti da caricare.',
+  pulizie: () => 'I turni delle pulizie fatti dagli arrivi, chi pulisce vede tutto dal telefono.',
+  recensioni: () => 'Le recensioni di tutti i portali insieme, con la risposta già scritta.'
+}
+
+const TUTTE = GIRI.map(g => ({ ...g, schede: g.voci.map((v, i) => scheda(g, v, i)) }))
+for (const g of TUTTE) for (const s of g.schede) s.g = g // la scheda conosce il suo giro, con le schede vicine
+const PER_ID = Object.fromEntries(TUTTE.flatMap(g => g.schede).map(s => [s.id, s]))
+const giroMappe = g => {
+  const t = g.schede.map(dove), parti = []
+  for (let i = 0; i < t.length; i += 8) parti.push(t.slice(i, i + 8))
+  return parti.map(x => `https://www.google.com/maps/dir/?api=1&travelmode=${g.come === 'a piedi' ? 'walking' : 'driving'}&destination=${enc(x.at(-1))}` + (x.length > 1 ? `&waypoints=${enc(x.slice(0, -1).join('|'))}` : ''))
+}
+
+// ---------- «Com'è andata»: resta solo su questo tablet ----------
+let ESITI = {}
+try { ESITI = JSON.parse(localStorage.getItem(MEMO)) ?? {} } catch {}
+const salva = () => { try { localStorage.setItem(MEMO, JSON.stringify(ESITI)) } catch {} }
+const ESITO = [['tessera', 'Tessera lasciata'], ['interessato', 'Interessato'], ['richiamare', 'Da richiamare'], ['no', 'Non interessa'], ['chiuso', 'Chiuso / non c\'era']]
+
+// ---------- disegno ----------
+const h = (tag, at = {}, ...figli) => {
+  const e = document.createElement(tag)
+  for (const [k, v] of Object.entries(at)) {
+    if (v == null || v === false) continue
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else e.setAttribute(k, v === true ? '' : v)
+  }
+  for (const f of figli.flat(9)) if (f != null && f !== false) e.append(f.nodeType ? f : String(f))
+  return e
+}
+const IC = {
+  mappa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/>',
+  freccia: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  indietro: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  tablet: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/>',
+  cerca: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'
+}
+const ic = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = IC[n]; return s }
+const R = document.getElementById('radice')
+let FILTRO = ''
+
+function elenco () {
+  const f = FILTRO.trim().toLowerCase()
+  const fatte = Object.values(ESITI).filter(x => x?.esito).length
+  return h('main', { class: 'card' },
+    h('div', { class: 'capo' }, h('a', { class: 'torna', href: '../' }, ic('indietro'), 'Demo'), h('h1', {}, 'I giri di Sava'),
+      h('p', { class: 'sotto' }, `52 strutture fra Ivrea e il Canavese, in 8 giri. Toccane una per la sua scheda: chi è, cosa dire, cosa mostrare, le obiezioni. ${fatte ? `Visitate: ${fatte}.` : ''}`)),
+    h('div', { class: 'come' }, h('b', {}, 'Come si usa'),
+      h('ol', {}, h('li', {}, 'La sera prima apri il giro del giorno e leggi le schede: chi è, cosa dire, le obiezioni.'),
+        h('li', {}, 'In auto tocca «Strada»: Google Maps parte da dove sei e fa tutte le tappe.'),
+        h('li', {}, 'Davanti alla struttura apri la sua scheda; «Apri la sua demo» mostra Mirion col suo nome, sulla pagina giusta.'),
+        h('li', {}, 'Uscito, segna «Com\'è andata» e cosa usano già: resta su questo tablet.'))),
+    h('label', { class: 'cerca' }, ic('cerca'), h('input', { type: 'search', placeholder: 'Cerca una struttura o un paese', value: FILTRO, oninput: e => { FILTRO = e.target.value; const p = e.target.selectionStart; disegna(); const n = R.querySelector('.cerca input'); n.focus(); n.setSelectionRange(p, p) } })),
+    TUTTE.map(g => {
+      const sc = g.schede.filter(s => !f || (s.nome + ' ' + s.comune + ' ' + s.tipo).toLowerCase().includes(f))
+      if (!sc.length) return null
+      return h('section', { class: 'giro' },
+        h('div', { class: 'giro-testa' }, h('div', {}, h('h2', {}, `Giro ${g.n} · ${g.titolo}`), h('p', { class: 'tenue' }, `${g.come}, ${g.ore}. ${g.nota}`)),
+          h('div', { class: 'strade' }, giroMappe(g).map((m, i, a) => h('a', { class: 'pillola', href: m, target: '_blank', rel: 'noopener' }, ic('mappa'), a.length > 1 ? `Strada ${i + 1}` : 'Strada')))),
+        h('div', { class: 'righe' }, sc.map(s => h('a', { class: 'riga' + (ESITI[s.id]?.esito ? ' fatta' : ''), href: '#s/' + s.id },
+          h('span', { class: 'num' }, s.i + 1),
+          h('span', { class: 'testo' }, h('b', {}, s.nome), h('small', {}, `${s.tipo} · ${s.comune}${s.online.length ? ' · ' + s.online.join(', ') : ''}`)),
+          ESITI[s.id]?.esito ? h('span', { class: 'esito' }, ESITO.find(x => x[0] === ESITI[s.id].esito)?.[1]) : (s.chiusa || s.forseChiusa ? h('span', { class: 'esito att' }, s.chiusa ? 'Chiusa ora' : 'Forse chiusa') : null),
+          ic('freccia')))))
+    }),
+    h('p', { class: 'piede' }, 'Dati presi dagli elenchi pubblici e da dove le strutture risultano online il 2-12-2026. Cosa usano davvero si chiede. «Com\'è andata» resta solo su questo tablet.'))
+}
+
+function pagina (s) {
+  const e = ESITI[s.id] ?? {}
+  const metti = o => { ESITI[s.id] = { ...e, ...o, quando: new Date().toISOString().slice(0, 10) }; salva(); disegna() }
+  const lista = (t, v) => h('section', { class: 'blocco' }, h('h3', {}, t), h('ul', {}, v.map(x => h('li', {}, x))))
+  return h('main', { class: 'card' },
+    h('div', { class: 'capo' }, h('a', { class: 'torna', href: '#' }, ic('indietro'), 'I giri'),
+      h('p', { class: 'tenue' }, `Giro ${s.g.n} · ${s.g.titolo} · ${s.i + 1} di ${s.g.voci.length}`),
+      h('h1', {}, s.nome), h('p', { class: 'sotto' }, `${s.tipo} · ${s.indirizzo === s.comune ? s.comune : s.indirizzo + ', ' + s.comune}`),
+      h('div', { class: 'strade' }, h('a', { class: 'pillola', href: s.mappa, target: '_blank', rel: 'noopener' }, ic('mappa'), 'Mappa'), h('a', { class: 'pillola forte', href: s.mostra[0].link }, ic('tablet'), 'Apri la sua demo'))),
+    (s.chiusa || s.forseChiusa) ? h('p', { class: 'avviso' }, s.nota) : null,
+    h('div', { class: 'due' },
+      h('div', {}, lista('Chi è', s.chi), lista('Cosa le serve', s.serve)),
+      h('div', {}, h('section', { class: 'blocco' }, h('h3', {}, 'Cosa dire'), s.dire.map(x => h('p', { class: 'frase' }, x))), lista('Cosa chiedere', s.chiedi))),
+    h('section', { class: 'blocco' }, h('h3', {}, 'Cosa mostrare sul tablet, in quest\'ordine'),
+      h('div', { class: 'mostra' }, s.mostra.map((m, i) => h('a', { class: 'scheda-pag', href: m.link }, h('span', { class: 'num' }, i + 1), h('span', { class: 'testo' }, h('b', {}, m.nome), h('small', {}, m.perche)), ic('freccia'))))),
+    h('section', { class: 'blocco' }, h('h3', {}, 'Se vi dicono…'),
+      h('div', { class: 'obiezioni' }, s.obiezioni.map(([d, r]) => h('details', {}, h('summary', {}, d), h('p', {}, r))))),
+    h('section', { class: 'blocco' }, h('h3', {}, 'Com\'è andata'),
+      h('div', { class: 'chips' }, ESITO.map(([k, t]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(e.esito === k), onclick: () => metti({ esito: e.esito === k ? null : k }) }, t))),
+      h('textarea', { class: 'nota-esito', rows: 3, placeholder: 'Cosa usano già (Smoobu, Chekin, solo Airbnb, carta), il codice della tessera lasciata, quando richiamare', onchange: ev => metti({ nota: ev.target.value }) }, e.nota ?? ''),
+      e.quando ? h('p', { class: 'tenue' }, `Segnato il ${e.quando.split('-').reverse().join('-')}. Da riportare nella colonna Sava dell'elenco.`) : null),
+    s.i + 1 < s.g.schede.length ? h('a', { class: 'prossima', href: '#s/' + s.g.schede[s.i + 1].id }, 'Prossima: ' + s.g.schede[s.i + 1].nome, ic('freccia')) : null)
+}
+
+function disegna () {
+  const m = location.hash.match(/^#s\/(.+)$/)
+  const s = m && PER_ID[m[1]]
+  R.replaceChildren(s ? pagina(s) : elenco())
+}
+addEventListener('hashchange', () => { disegna(); scrollTo(0, 0) })
+disegna()

@@ -5,7 +5,7 @@
 //
 // Sulla prenotazione (raccolte.arrivi[]):  importo (il totale del soggiorno, €)   incassi: [{ id, importo, giorno, metodo, nota }]
 //   tassa: { esenti, incassata }   ricevuta: { numero, anno, giorno, importo, bollo }
-// In DATI.bnb:  tassa: { '<COMUNE>': { euro, maxNotti, sottoEta, mesi: [1..12] } }   intestazione: { nome, indirizzo, cf }   ricevute: { '<anno>': ultimo }
+// In DATI.bnb:  tassa: { '<COMUNE>': { euro, maxNotti, sottoEta, mesi: [1..12] } | { nessuna: true } (nel Comune non c'è la tassa) }   intestazione: { nome, indirizzo, cf }   ricevute: { '<anno>': ultimo }
 
 export const METODI = { contanti: 'Contanti', bonifico: 'Bonifico', carta: 'Carta o POS', portale: 'Dal portale', altro: 'Altro' }
 export const BOLLO_SOPRA = 77.47 // sopra questa cifra la ricevuta senza IVA vuole la marca da bollo da 2 € (DA VERIFICARE con il commercialista)
@@ -24,6 +24,7 @@ const vera = a => a && a.tipo !== 'blocco' && a.stato !== 'cancellata' && a.arri
 
 // la tassa di una prenotazione con la regola del suo Comune
 export function tassaDi (a, regola) {
+  if (regola?.nessuna) return { dovuta: 0, nessuna: true, notti: 0, persone: 0, paganti: 0, piccoli: 0, altri: 0, spiegazione: 'Nel Comune non c\'è la tassa di soggiorno' }
   if (!regola || !(Number(regola.euro) > 0)) return { dovuta: null, motivo: 'Manca la regola del Comune' }
   const mesi = Array.isArray(regola.mesi) && regola.mesi.length ? regola.mesi : null
   let n = 0
@@ -64,6 +65,7 @@ export function mese (dati, m) {
   for (const i of incassi) perMetodo[i.metodo ?? 'altro'] = tondo((perMetodo[i.metodo ?? 'altro'] ?? 0) + Number(i.importo || 0))
   const perComune = {}
   for (const r of righe) {
+    if (r.tassa.nessuna) continue // Comune senza tassa: non compare
     const k = r.comune || 'Comune non scritto'
     const c = (perComune[k] ??= { comune: k, dovuta: 0, incassata: 0, senzaRegola: 0, prenotazioni: 0, presenze: 0 })
     c.prenotazioni++
