@@ -398,5 +398,11 @@ details.impostazioni[open] > summary { margin-bottom: 10px; }
   .adesso-principale { padding: 18px; }
   .adesso-sotto { grid-template-columns: minmax(0, 1fr); }
   .adesso-principale .tasti { display: grid; grid-template-columns: 1fr 1fr; }
-  .adesso-principale .tasti .tasto:first-child { grid-column: 1 / -1; }
+  .adesso-principale .tasti:not(.adesso-gesti) .tasto:first-child { grid-column: 1 / -1; }
 }
+
+/* i gesti di una casella: La prendo io / Lasciala / Fallo con Claude */
+.adesso-gesti { margin-top: -4px; }
+.tasto.piccolo { padding: 4px 11px; font-size: 12.5px; gap: 5px; }
+.tasto.piccolo .ic { width: 14px; height: 14px; }
+.casella-gesti { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

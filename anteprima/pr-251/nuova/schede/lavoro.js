@@ -3,6 +3,7 @@
 // solo se nel frattempo nessuno l'ha cambiata (nuova/server/lavoro.mjs). Le cose da fare nuove si scrivono solo quando le chiedi
 // tu, al massimo 10 alla volta, in fondo alla nota d'arrivo del Cervello: prima si vede cosa si scrive, poi si conferma.
 import { chiedi, el, ic, titolo, carta, vuoto, riga } from './comune.js'
+import { gestiCasella, chiLaFa } from './gesti.js'
 
 const GRUPPI = [
   { id: 'scadute', nome: 'Scadute', tono: 'male' },
@@ -61,9 +62,16 @@ export async function apri (main) {
         tasto.disabled = false
       }
     }
-    const altro = [k.titoloNota, k.data ? data(k.data) : ''].filter(Boolean).join(' · ')
+    const chi = chiLaFa(k, dati.io)
+    const altro = [k.titoloNota, k.data ? data(k.data) : '', chi?.[1]].filter(Boolean).join(' · ')
+    const dopo = async (msg, tono, ricarica) => {
+      if (ricarica && !(await carica())) return
+      esito.className = 'avviso ' + tono; esito.textContent = msg
+    }
+    const gesti = gestiCasella(k, dati.io, dopo, { piccoli: true })
     return el('li', { class: 'casella-riga' + (k.fatta ? ' fatta' : '') + (k.sotto ? ' sotto' : '') },
-      tasto, el('div', { class: 'casella-testo' }, el('span', {}, k.testo), el('span', { class: 'dove', title: `${k.nota}, riga ${k.riga}` }, altro)))
+      tasto, el('div', { class: 'casella-testo' }, el('span', {}, k.testo), el('span', { class: 'dove', title: `${k.nota}, riga ${k.riga}` }, altro),
+        gesti.length ? el('div', { class: 'casella-gesti' }, gesti) : null))
   }
 
   // cose da fare nuove: una per riga, al massimo 10, nella nota d'arrivo; prima si vede cosa si scrive

@@ -4,6 +4,7 @@
 // finché la Mirion resta aperta, «Torna alla precedente» riporta l'ultima saltata. Sotto, la giornata (le cose e gli impegni di
 // oggi) e i prossimi 7 giorni, dal Calendario. Legge e spunta soltanto: le cose da fare nuove non nascono mai da sola.
 import { chiedi, el, ic, titolo, carta, vuoto } from './comune.js'
+import { gestiCasella, chiLaFa } from './gesti.js'
 
 const due = n => String(n).padStart(2, '0')
 const iso = d => `${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())}`
@@ -21,6 +22,9 @@ const saltate = []
 const chiave = k => `${k.nota}#${k.riga}#${k.esatta}`
 
 export function coda (dati) {
+  // le tue o di nessuno: quelle prese da un altro le fa lui
+  const mie = k => !k.chi || k.chi === dati.io
+  dati = { ...dati, scadute: dati.scadute.filter(mie), oggi: dati.oggi.filter(mie), daFare: dati.daFare.filter(mie) }
   const conData = dati.daFare.filter(k => k.data), senza = dati.daFare.filter(k => !k.data)
   return [
     ...dati.scadute.map(k => ({ ...k, perche: 'scaduta' })),
@@ -72,10 +76,16 @@ export async function apri (main) {
     const prossima = el('button', { class: 'tasto quieto', type: 'button', disabled: restano.length < 2 ? '' : null }, 'Passa alla prossima', ic('avanti'))
     const indietro = el('button', { class: 'tasto quieto', type: 'button', disabled: saltate.length ? null : '' }, ic('indietro'), 'Torna alla precedente')
     const cosa = el('p', { class: 'adesso-cosa' + (entra ? ' entra' : '') }, k.testo)
+    const chi = chiLaFa(k, dati.io)
+    const dopo = async (msg, tono, ricarica) => {
+      if (ricarica && !(await carica())) return
+      esito.className = 'avviso ' + tono; esito.textContent = msg
+    }
     principale.replaceChildren(testa,
-      el('div', { class: 'adesso-dove' }, el('span', { class: 'etichetta ' + tono }, testo), el('span', { class: 'dove', title: `${k.nota}, riga ${k.riga}` }, k.titoloNota)),
+      el('div', { class: 'adesso-dove' }, el('span', { class: 'etichetta ' + tono }, testo), chi ? el('span', { class: 'etichetta ' + chi[0] }, chi[1]) : null, el('span', { class: 'dove', title: `${k.nota}, riga ${k.riga}` }, k.titoloNota)),
       cosa,
       el('div', { class: 'tasti' }, fatta, prossima, indietro),
+      el('div', { class: 'tasti adesso-gesti' }, gestiCasella(k, dati.io, dopo)),
       el('p', { class: 'riga-carta' }, restano.length === 1 ? 'È l\'ultima in fila.' : `Dopo questa, altre ${restano.length - 1} in fila.`))
     prossima.onclick = () => { saltate.push(chiave(k)); esito.textContent = ''; disegna(true) }
     indietro.onclick = () => { saltate.pop(); esito.textContent = ''; disegna(true) }

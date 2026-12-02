@@ -5,6 +5,7 @@
 import { applica, leggiScelta, salvaScelta, TEMI, icona, calcolaTema, coloreDaTonalita, tonalitaDi, TUO_DI_PARTENZA } from './kit/temi.js'
 import { chiedi, esc } from './schede/comune.js'
 import * as adesso from './schede/adesso.js'
+import * as passaggio from './schede/passaggio.js'
 import * as prodotti from './schede/prodotti.js'
 import * as persone from './schede/persone.js'
 import * as estensioni from './schede/estensioni.js'
@@ -103,7 +104,8 @@ const SCHEDE = [
   { id: 'notizie', nome: 'Notizie', icona: 'notizie', apri: notizie.apri },
   { id: 'importa', nome: 'Importa', icona: 'importa', apri: importa.apri },
   { id: 'cervello', nome: 'Cervello', icona: 'cervello', apri: cervello.apri },
-  { id: 'lavagne', nome: 'Lavagne', icona: 'lavagne', apri: lavagne.apri }
+  { id: 'lavagne', nome: 'Lavagne', icona: 'lavagne', apri: lavagne.apri },
+  { id: 'passaggio', nome: 'Dalla Mirion di oggi', icona: 'importa', apri: passaggio.apri }
 ]
 
 // le schede delle estensioni accese: ci sono solo da accese, subito dopo «Estensioni»
@@ -124,7 +126,7 @@ const CARTELLE = [
   { id: 'prodotti', nome: 'I prodotti', icona: 'prodotti', schede: ['prodotti', 'prove', 'anteprime', 'versioni'] },
   { id: 'persone', nome: 'Persone e squadra', icona: 'persone', schede: ['persone', 'squadra'] },
   { id: 'mirion', nome: 'Le mie Mirion', icona: 'gruppo', conta: true, schede: id => Object.hasOwn(PAGINE_ESTENSIONI, id) },
-  { id: 'regia', nome: 'Impostazioni', icona: 'ingranaggio', schede: ['estensioni', 'api', 'numeri'] }
+  { id: 'regia', nome: 'Impostazioni', icona: 'ingranaggio', schede: ['estensioni', 'api', 'numeri', 'passaggio'] }
 ]
 const dentroCartella = (c, id) => typeof c.schede === 'function' ? c.schede(id) : c.schede.includes(id)
 const CHIAVE_CARTELLE = 'mirion-nuova:cartelle-aperte'
