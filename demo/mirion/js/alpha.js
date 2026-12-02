@@ -75,9 +75,10 @@ async function disegna (corpo) {
   if (!(await indirizzo())) return corpo.replaceChildren(el('p', { class: 'vuoto', testo: 'Il server di Mirion Alpha non è ancora acceso (serve la chiave dell\'API): qui sotto la prova, che funziona già.' }))
   if (!leggi('token')) return accesso(corpo)
   try {
-    const d = await chiedi('GET', '/admin/clienti' + (meseScelto ? '?mese=' + meseScelto : ''))
+    const [d, pr] = await Promise.all([chiedi('GET', '/admin/clienti' + (meseScelto ? '?mese=' + meseScelto : '')),
+      chiedi('GET', '/admin/prenotazioni').catch(e => { if (e.fuori) throw e; return null })]) // un server vecchio non ha le prenotazioni
     ultimo = d
-    corpo.replaceChildren(...pannello(d, corpo))
+    corpo.replaceChildren(...[...(pr ? prenotazioni(pr, corpo) : []), ...pannello(d, corpo)].filter(Boolean))
   } catch (e) {
     if (e.fuori) return accesso(corpo)
     corpo.replaceChildren(el('p', { class: 'vuoto', testo: e.message }))
@@ -107,7 +108,7 @@ function pannello (d, corpo) {
   const attesa = lista.filter(c => c.stato === 'attesa')
   const tot = lista.reduce((s, c) => ({ richieste: s.richieste + c.uso.richieste, costo: s.costo + c.uso.costo, token: s.token + c.uso.input + c.uso.output + c.uso.cacheLetti + c.uso.cacheScritti }), { richieste: 0, costo: 0, token: 0 })
   const perCarta = {}; for (const c of lista) for (const [k, n] of Object.entries(c.uso.carte ?? {})) perCarta[k] = (perCarta[k] ?? 0) + n
-  const chip = (k, t) => el('button', { type: 'button', class: 'alpha-chip', 'aria-pressed': String(filtro === k), onclick: () => { filtro = k; corpo.replaceChildren(...pannello(d, corpo)) } }, t)
+  const chip = (k, t) => el('button', { type: 'button', class: 'alpha-chip', 'aria-pressed': String(filtro === k), onclick: () => { filtro = k; disegna(corpo) } }, t)
   const visti = lista.filter(c => filtro === 'tutti' || (filtro === 'attesa' ? c.stato === 'attesa' : filtro === 'attivi' ? c.stato === 'attivo' : !['attesa', 'attivo'].includes(c.stato)))
   const nomeMese = m => new Date(m + '-15T12:00').toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })
   return [
@@ -133,6 +134,53 @@ function pannello (d, corpo) {
       el('p', { class: 'tenue piccolo', testo: 'Costo stimato dai prezzi di listino di Haiku (dollari convertiti a 0,92 €); il conto vero è nella Console di Anthropic. Arrivato al limite, al cliente si ferma solo l\'IA: il resto di Mirion continua.' }))
   ]
 }
+// ---------- le prenotazioni dei posti e le richieste d'invito (2-12-2026) ----------
+// Arrivano dalle pagine del sito mirionsoftware.com/prenota/ e /invito/ (alpha/server/posti.mjs). Qui Marco e Sava vedono chi
+// richiamare e segnano a che punto sono: nuova → richiamata → firmata (il modulo lo manda Sava), oppure annullata, che libera il posto.
+const FASI = { alpha: ['Alpha', 'bene'], beta: ['Beta', 'presto'], attesa: ['Lista d\'attesa', 'tenue'] }
+const STATI_PREN = { nuova: 'Da richiamare', richiamata: 'Richiamata', firmata: 'Firmata', annullata: 'Annullata' }
+let filtroPren = 'aperte'
+function prenotazioni (d, corpo) {
+  const settori = Object.values(d.settori ?? {})
+  const tutte = [...d.prenotazioni.map(p => ({ ...p, tipo: 'prenotazione' })), ...d.inviti.map(p => ({ ...p, tipo: 'invito' })), ...(d.liste ?? []).map(p => ({ ...p, tipo: 'lista' }))].sort((a, b) => b.creata.localeCompare(a.creata))
+  const nuove = tutte.filter(p => p.stato === 'nuova')
+  const visti = tutte.filter(p => filtroPren === 'tutte' || (filtroPren === 'aperte' ? ['nuova', 'richiamata'].includes(p.stato) : filtroPren === 'inviti' ? p.tipo === 'invito' : filtroPren === 'liste' ? p.tipo === 'lista' : p.stato === filtroPren))
+  const chip = (k, t) => el('button', { type: 'button', class: 'alpha-chip', 'aria-pressed': String(filtroPren === k), onclick: () => { filtroPren = k; corpo.replaceChildren(...[...prenotazioni(d, corpo), ...(ultimo ? pannello(ultimo, corpo) : [])].filter(Boolean)) } }, t)
+  const firmate = d.prenotazioni.filter(p => p.stato === 'firmata')
+  return [
+    nuove.length ? el('div', { class: 'alpha-avviso' }, ic('bell'), el('b', { testo: nuove.length === 1 ? `${nuove[0].nome} aspetta di essere richiamato` : `${nuove.length} persone aspettano di essere richiamate` }), el('span', { class: 'tenue', testo: 'Leonardo richiama entro 3 giorni lavorativi.' })) : null,
+    el('div', { class: 'alpha-sez' },
+      el('div', { class: 'alpha-sez-cima' }, el('div', {}, el('h3', { testo: 'Prenotazioni e inviti' }), el('span', { class: 'tenue piccolo', testo: 'Dal sito («Prenota il tuo posto», «Vorrei un invito») e dalla fine delle demo dei settori («La vostra lista»)' }))),
+      el('div', { class: 'alpha-numeri' }, settori.map(s => numero(s.nome, `Alpha ${s.alpha.presi}/${s.alpha.posti} · Beta ${s.beta.presi}/${s.beta.posti}` + (s.attesa ? ` · ${s.attesa} in attesa` : '')))),
+      el('p', { class: 'tenue piccolo', testo: `Firmate: ${firmate.length}. Avvio previsto delle Beta firmate: ${euroIntero(firmate.filter(p => p.fase === 'beta').reduce((t, p) => t + (p.prezzi?.beta?.avvio ?? 0), 0))}; canoni al mese da gennaio (Beta) e da aprile (Alpha): ${euroIntero(firmate.reduce((t, p) => t + (p.fase === 'alpha' ? p.prezzi?.alpha?.canoneDopo ?? 0 : p.prezzi?.canone ?? 0), 0))}.` }),
+      el('div', { class: 'alpha-fila' }, chip('aperte', `Da seguire (${tutte.filter(p => ['nuova', 'richiamata'].includes(p.stato)).length})`), chip('firmata', 'Firmate'), chip('inviti', `Inviti (${d.inviti.length})`), chip('liste', `Liste dalla demo (${(d.liste ?? []).length})`), chip('annullata', 'Annullate'), chip('tutte', `Tutte (${tutte.length})`)),
+      visti.length ? el('div', { class: 'alpha-tabella', role: 'table' },
+        el('div', { class: 'alpha-riga alpha-riga-pren alpha-intestazione', role: 'row' }, ['Chi', 'Cosa', 'Contatti', 'Arrivata', 'A che punto'].map(t => el('span', { role: 'columnheader', testo: t }))),
+        visti.map(p => rigaPren(p, corpo))) : el('p', { class: 'vuoto', testo: tutte.length ? 'Niente in questo gruppo.' : 'Ancora nessuna prenotazione. Arrivano qui appena qualcuno compila il modulo sul sito.' }))
+  ]
+}
+const euroIntero = n => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n)
+function rigaPren (p, corpo) {
+  const settore = SETTORI_NOMI[p.settore] ?? p.settore
+  const [fase, tono] = p.tipo === 'invito' ? ['Chiede l\'invito', 'presto'] : p.tipo === 'lista' ? ['Lista dalla demo', 'presto'] : FASI[p.fase] ?? [p.fase, 'tenue']
+  const cosa = p.tipo === 'invito' ? [p.attivita, settore, p.nota].filter(Boolean).join(' · ') : p.tipo === 'lista' ? [p.attivita, settore, p.ricontatto ? 'preferisce: ' + p.ricontatto : ''].filter(Boolean).join(' · ') : [p.struttura, settore, p.prezzi?.nome].filter(Boolean).join(' · ')
+  // il recapito della lista è uno solo, scritto a mano: telefono o mail
+  const recapito = r => /@/.test(r) ? el('a', { href: 'mailto:' + r, testo: r }) : el('a', { href: 'tel:' + r.replace(/[^+\d]/g, ''), testo: r })
+  const scegli = el('select', { class: 'alpha-casella-testo', 'aria-label': 'A che punto', onchange: async e => {
+    const stato = e.target.value
+    if (stato === 'annullata' && p.tipo === 'prenotazione' && !(await conferma(`Annullare la prenotazione di ${p.nome}? Il posto torna libero sul sito.`, 'Sì, annulla'))) { e.target.value = p.stato; return }
+    try { await chiedi('POST', '/admin/prenotazione', { id: p.id, tipo: p.tipo, stato }); notifica(`${p.nome || p.attivita}: ${STATI_PREN[stato].toLowerCase()}`); disegna(corpo) } catch (x) { notifica(x.message, { tipo: 'errore' }); e.target.value = p.stato }
+  } }, Object.entries(STATI_PREN).filter(([k]) => p.tipo === 'prenotazione' || k !== 'firmata').map(([k, t]) => el('option', { value: k, selected: p.stato === k }, t)))
+  return el('div', { class: 'alpha-riga alpha-riga-pren', role: 'row' },
+    el('span', { role: 'cell' }, el('b', { testo: p.nome || p.attivita }), el('small', { class: 'tenue', testo: [p.comune, p.tessera ? 'tessera ' + p.tessera : ''].filter(Boolean).join(' · ') })),
+    el('span', { role: 'cell' }, el('span', { class: 'alpha-stato alpha-' + tono, testo: fase }), el('small', { class: 'tenue', testo: cosa }),
+      p.testo ? el('details', { class: 'alpha-lista-testo' }, el('summary', { testo: 'Cosa ha segnato' }), el('pre', { testo: p.testo })) : null),
+    el('span', { role: 'cell' }, ...(p.tipo === 'lista' ? [recapito(p.recapito)] : [el('a', { href: 'tel:' + String(p.telefono).replace(/[^+\d]/g, ''), testo: p.telefono }), el('small', {}, el('a', { href: 'mailto:' + p.mail, testo: p.mail }))])),
+    el('span', { role: 'cell', testo: quando(p.creata), title: new Date(p.creata).toLocaleString('it-IT') }),
+    el('span', { role: 'cell' }, scegli))
+}
+const SETTORI_NOMI = { bb: 'B&B', artigiani: 'Artigiani', estetica: 'Estetica', ristoranti: 'Ristoranti', altro: 'Altro' }
+
 // la stessa finestra di conferma di «Rimuovi» il trainer in La palestra (clienti.js), niente finestre del browser
 function conferma (domanda, si = 'Sì') {
   return new Promise(ok => {

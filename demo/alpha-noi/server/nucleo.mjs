@@ -8,8 +8,9 @@
 // Il Cervello, i dati di Marco e di Sava qui non ci sono e non ci arrivano.
 // La chiave di Anthropic sta solo qui (variabile della funzione): il browser del cliente manda il nome di una card IA e i suoi dati,
 // mai il prompt, che è fisso in ia.mjs; così la chiave non diventa un Claude gratis per chiunque.
-import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx55tw9v'
-import { PASS, ITERAZIONI, NUMERI_INVITO, PASS_PROVA, leggiPass } from './pass.mjs?v=mx55tw9v'
+import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx65r46e'
+import { PASS, ITERAZIONI, NUMERI_INVITO, PASS_PROVA, leggiPass } from './pass.mjs?v=mx65r46e'
+import { creaPosti } from './posti.mjs?v=mx65r46e'
 
 const GIORNO = 86400_000
 const SESSIONE = 60 * GIORNO // il cliente resta dentro 60 giorni, poi rimette mail e codice
@@ -165,6 +166,7 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
 
   // ── l'amministratore (la casella «Alpha» nel Mirion di Marco) ─────────────────
   // La prima volta Marco sceglie la sua parola d'accesso («reclama»): dopo, nessun altro può farlo. Si tiene solo l'impronta.
+  const posti = creaPosti({ kv, ora, casuale, no })
   async function admin (token) {
     if (!token) no(401, 'Serve la parola d\'accesso di Alpha.')
     const s = await kv.leggi('adm:' + await impronta(token))
@@ -225,6 +227,10 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
     const corpo = q.corpo ?? {}
 
     if (m === 'GET' && (p === '/' || p === '')) return { mirionAlpha: 'online' }
+
+    // i posti Alpha e Beta, le prenotazioni e le richieste d'invito (posti.mjs)
+    const daiPosti = await posti.gestisci(m, p, corpo, () => admin(q.token))
+    if (daiPosti !== undefined) return daiPosti
 
     // il cliente entra con mail e codice d'invito; resta «attesa» finché Marco non approva
     if (m === 'POST' && p === '/entra') {

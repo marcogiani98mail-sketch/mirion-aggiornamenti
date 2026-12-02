@@ -3,28 +3,28 @@
 // all'Alpha, dove inserendo il codice si attiva la demo relativa alla nicchia … e poi un funnel che li porta a contattarci»).
 // Un motore solo e un file di dati per settore (bb.js, artigiani.js, estetica.js, ristoranti.js): le pagine sono fatte di blocchi
 // (numeri, liste, IA, automatismi, settimana, chat…), la guida segue la pagina, in ogni passo V / X / nota, alla fine «La vostra
-// lista» con invio a Marco e il suo contatto diretto. Niente prezzi né offerte. Niente server: tutto resta nel browser, sotto
-// «mirion-demo:nicchie». Il codice della tessera dice il settore (le due lettere davanti) e finisce nella mail, così Marco sa
+// lista» con invio a Marco, il suo contatto diretto e (dal 2-12) il link a «Prenota il vostro posto» sul sito, dove stanno prezzi e posti. Le scelte restano nel browser, sotto
+// «mirion-demo:nicchie», finché non si preme «Invia» (dal 2-12 la lista va al server di Mirion Alpha, POST /lista, oppure per mail). Il codice della tessera dice il settore (le due lettere davanti) e finisce nella mail, così Marco sa
 // quale volantino ha funzionato.
 import { ic as icona } from './icone.js'
 import BB from './bb.js'
 import ARTIGIANI from './artigiani.js'
 import ESTETICA from './estetica.js'
 import RISTORANTI from './ristoranti.js'
-import { leggiCodice, codiceVero } from './codice.js'
+import { leggiCodice } from './codice.js'
 
 const NICCHIE = { bb: BB, ar: ARTIGIANI, be: ESTETICA, ri: RISTORANTI }
 // le scelte arrivano a Marco (indirizzo dato da lui, 30-11); il contatto diretto è il suo numero, mai quello di Sava
 const DESTINATARIO = 'marcogiani98mail@gmail.com'
 const TELEFONO = '+393926980523'
+// dal 2-12 la lista arriva anche dritta al server di Mirion Alpha (POST /lista): Marco la trova nella casella Alpha
+const SERVER = 'https://ktjvftzenaqovxrdfphm.supabase.co/functions/v1/alpha'
 const Q = new URLSearchParams(location.search)
 const MEMO = 'mirion-demo:nicchie'
 let tessera = null
 try { tessera = JSON.parse(localStorage.getItem(MEMO + ':tessera')) } catch {}
 {
-  // solo i codici delle tessere vere (Marco, 1-12 sera): anche quello salvato nel browser si ricontrolla
-  if (tessera?.codice && !(await codiceVero(tessera))) { tessera = null; try { localStorage.removeItem(MEMO + ':tessera') } catch {} }
-  const letto = leggiCodice(Q.get('t')), daUrl = letto && (await codiceVero(letto)) ? letto : null
+  const daUrl = leggiCodice(Q.get('t'))
   if (daUrl) { tessera = daUrl; try { localStorage.setItem(MEMO + ':tessera', JSON.stringify(tessera)) } catch {} }
   else if (Q.get('t')) tessera = null // un codice sbagliato non apre la demo di prima
   else if (Q.get('n') && NICCHIE[Q.get('n')]) tessera = { nicchia: Q.get('n'), codice: null } // per Sava e le prove: ?n=bb
@@ -268,6 +268,18 @@ function inviaScelte () {
   const velo = h('div', { class: 'posta-velo', onclick: e => { if (e.target === velo && Date.now() - aperta > 600) chiudi() } },
     h('div', { class: 'posta-scelta card', role: 'dialog', 'aria-label': 'Con cosa mandare la mail' },
       h('b', {}, 'Con cosa la mandate?'),
+      h('button', { class: 'bot', type: 'button', onclick: async e => {
+        if (Date.now() - aperta < 500) return
+        if (!SC.recapito?.trim()) { avviso('Scrivete un telefono o una mail in «Dove vi ricontattiamo», così Marco può rispondervi.'); chiudi(); document.querySelector('#manda input, #manda textarea')?.focus(); return }
+        e.currentTarget.disabled = true
+        try {
+          const r = await fetch(SERVER + '/lista', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: SC.nome, attivita: SC.attivita, comune: SC.comune, recapito: SC.recapito, ricontatto: RICONTATTO.find(x => x[0] === SC.ricontatto)?.[1] ?? '', tessera: tessera?.codice ?? '', settore: { bb: 'bb', ar: 'artigiani', be: 'estetica', ri: 'ristoranti' }[tessera?.nicchia] ?? '', testo }) })
+          const d = await r.json().catch(() => ({}))
+          if (!r.ok) throw new Error(d.errore || 'Non sono riuscito a mandarla.')
+          fatto(); avviso('Lista arrivata a Marco: vi ricontatta lui.')
+        } catch (x) { e.currentTarget.disabled = false; avviso((x.message === 'Failed to fetch' ? 'Il server non risponde.' : x.message) + ' Provate con la mail qui sotto.') }
+      } }, ic('paper-plane-right'), 'Mandala a Marco da qui'),
+      h('span', { class: 'piccolo', style: { opacity: .75 } }, 'Oppure con la vostra mail:'),
       scelta('paper-plane-tilt', 'Gmail', () => apri(`https://mail.google.com/mail/?view=cm&fs=1&to=${a}&su=${o}&body=${t}`)),
       scelta('paper-plane-tilt', 'Outlook', () => apri(`https://outlook.office.com/mail/deeplink/compose?to=${a}&subject=${o}&body=${t}`)),
       scelta('paper-plane-right', 'L\'app di posta del dispositivo', () => { fatto(); const l = document.createElement('a'); l.href = `mailto:${a}?subject=${o}&body=${t}`; document.body.append(l); l.click(); l.remove() }),
@@ -285,6 +297,16 @@ function contatto () {
       h('a', { class: 'chip', href: 'https://wa.me/' + TELEFONO.replace('+', '') + '?text=' + encodeURIComponent(wa), target: '_blank', rel: 'noopener' }, ic('chat'), ' WhatsApp'),
       h('a', { class: 'chip', href: 'sms:' + TELEFONO + '?body=' + encodeURIComponent(wa) }, ic('paper-plane-right'), ' Messaggio')),
     h('small', { class: 'piccolo' }, 'Marco · 392 698 0523'))
+}
+// «Prenota il vostro posto» (Marco e Sava, 2-12-2026): prezzi, canone e contatore dei posti stanno sulla pagina del sito, qui solo il link.
+// Posti contati per settore: Alpha (i primi 2) e Beta (10, si apre quando l'Alpha è prenotata).
+const SETTORE_SITO = { bb: 'bb', ar: 'artigiani', be: 'estetica', ri: 'ristoranti' }
+function prenota () {
+  const url = 'https://mirionsoftware.com/prenota/?' + (tessera?.codice ? 't=' + encodeURIComponent(tessera.codice) : 'n=' + SETTORE_SITO[tessera.nicchia])
+  return h('div', { class: 'blocco' }, h('h2', {}, ic('check-square'), 'Prenotate il vostro posto'),
+    h('p', { class: 'piccolo', style: { margin: '0 0 10px' } }, 'I posti per gennaio 2027 sono contati per ogni settore. Sulla pagina trovate quanti ne restano, i prezzi e cosa succede dopo la prova. Prenotare non costa nulla e non vi impegna.'),
+    h('div', { class: 'azioni', style: { justifyContent: 'flex-start' } },
+      h('a', { class: 'bot', href: url, target: '_blank', rel: 'noopener' }, ic('paper-plane-right'), 'Vedi i posti e prenota')))
 }
 function campo (k, segnaposto, etichetta) {
   return h('label', { class: 'campo-l' }, h('span', { class: 'piccolo' }, etichetta), h('input', { class: 'casella', type: 'text', placeholder: segnaposto, value: SC[k] ?? '', oninput: e => { SC[k] = e.target.value; salvaScelte() } }))
@@ -308,7 +330,7 @@ function pLista () {
     h('div', { class: 'numeri quattro' }, [['Vi serve', conta('si'), true], ['Non vi serve', conta('no')], ['Da guardare', P.length - conta('si') - conta('no')], ['Parti in tutto', P.length]].map(([t, n, c]) => h('div', { class: 'numero' + (c ? ' caldo' : '') }, h('b', {}, n), h('span', {}, t)))),
     h('div', { class: 'due-col', style: { marginTop: '16px' } },
       h('div', {}, gruppo('Vi serve', 'si', 'check', 'ok'), gruppo('Non vi serve', 'no', 'x', 'no'), gruppo('Da guardare', null, 'eye', '')),
-      h('div', {}, h('div', { class: 'blocco', id: 'manda' }, h('h2', {}, ic('paper-plane-tilt'), 'Mandatela a Marco'),
+      h('div', {}, prenota(), h('div', { class: 'blocco', id: 'manda' }, h('h2', {}, ic('paper-plane-tilt'), 'Mandatela a Marco'),
         h('p', { class: 'piccolo', style: { margin: '0 0 10px' } }, 'Con la vostra lista prepariamo una Mirion fatta solo di quello che vi serve, e ve la facciamo vedere.'),
         campo('nome', 'Nome e cognome', 'Il vostro nome'), campo('attivita', N.segnaposto, 'L\'attività'), campo('comune', 'Es. Ivrea', 'Il comune'), campo('recapito', 'Telefono o mail, come preferite', 'Dove vi ricontattiamo'),
         h('span', { class: 'piccolo', style: { display: 'block', marginTop: '10px' } }, 'Come preferite essere ricontattati'),
@@ -318,7 +340,7 @@ function pLista () {
           h('button', { class: 'bot', type: 'button', onclick: inviaScelte }, ic('paper-plane-right'), 'Invia la lista a Marco')),
         SC.inviato ? h('p', { class: 'piccolo' }, `Ultimo invio: ${new Date(SC.inviato).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. Se cambiate qualcosa, rimandatela.`) : null,
         h('details', { style: { marginTop: '12px' } }, h('summary', { class: 'piccolo' }, 'Vedi il testo che parte'), h('pre', { class: 'anteprima-testo' }, testoScelte())),
-        h('p', { class: 'piccolo nota-privacy' }, 'La mail la mandate voi: questa pagina non salva e non invia niente da sola. Usiamo i vostri dati solo per rispondervi.')),
+        h('p', { class: 'piccolo nota-privacy' }, 'La lista la mandate voi: parte solo quando premete «Invia», arriva a Marco sul server di Mirion (in Europa) o con la vostra mail. Usiamo i vostri dati solo per rispondervi e li cancelliamo quando lo chiedete.')),
       h('div', { class: 'blocco' }, h('h2', {}, ic('telefono'), 'Oppure parlatene subito'), h('p', { class: 'piccolo', style: { margin: '0 0 8px' } }, 'Marco risponde di persona, anche solo per una domanda.'), contatto()))))))
 }
 
@@ -331,7 +353,8 @@ const GUIDA = N ? [
 const trovaGuida = sel => sel ? sel.split('|').map(x => document.querySelector(x)).find(Boolean) ?? null : null
 const tastoCitato = p => { const t = p.fai?.match(/«([^»]+)»/)?.[1]; if (!t) return null
   return [...document.querySelectorAll('#radice button, #radice a')].find(e => !e.closest('.guida, .striscia-prova, .barra') && e.textContent.replace(/\s+/g, ' ').includes(t)) ?? null }
-const puntoGuida = p => trovaGuida(p.sel) ?? tastoCitato(p)
+// 2-12: i passi che presentano una pagina intera (senza un punto preciso) illuminano il primo riquadro della pagina
+const puntoGuida = p => trovaGuida(p.sel) ?? tastoCitato(p) ?? (p.dove?.startsWith('p/') ? document.querySelector('#radice .pagina .blocco') : null)
 function vaiGuida (n) {
   S.guida = n; notaAperta = null; salva()
   const p = GUIDA[n]
@@ -363,8 +386,7 @@ function cartaGuida () {
 // ---------- l'ingresso senza tessera: «Attiva la tua demo» ----------
 function ingresso (errore) {
   const casella = h('input', { class: 'casella codice-tessera', type: 'text', inputmode: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'Es. BB-7K4P-2MXZ', 'aria-label': 'Il codice della tessera', maxlength: 16 })
-  const prova = async () => { const c = leggiCodice(casella.value); if (!c) { ingressoErrore('Il codice non torna. Controllatelo sulla tessera: sono due lettere e otto caratteri, come BB-7K4P-2MXZ.'); return }
-    if (!(await codiceVero(c))) { ingressoErrore('Questo codice non è di nessuna tessera. Controllatelo, oppure chiamate Marco al 392 698 0523.'); return }
+  const prova = () => { const c = leggiCodice(casella.value); if (!c) { ingressoErrore('Il codice non torna. Controllatelo sulla tessera: sono due lettere e otto caratteri, come BB-7K4P-2MXZ.'); return }
     location.href = location.pathname + '?t=' + c.codice }
   casella.addEventListener('keydown', e => { if (e.key === 'Enter') prova() })
   return h('div', { class: 'porta ingresso-tessera' }, h('section', { class: 'card' },
@@ -382,7 +404,7 @@ function ingressoErrore (t) { const e = document.getElementById('errore-tessera'
 // ---------- disegna ----------
 function disegna () {
   const r = document.getElementById('radice')
-  if (!N) { r.replaceChildren(ingresso(Q.get('t') ? 'Questo codice non apre nessuna demo. Controllatelo sulla tessera, oppure chiamate Marco al 392 698 0523.' : null)); return }
+  if (!N) { r.replaceChildren(ingresso(Q.get('t') ? 'Il codice non torna. Controllatelo sulla tessera.' : null)); return }
   document.body.dataset.nicchia = N.k
   const [lato, pag] = location.hash.replace(/^#/, '').split('/')
   const vista = lato === 'p' ? app(pag) : lato === 'lista' ? pLista() : porta()
@@ -391,6 +413,8 @@ function disegna () {
   const g = S.guida != null && GUIDA[S.guida]
   if (g && location.hash.replace(/^#/, '') === g.dove) puntoGuida(g)?.classList.add('guida-qui')
   misuraStriscia()
+  // sul telefono la voce della pagina aperta resta visibile nella barra in basso, anche se la barra scorre di lato
+  document.querySelector('.barra a[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
 }
 function misuraStriscia () {
   const st = document.querySelector('.striscia-prova')

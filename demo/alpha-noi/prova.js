@@ -2,9 +2,9 @@
 // Il server di Mirion Alpha (server/nucleo.mjs, lo stesso che andrà su Supabase) gira qui dentro il browser: niente Supabase, niente
 // chiave di Anthropic, l'IA è finta (risposte di esempio). I dati inventati di Studio Rossi (server/esempio.mjs) si salvano solo in
 // questo browser, sotto «alpha-prova:»; «Ricomincia» li rimette come all'inizio. Si accende quando config.json dice { "prova": true }.
-import { creaAlpha } from './server/nucleo.mjs?v=mx55tw9v'
-import { iaFinta } from './server/memoria.mjs?v=mx55tw9v'
-import { esempio } from './server/esempio.mjs?v=mx55tw9v'
+import { creaAlpha } from './server/nucleo.mjs?v=mx65r46e'
+import { iaFinta } from './server/memoria.mjs?v=mx65r46e'
+import { esempio } from './server/esempio.mjs?v=mx65r46e'
 
 // «Mirion Alpha · la vostra» (Marco, 28-11 sera: «la parte su di me la fai a parte»): la stessa app in demo/alpha-noi/, solo «La vostra»,
 // con le sue chiavi nel browser, così le anteprime (demo/alpha/) e i vostri dati veri non si toccano mai
