@@ -282,10 +282,17 @@ function invito (corpo) {
     const azienda = el('input', { class: 'alpha-casella-testo', placeholder: 'Attività (es. Studio Rossi)', 'aria-label': 'Attività' })
     const mail = el('input', { class: 'alpha-casella-testo', type: 'email', placeholder: 'Mail del cliente', 'aria-label': 'Mail del cliente', required: true })
     const err = el('p', { class: 'alpha-errore', role: 'alert' })
+    // B&B (pezzo 6, 2-12-2026): il cliente trova Mirion già pronta per il B&B, con Prenotazioni, Incassi e l'avvio guidato
+    let settore = 'bnb'
+    const scelte = el('div', { class: 'alpha-fila', role: 'radiogroup', 'aria-label': 'Che attività è' }, [['bnb', 'B&B e affitti brevi'], ['', 'Altra attività']].map(([k, t]) => {
+      const b = el('button', { type: 'button', class: 'alpha-chip', role: 'radio', 'aria-checked': String(settore === k), 'aria-pressed': String(settore === k) }, t)
+      b.addEventListener('click', () => { settore = k; scelte.querySelectorAll('button').forEach(x => { const s = x === b; x.setAttribute('aria-checked', String(s)); x.setAttribute('aria-pressed', String(s)) }) })
+      return b
+    }))
     aperta = el('form', { class: 'alpha-tendina', onsubmit: async e => {
       e.preventDefault(); err.textContent = ''
-      try { const r = await chiedi('POST', '/admin/invito', { nome: nome.value, azienda: azienda.value, mail: mail.value }); chiudi(); await copiaInvito(r.cliente); disegna(corpo) } catch (x) { err.textContent = x.message }
-    } }, nome, azienda, mail, err, el('button', { class: 'primario', type: 'submit' }, 'Crea l\'invito'),
+      try { const r = await chiedi('POST', '/admin/invito', { nome: nome.value, azienda: azienda.value, mail: mail.value, settore: settore || undefined }); chiudi(); await copiaInvito(r.cliente); disegna(corpo) } catch (x) { err.textContent = x.message }
+    } }, nome, azienda, mail, scelte, err, el('button', { class: 'primario', type: 'submit' }, 'Crea l\'invito'),
     el('small', { class: 'tenue', testo: 'Il cliente entra con la sua mail e il codice. Poi lo approvi tu.' }))
     su.append(aperta); document.addEventListener('pointerdown', fuori, true); nome.focus()
   })

@@ -5,7 +5,7 @@
 // La pagina riceve gli attrezzi di app.js (x): el, ic, testa, sez, vuoto, avviso, copia, dataBella, oggiISO, server, DATI, cambia,
 // ricarica (rilegge i dati dal server), disegna, api (l'indirizzo del server), prova (true nella prova), tit (può cambiare).
 
-import { METODI, BOLLO_SOPRA, mese as conti, istat, resocontoCsv, istatCsv, tassaDi, contiDi, chiaveComune, tondo, prossimaRicevuta } from './bnb-soldi.js?v=mx6mebur'
+import { METODI, BOLLO_SOPRA, mese as conti, istat, resocontoCsv, istatCsv, tassaDi, contiDi, chiaveComune, tondo, prossimaRicevuta } from './bnb-soldi.js?v=mx6mpvjo'
 
 const FONTE = { airbnb: ['Airbnb', 'airbnb'], booking: ['Booking', 'booking'], vrbo: ['Vrbo', 'vrbo'], smoobu: ['Smoobu', 'altro'], google: ['Google', 'altro'], altro: ['Altro', 'altro'], mano: ['Diretta', 'mano'] }
 const nomeFonte = f => (FONTE[f] ?? FONTE.altro)[0]
@@ -94,6 +94,7 @@ export function pPrenotazioni (x) {
   return [
     testa('Prenotazioni', `Tutti i portali in un calendario solo · letto ${fa(quando)}`,
       el('button', { class: 'quieto', type: 'button', disabled: LEGGE || !collegati, onclick: () => leggiCalendari(x) }, ic('arrows-clockwise'), LEGGE ? 'Leggo i calendari…' : 'Aggiorna adesso')),
+    avvioGuidato(x),
     doppie.map(d => {
       const a = perId[d.a], b = perId[d.b]
       return el('div', { class: 'bnb-doppia', role: 'alert' }, el('div', { class: 'icona-tonda' }, ic('warning')),
@@ -136,7 +137,7 @@ function schedaAlloggio (x, al) {
   }
   const link = LINK[al.id]
   const indirizzo = link ? (x.api ?? '') + link : null
-  return el('div', { class: 'bnb-alloggio' + (aperto ? ' aperto' : '') },
+  return el('div', { class: 'bnb-alloggio' + (aperto ? ' aperto' : ''), id: 'alloggio-' + al.id },
     el('button', { class: 'bnb-alloggio-cima', type: 'button', 'aria-expanded': String(aperto), onclick: () => { APERTO = aperto ? null : al.id; x.disegna() } },
       el('div', { class: 'icona-tonda' }, ic('letto')),
       el('div', { class: 'testo' }, el('b', { testo: al.nome }), el('small', { testo: [al.posti ? `${al.posti} posti` : null, al.comune, al.cin ? 'CIN ' + al.cin : 'CIN da scrivere', `${al.ical?.length ?? 0} calendari`].filter(Boolean).join(' · ') })),
@@ -501,4 +502,49 @@ ${tassa ? `<div class="riga"><span>Imposta di soggiorno, riscossa per conto del 
   const w = window.open('', '_blank')
   if (!w) return x.avviso('Il browser ha bloccato la finestra della ricevuta: permetti le finestre per Mirion e riprova.', 'no')
   w.document.write(html); w.document.close()
+}
+
+// ── pezzo 6: l'avvio guidato (installazione dei clienti) ──────────────────────
+// Un riquadro in cima a Prenotazioni con i passi per partire; ogni passo si spunta da solo quando Mirion vede che è fatto (solo il
+// calendario di Mirion nei portali lo segna l'host, perché Mirion non lo può vedere). Sparisce quando l'host lo chiude.
+export function passiAvvio (DATI) {
+  const alloggi = DATI.raccolte?.alloggi ?? []
+  const arrivi = DATI.raccolte?.arrivi ?? []
+  const comuni = [...new Set(alloggi.map(a => a.comune).filter(Boolean))]
+  const avvio = DATI.bnb?.avvio ?? {}
+  const i = DATI.bnb?.intestazione ?? {}
+  return [
+    { id: 'alloggi', fatto: alloggi.length > 0 && alloggi.every(a => a.nome && a.comune && a.cin), titolo: 'Scrivi i tuoi alloggi', testo: 'Nome, posti letto, Comune e CIN di ogni camera o appartamento.', dove: 'alloggio' },
+    { id: 'calendari', fatto: alloggi.some(a => a.ical?.length), titolo: 'Collega i calendari di Airbnb e Booking', testo: 'Incolla il link iCal di ogni portale: le prenotazioni arrivano da sole.', dove: 'alloggio' },
+    { id: 'uscita', fatto: Boolean(avvio.uscita), titolo: 'Metti il calendario di Mirion nei portali', testo: 'Così una notte presa su Booking si chiude anche su Airbnb. Quando l\'hai incollato, segnalo fatto.', dove: 'alloggio', aMano: true },
+    { id: 'tassa', fatto: comuni.length > 0 && comuni.every(c => Number(DATI.bnb?.tassa?.[chiaveComune(c)]?.euro) > 0), titolo: 'Scrivi le regole della tassa di soggiorno', testo: 'Euro a notte, notti massime ed esenti, dal regolamento del tuo Comune.', dove: 'incassi' },
+    { id: 'ricevute', fatto: Boolean(i.nome && i.cf), titolo: 'Chi firma le ricevute', testo: 'Nome e codice fiscale, una volta sola.', dove: 'incassi' },
+    { id: 'modulo', fatto: arrivi.some(a => a.modulo?.mandato), titolo: 'Manda il modulo al primo ospite', testo: 'In «Schedine per la Questura», qui sotto: un link su WhatsApp e l\'ospite scrive i suoi dati.', dove: 'schedine' },
+    { id: 'schedina', fatto: arrivi.some(a => ['pronta', 'caricata'].includes(a.schedina?.stato)), titolo: 'Prepara la prima schedina', testo: 'Controlli i dati, scarichi il file e lo carichi su Alloggiati Web con il tuo accesso.', dove: 'schedine' }
+  ]
+}
+
+function avvioGuidato (x) {
+  const { el, ic, DATI, tit } = x
+  const avvio = DATI.bnb?.avvio
+  if (!tit || !avvio || avvio.chiuso) return null
+  const passi = passiAvvio(DATI)
+  const fatti = passi.filter(p => p.fatto).length
+  const vai = p => {
+    if (p.dove === 'incassi') { location.hash = 'incassi'; return }
+    if (p.dove === 'alloggio') { const al = DATI.raccolte?.alloggi?.[0]; if (al) { APERTO = al.id; x.disegna() } setTimeout(() => document.getElementById(al ? 'alloggio-' + al.id : '')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); if (!al) document.querySelector('.bnb-alloggio, .sez:last-of-type')?.scrollIntoView({ behavior: 'smooth' }); return }
+    document.querySelector('.bnb-schedina, .sez')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+  const segna = (k, v) => x.cambia(d => { d.bnb ??= {}; d.bnb.avvio = { ...(d.bnb.avvio ?? {}), [k]: v } })
+  return el('div', { class: 'bnb-avvio' },
+    el('div', { class: 'bnb-avvio-cima' },
+      el('div', {}, el('b', { testo: fatti === passi.length ? 'Mirion è pronto per il tuo B&B' : 'Per partire' }), el('small', { testo: fatti === passi.length ? 'Hai fatto tutti i passi. Se ti serve una mano, scrivi a Marco.' : `${fatti} passi su ${passi.length}. Mirion li spunta da solo quando li fai.` })),
+      el('button', { class: 'quieto', type: 'button', onclick: () => segna('chiuso', new Date().toISOString()) }, fatti === passi.length ? ic('check') : ic('x'), fatti === passi.length ? 'Chiudi' : 'Nascondi')),
+    el('div', { class: 'barretta' }, el('i', { style: { width: Math.round(fatti / passi.length * 100) + '%' } })),
+    el('ol', { class: 'bnb-avvio-passi' }, passi.map(p => el('li', { class: p.fatto ? 'fatto' : '' },
+      el('span', { class: 'bnb-avvio-segno' }, p.fatto ? ic('check') : null),
+      el('div', { class: 'testo' }, el('b', { testo: p.titolo }), p.fatto ? null : el('small', { testo: p.testo })),
+      p.fatto ? null : el('div', { class: 'azioni' },
+        p.aMano ? el('button', { class: 'quieto', type: 'button', onclick: () => segna('uscita', new Date().toISOString()) }, ic('check'), 'Fatto') : null,
+        el('button', { class: 'quieto', type: 'button', onclick: () => vai(p) }, ic('arrow-right'), 'Vai'))))))
 }

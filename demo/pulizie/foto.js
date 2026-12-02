@@ -29,6 +29,7 @@ export async function salvaFoto (file) {
   return id
 }
 export async function leggiFoto (id) { try { return await attendi((await negozio('readonly')).get(id)) } catch { return null } }
+export async function mettiFoto (id, blob) { await attendi((await negozio('readwrite')).put(blob, id)) }
 export async function togliFoto (id) { try { await attendi((await negozio('readwrite')).delete(id)) } catch {} }
 export async function tutteLeFoto () {
   const s = await negozio('readonly')

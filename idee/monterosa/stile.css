@@ -542,3 +542,16 @@ a.bot { text-decoration: none; }
 .inc-giorni .inc-tr { grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr)); }
 .inc-tr.vuota { color: var(--tenue); }
 .inc-regola { margin-top: 10px; } .inc-regola > summary { list-style: none; cursor: pointer; } .inc-regola > summary::-webkit-details-marker { display: none; }
+
+/* l'avvio guidato (pezzo 6 del B&B) */
+.bnb-avvio { margin: 4px 0 14px; padding: 16px 18px; border-radius: var(--r2); background: color-mix(in srgb, var(--t) 13%, transparent); border: 1px solid color-mix(in srgb, var(--t) 40%, transparent); display: grid; gap: 12px; }
+.bnb-avvio-cima { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; } .bnb-avvio-cima b { display: block; font-size: 17px; } .bnb-avvio-cima small { color: var(--sub); }
+.bnb-avvio-passi { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.bnb-avvio-passi li { display: flex; gap: 12px; align-items: center; padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,.06); }
+.bnb-avvio-passi li:last-child { border-bottom: 0; }
+.bnb-avvio-passi .testo { flex: 1; min-width: 0; } .bnb-avvio-passi .testo b { display: block; } .bnb-avvio-passi .testo small { color: var(--sub); }
+.bnb-avvio-passi li.fatto .testo b { color: var(--tenue); text-decoration: line-through; }
+.bnb-avvio-segno { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--t); display: grid; place-items: center; flex: none; }
+.bnb-avvio-passi li.fatto .bnb-avvio-segno { background: linear-gradient(135deg, var(--t), var(--t2)); border-color: transparent; color: var(--fondo); }
+.bnb-avvio-segno .ic { width: 14px; height: 14px; }
+@media (max-width: 760px) { .bnb-avvio-passi li { flex-wrap: wrap; } .bnb-avvio-passi .azioni { flex-basis: 100%; justify-content: flex-start; padding-left: 36px; } }

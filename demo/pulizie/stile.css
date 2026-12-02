@@ -210,3 +210,20 @@ table.conto tfoot td { font-weight: 800; font-size: 16px; border-bottom: 0; }
   .app { display: block; } .corpo { padding: 0; }
   :root { --sub: #444; --bordo: #ccc; --ink: #000; }
 }
+
+/* ---------- collegata al server di Mirion (server.js) ---------- */
+.stato-server { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--sub); }
+.stato-server .luce { width: 8px; height: 8px; border-radius: 50%; background: #5fd39a; box-shadow: 0 0 0 3px color-mix(in srgb, #5fd39a 25%, transparent); flex: none; }
+.stato-server.attesa .luce { background: #ffb35c; box-shadow: 0 0 0 3px color-mix(in srgb, #ffb35c 25%, transparent); }
+.solo-tel { display: flex; }
+@media (min-width: 900px) { .solo-tel { display: none; } }
+.codice-grande { font: 800 32px/1.1 "Bricolage Grotesque", sans-serif; letter-spacing: .08em; text-align: center; padding: 18px; border-radius: 18px; background: var(--carta2); border: 1px dashed var(--bordo); user-select: all; }
+/* la pagina dell'host: senza menu, chiara, si aggiorna da sola */
+.vista-sola { max-width: 1100px; margin: 0 auto; padding: 22px 16px 40px; }
+.vista-sola h1 { margin: 2px 0 0; }
+.foto-griglia.piccole { grid-template-columns: repeat(auto-fill, 68px); margin-top: 6px; }
+.foto-griglia.piccole .foto { border-radius: 10px; display: block; }
+.lavoro-host { align-items: flex-start; flex-wrap: wrap; }
+.lavoro-host > .pill { flex: 0 0 auto; }
+@media (max-width: 699px) { .lavoro-host > .pill { margin-left: 56px; } .lavoro-host .t { flex-basis: calc(100% - 60px); } }
+.lavoro-host .t small { display: block; }

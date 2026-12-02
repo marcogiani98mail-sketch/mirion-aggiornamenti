@@ -1,6 +1,6 @@
 // I dati inventati di Mirion Alpha (Studio Rossi e la sua squadra), uguali per il server locale (prova/locale.mjs) e per la prova nel
 // browser (app/prova.js, senza server e senza API). Riceve chiama(metodo, percorso, { token, corpo, query }) → corpo della risposta.
-import { ICAL_ESEMPIO } from './bnb-esempio.mjs?v=mx6mebur'
+import { ICAL_ESEMPIO } from './bnb-esempio.mjs?v=mx6mpvjo'
 export async function esempio (chiama) {
   const { token: adm } = await chiama('POST', '/admin/reclama', { corpo: { parola: 'prova-locale-alpha' } })
   const inv = async (nome, mail, azienda) => (await chiama('POST', '/admin/invito', { token: adm, corpo: { nome, mail, azienda } })).cliente
@@ -116,7 +116,7 @@ export async function esempio (chiama) {
       regole: ['Check-out entro le 10:30', 'Animali solo nella camera Glicine'], sezioni: { recensioni: { firma: 'Paola del Glicine', promessa: 'La colazione è fatta in casa' } }
     },
     // pezzo 5: le regole della tassa di soggiorno e l'intestazione delle ricevute (valori d'esempio della prova, non del Comune vero)
-    bnb: { tassa: { ISEO: { euro: 1.5, maxNotti: 7, sottoEta: 14, mesi: [] } }, intestazione: { nome: 'B&B Il Glicine di Paola Bianchi', indirizzo: 'Via dei Colli 12, Iseo (BS)', cf: '' } },
+    bnb: { avvio: { iniziato: ora }, tassa: { ISEO: { euro: 1.5, maxNotti: 7, sottoEta: 14, mesi: [] } }, intestazione: { nome: 'B&B Il Glicine di Paola Bianchi', indirizzo: 'Via dei Colli 12, Iseo (BS)', cf: '' } },
     raccolte: {
       alloggi: [
         { id: 'a1', nome: 'Camera Lavanda', posti: 2, indirizzo: 'Via dei Colli 12', comune: 'Iseo', cin: 'IT017085C2ESEMPIO1', wifi: 'Glicine-1', creato: ora, ical: [{ fonte: 'airbnb', url: ICAL_ESEMPIO.lavanda.airbnb }, { fonte: 'booking', url: ICAL_ESEMPIO.lavanda.booking }] },

@@ -2,29 +2,41 @@
 // Marco, 2-12-2026: «sviluppala» (dopo la pagina «Per chi pulisce» della demo B&B). Mirion si mette SOPRA quello che gli host usano
 // già: legge i loro calendari (iCal di Airbnb, Booking, Smoobu…) e ne fa il giro del giorno, la checklist con le foto, la biancheria,
 // i guasti, i check-in con le chiavi, le ore e il conto del mese per ogni host. I messaggi sono pronti: li manda la persona.
-// Questa prima versione tiene tutto nel telefono (localStorage per i dati, IndexedDB per le foto), con backup da scaricare;
-// la sincronizzazione fra più telefoni, i link per gli host e la lettura automatica dei calendari passano dal server (da fare).
+// Senza entrare tiene tutto nel telefono (localStorage per i dati, IndexedDB per le foto), con backup da scaricare.
+// Entrati con il codice (server.js, pulizie/server): la squadra lavora sugli stessi dati, ognuno dal suo telefono, il server legge da
+// solo i calendari degli host e ogni host ha il suo link per vedere in diretta le pulizie con le foto (Marco, 2-12-2026: «andiamo avanti»).
 import { ic as icona } from './icone.js'
 import PROPRIE from './icone-proprie.js'
 import * as L from './logica.js'
 import { statoDiProva, statoVuoto, CHECKLIST, MANCA_SPESSO, COLORI, VERSIONE } from './dati.js'
-import { salvaFoto, leggiFoto, togliFoto, tutteLeFoto } from './foto.js'
+import { salvaFoto, leggiFoto, togliFoto } from './foto.js'
+import { creaServer } from './server.js'
 
 const MEMO = 'mirion-pulizie:v1'
-// il server che legge i calendari al posto del browser (Airbnb e Booking non lasciano leggere i loro .ics da una pagina web);
-// arriva con il server di Mirion: finché è null, i calendari si caricano con il file .ics
-const PONTE_CALENDARI = null
 
 // ---------- lo stato ----------
 const Q = new URLSearchParams(location.search)
 const OGGI = /^\d{4}-\d{2}-\d{2}$/.test(Q.get('oggi') ?? '') ? Q.get('oggi') : L.giorno() // ?oggi=AAAA-MM-GG solo per le anteprime
+// il link dell'host (#h/<chiave>) apre solo la sua pagina: niente prova, niente dati nel suo telefono
+const VISTA_HOST = /^#h\/([A-Za-z0-9_-]{24,60})$/.exec(location.hash)?.[1] ?? null
 let S
 try { S = JSON.parse(localStorage.getItem(MEMO)) } catch {}
 // la prima volta, e con ?prova, si parte dalla prova (Pulito Canavese); «Parti da zero» in «Altro» la toglie
-if (!S || S.v !== VERSIONE || Q.has('prova')) { S = statoDiProva(OGGI); try { localStorage.setItem(MEMO, JSON.stringify(S)) } catch {} }
+if (!VISTA_HOST && (!S || S.v !== VERSIONE || (Q.has('prova') && !S.collegata))) { S = statoDiProva(OGGI); try { localStorage.setItem(MEMO, JSON.stringify(S)) } catch {} }
 let chi = (() => { try { return localStorage.getItem(MEMO + ':chi') || 'tutte' } catch { return 'tutte' } })()
-function salva () { try { localStorage.setItem(MEMO, JSON.stringify(S)) } catch (e) { avviso('Spazio pieno nel telefono: scaricate un backup in «Altro».') } }
-function tema () { document.documentElement.dataset.tema = S.tema === 'chiaro' ? 'chiaro' : 'scuro'; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', S.tema === 'chiaro' ? '#f7f1f8' : '#0f0a11') }
+const scriviStato = () => { try { localStorage.setItem(MEMO, JSON.stringify(S)) } catch (e) { avviso('Spazio pieno nel telefono: scaricate un backup in «Altro».') } }
+// il server di Mirion (server.js): parte solo se config.json dice dove sta e se in questo telefono si è entrati con il codice
+const SRV = creaServer({
+  prendi: () => S,
+  metti: N => { S = N; S.collegata = true; scriviStato(); tema() },
+  ridisegna: cambiate => {
+    const scrive = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.querySelector('.velo')
+    if (cambiate && !scrive) disegna(); else for (const e of document.querySelectorAll('[data-stato-server]')) e.replaceWith(statoServer())
+  }
+})
+function salva () { scriviStato(); SRV.cambiato() }
+const ruolo = () => SRV.dentro ? SRV.stato.ruolo : 'titolare'
+function tema () { if (!S) return; document.documentElement.dataset.tema = S.tema === 'chiaro' ? 'chiaro' : 'scuro'; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', S.tema === 'chiaro' ? '#f7f1f8' : '#0f0a11') }
 
 // ---------- utilità ----------
 function ic (nome, op) {
@@ -91,16 +103,18 @@ function disegna () {
   const y = disegna.ultima === location.hash ? scrollY : 0
   disegna.ultima = location.hash
   const sezione = { lavoro: 'oggi', alloggio: 'alloggi', conto: 'conti', 'host': 'conti', vista: 'conti' }[pag] ?? pag
-  const pagine = { oggi: paginaOggi, settimana: paginaSettimana, alloggi: paginaAlloggi, alloggio: paginaAlloggio, conti: paginaConti, conto: paginaConto, host: paginaHost, vista: paginaVista, scorte: paginaScorte, altro: paginaAltro, lavoro: paginaLavoro }
+  const pagine = { oggi: paginaOggi, settimana: paginaSettimana, alloggi: paginaAlloggi, alloggio: paginaAlloggio, conti: paginaConti, conto: paginaConto, host: paginaHost, vista: paginaVista, scorte: paginaScorte, altro: paginaAltro, lavoro: paginaLavoro, entra: paginaEntra, admin: paginaAdmin }
+  if (ruolo() !== 'titolare' && ['conti', 'conto', 'host', 'vista'].includes(pag)) { location.replace('#oggi'); return }
   const corpo = (pagine[pag] ?? paginaOggi)(...arg)
-  const voci = PAGINE.map(([k, n, i]) => h('a', { href: '#' + k, 'aria-current': sezione === k ? 'page' : null }, ic(i), n))
+  const voci = PAGINE.filter(([k]) => k !== 'conti' || ruolo() === 'titolare').map(([k, n, i]) => h('a', { href: '#' + k, 'aria-current': sezione === k ? 'page' : null, 'data-k': k }, ic(i), n))
   radice.replaceChildren(h('div', { class: 'app' },
-    h('nav', { class: 'lato', 'aria-label': 'Sezioni' }, h('div', { class: 'marchio' }, h('span', { class: 'logo' }, ic('scopa')), h('div', {}, 'Mirion Pulizie', h('small', {}, S.ditta.nome))), voci, h('div', { class: 'piede' }, S.demo ? 'Dati di prova inventati' : 'I dati restano in questo dispositivo')),
+    h('nav', { class: 'lato', 'aria-label': 'Sezioni' }, h('div', { class: 'marchio' }, h('span', { class: 'logo' }, ic('scopa')), h('div', {}, 'Mirion Pulizie', h('small', {}, S.ditta.nome))), voci, h('div', { class: 'piede' }, SRV.dentro ? statoServer() : S.demo ? 'Dati di prova inventati' : 'I dati restano in questo dispositivo')),
     h('main', { class: 'corpo' },
-      h('div', { class: 'testa' }, h('div', { class: 'marchio' }, h('span', { class: 'logo' }, ic('scopa')), h('span', {}, S.ditta.nome)), sceltaChi()),
-      S.demo ? h('div', { class: 'striscia-prova' }, ic('sparkle'), h('span', {}, h('b', {}, 'Prova: '), 'Pulito Canavese, gli host e gli ospiti sono inventati. Toccate tutto.'), h('span', { class: 'spazio' }), h('a', { href: '#altro', class: 'bot piccolo leggero' }, 'Parti da zero')) : null,
+      h('div', { class: 'testa' }, h('div', { class: 'marchio' }, h('span', { class: 'logo' }, ic('scopa')), h('span', {}, S.ditta.nome)), SRV.dentro ? h('div', { class: 'solo-tel' }, statoServer()) : null, sceltaChi()),
+      SRV.stato?.uscito && !SRV.dentro ? h('div', { class: 'striscia-prova' }, ic('warning'), h('span', {}, h('b', {}, 'Siete usciti: '), SRV.stato.uscito), h('span', { class: 'spazio' }), h('a', { href: '#entra', class: 'bot piccolo pieno' }, 'Rientra')) : null,
+      S.demo ? h('div', { class: 'striscia-prova' }, ic('sparkle'), h('span', {}, h('b', {}, 'Prova: '), 'Pulito Canavese, gli host e gli ospiti sono inventati. Toccate tutto.'), h('span', { class: 'spazio' }), SRV.acceso ? h('a', { href: '#entra', class: 'bot piccolo pieno' }, ic('lock'), 'Entra con il codice') : null, h('a', { href: '#altro', class: 'bot piccolo leggero' }, 'Parti da zero')) : null,
       corpo),
-    h('nav', { class: 'giu', 'aria-label': 'Sezioni' }, voci.filter((_, i) => i !== 4).map(v => v.cloneNode(true)))))
+    h('nav', { class: 'giu', 'aria-label': 'Sezioni' }, (voci.length > 5 ? voci.filter(v => v.dataset.k !== 'scorte') : voci).map(v => v.cloneNode(true)))))
   scrollTo(0, y)
   caricaFoto()
 }
@@ -262,9 +276,9 @@ function segnaManca (l, cosa) {
 function grigliaFoto (s, tipi) {
   s.foto ??= []
   return h('div', { class: 'foto-griglia' },
-    s.foto.map(f => h('div', { class: 'foto', 'data-foto': f.id }, h('span', {}, f.quando), h('button', { type: 'button', 'aria-label': 'Togli la foto', onclick: async () => { s.foto = s.foto.filter(x => x.id !== f.id); await togliFoto(f.id); salva(); disegna() } }, ic('x')))),
+    s.foto.map(f => h('div', { class: 'foto', 'data-foto': f.id }, h('span', {}, f.quando), h('button', { type: 'button', 'aria-label': 'Togli la foto', onclick: async () => { s.foto = s.foto.filter(x => x.id !== f.id); await togliFoto(f.id); SRV.fotoTolta(f.id); salva(); disegna() } }, ic('x')))),
     tipi.map(t => h('label', {}, ic('camera'), `Foto ${t}`, h('input', { type: 'file', accept: 'image/*', capture: 'environment', multiple: true, onchange: async e => {
-      for (const file of e.target.files) { try { s.foto.push({ id: await salvaFoto(file), quando: t, ora: new Date().toISOString() }) } catch { avviso('Questa foto non si legge.') } }
+      for (const file of e.target.files) { try { const id = await salvaFoto(file); s.foto.push({ id, quando: t, ora: new Date().toISOString() }); SRV.fotoNuova(id) } catch { avviso('Questa foto non si legge.') } }
       salva(); disegna()
     } }))))
 }
@@ -273,7 +287,7 @@ const URLFOTO = new Map()
 async function caricaFoto () {
   for (const el of document.querySelectorAll('[data-foto]')) {
     const id = el.dataset.foto
-    if (!URLFOTO.has(id)) { const b = await leggiFoto(id); if (b) URLFOTO.set(id, URL.createObjectURL(b)) }
+    if (!URLFOTO.has(id)) { const b = (await leggiFoto(id)) ?? (await SRV.foto(id)); if (b) URLFOTO.set(id, URL.createObjectURL(b)) }
     if (URLFOTO.has(id)) el.style.backgroundImage = `url("${URLFOTO.get(id)}")`
   }
 }
@@ -292,7 +306,7 @@ function nuovoGuasto (l) {
     if (!testo.value.trim()) { avviso('Scrivete cosa non va.'); return false }
     (async () => {
       const g = { id: nuovoId('gu'), alloggioId: l?.alloggio.id ?? sceltaA.value, data: OGGI, testo: testo.value.trim(), persona: l?.persona ?? (chi !== 'tutte' ? chi : S.persone[0]?.id), stato: 'aperto', urgente }
-      if (fotoFile) try { g.foto = await salvaFoto(fotoFile) } catch {}
+      if (fotoFile) try { g.foto = await salvaFoto(fotoFile); SRV.fotoNuova(g.foto) } catch {}
       S.guasti.unshift(g); salva(); disegna(); mostraGuasto(g)
     })()
   }, 'pieno']])
@@ -425,8 +439,10 @@ function cartaCalendari (a) {
       salva(); disegna(); avviso(`Letti ${ev.filter(x => !x.chiuso).length} soggiorni${r.cambi.length ? `, ${r.cambi.length} cambi` : ''}.`)
     })
   }
+  const errori = (S.erroriCalendari ?? []).filter(e => e.alloggio === a.nome)
   return h('section', { class: 'card pila' }, h('h2', {}, ic('calendar-dots'), 'Il calendario dell\'host'),
-    h('p', { class: 'tenue' }, 'Mirion legge solo quando l\'alloggio è occupato: niente nomi né dati degli ospiti dal calendario.'),
+    h('p', { class: 'tenue' }, SRV.dentro ? 'Lo legge il server di Mirion da solo, più volte al giorno: solo quando l\'alloggio è occupato, niente nomi né dati degli ospiti.' : 'Mirion legge solo quando l\'alloggio è occupato: niente nomi né dati degli ospiti dal calendario.'),
+    errori.map(e => h('div', { class: 'avviso-cambio' }, ic('warning'), h('div', { class: 'spazio' }, h('b', {}, `${e.fonte || 'Calendario'}: non si legge`), h('div', { class: 'tenue' }, e.errore)))),
     (a.calendari ?? []).length ? h('div', {}, a.calendari.map((c, i) => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic('calendar-dots')), h('div', { class: 't' }, h('b', {}, c.fonte), h('small', { style: { wordBreak: 'break-all' } }, c.url)), h('button', { class: 'bot piccolo leggero', type: 'button', 'aria-label': 'Scollega', onclick: () => { a.calendari.splice(i, 1); salva(); disegna() } }, ic('x'))))) : h('p', { class: 'sotto' }, 'Nessun calendario collegato.'),
     h('div', { class: 'riga' }, bot('Collega un link', aggiungi, '', 'plus'), h('label', { class: 'bot' }, ic('upload-simple'), 'Carica un file .ics', h('input', { type: 'file', accept: '.ics,text/calendar', class: 'nascosto', onchange: daFile }))),
     h('div', {}, h('div', { class: 'sopra' }, 'Prossimi soggiorni'), pren.length ? pren.map(p => h('div', { class: 'voce' }, h('div', { class: 't' }, h('b', {}, `${L.dataBreve(p.arrivo)} → ${L.dataBreve(p.partenza)}`), h('small', {}, [p.nome, p.fonte, p.ospiti ? p.ospiti + ' persone' : null].filter(Boolean).join(' · '))), bot('', () => modificaPrenotazione(p), 'piccolo leggero', 'pencil-simple'))) : h('p', { class: 'tenue' }, 'Nessuno.'),
@@ -450,6 +466,16 @@ function modificaPrenotazione (p) {
 // Leggere i calendari dal link: lo fa il server (i portali non lasciano leggere i .ics da una pagina web). Nella prova si vede
 // cosa succede quando un host cambia una prenotazione.
 async function aggiornaCalendari () {
+  if (SRV.dentro) {
+    avviso('Leggo i calendari degli host…')
+    try {
+      const r = await SRV.calendari(true)
+      if (r?.saltato) { avviso('I calendari li ho appena letti: riprovate fra un minuto.'); return }
+      const err = r?.errori ?? []
+      avviso(`${r?.letti ?? 0} calendari letti${r?.cambi?.length ? `, ${r.cambi.length} cambi: li trovate nel giro di oggi` : ', nessun cambio'}${err.length ? `. ${err.length} non rispondono: li vedete negli alloggi.` : '.'}`)
+    } catch (e) { avviso(e.message) }
+    disegna(); return
+  }
   if (S.demo) {
     const p = S.prenotazioni.find(x => x.alloggioId === 'l2' && x.arrivo === L.piuGiorni(OGGI, 2))
     if (p && !S.cambi.some(c => c.prova)) {
@@ -459,16 +485,8 @@ async function aggiornaCalendari () {
     S.ultimoAggiornamento = new Date().toISOString(); salva(); disegna(); avviso('Calendari letti: 1 cambio (Casa Banchette 1). Lo trovate nel giro di oggi.')
     return
   }
-  if (!PONTE_CALENDARI) { finestra('Calendari dal link', [h('p', { class: 'sotto' }, 'La lettura automatica dei link arriva con il collegamento al server di Mirion. Per ora, in ogni alloggio, «Carica un file .ics»: lo scaricate dal link del calendario e lo caricate qui.')], [['Ho capito', () => {}]]); return }
-  let n = 0
-  for (const a of S.alloggi) for (const c of a.calendari ?? []) {
-    try {
-      const t = await (await fetch(PONTE_CALENDARI + '?u=' + encodeURIComponent(c.url))).text()
-      const r = L.unisciCalendario(S.prenotazioni, a.id, c.fonte, L.leggiIcal(t), OGGI)
-      S.prenotazioni = r.prenotazioni; S.cambi.push(...r.cambi.map(x => ({ ...x, quando: new Date().toISOString(), letto: false }))); n += r.cambi.length
-    } catch { avviso(`${a.nome}: il calendario ${c.fonte} non risponde.`) }
-  }
-  S.ultimoAggiornamento = new Date().toISOString(); salva(); disegna(); avviso(n ? `${n} cambi nei calendari.` : 'Nessun cambio.')
+  // i portali non lasciano leggere i .ics da una pagina web: i link li legge il server di Mirion, quando si è entrati con il codice
+  finestra('Calendari dal link', [h('p', { class: 'sotto' }, SRV.acceso ? 'I link dei calendari li legge il server di Mirion: entrate con il codice della vostra ditta e si aggiornano da soli. Senza codice, in ogni alloggio «Carica un file .ics».' : 'In ogni alloggio, «Carica un file .ics»: lo scaricate dal link del calendario e lo caricate qui.')], SRV.acceso ? [['Entra con il codice', () => vai('entra'), 'pieno'], ['Più tardi', () => {}]] : [['Ho capito', () => {}]])
 }
 
 // ---------- host e conti ----------
@@ -502,7 +520,7 @@ function paginaConto (hostId, m) {
   return h('div', { class: 'pila' },
     h('a', { class: 'indietro non-stampa', href: '#conti' }, ic('arrow-left'), 'Host e conti'),
     h('div', { class: 'riga' }, h('div', { class: 'spazio' }, h('div', { class: 'sopra' }, `Conto di ${L.nomeMese(m)}`), h('h1', {}, c.host.nome), h('p', { class: 'sotto' }, `${S.ditta.nome} · ${c.pulizie} pulizie, ${c.checkin} check-in di persona${c.inProgramma ? `, ${c.inProgramma} ancora in programma` : ''}.`)),
-      h('a', { class: 'bot piccolo leggero non-stampa', href: '#vista/' + hostId }, ic('eye'), 'Come lo vede l\'host')),
+      h('a', { class: 'bot piccolo leggero non-stampa', href: '#vista/' + hostId }, ic('eye'), 'Come lo vede l\'host'), SRV.dentro ? bot('Il suo link', () => linkHost(host(hostId)), 'piccolo leggero non-stampa', 'paper-plane-right') : null),
     h('div', { class: 'griglia due' },
       h('section', { class: 'card' }, h('table', { class: 'conto' },
         h('thead', {}, h('tr', {}, h('th', {}, 'Giorno'), h('th', {}, 'Cosa'), h('th', {}, 'Euro'))),
@@ -545,7 +563,7 @@ function paginaVista (hostId) {
   const c = L.contoHost(S, hostId, L.mese(OGGI), OGGI)
   return h('div', { class: 'pila' },
     h('a', { class: 'indietro', href: `#conto/${hostId}/${L.mese(OGGI)}` }, ic('arrow-left'), 'Il conto'),
-    h('div', { class: 'striscia-prova' }, ic('eye'), h('span', {}, h('b', {}, 'Anteprima: '), `così ${x.nome} vedrà la sua pagina. Il link da mandargli arriva con il collegamento al server.`)),
+    h('div', { class: 'striscia-prova' }, ic('eye'), h('span', {}, h('b', {}, 'Anteprima: '), SRV.dentro ? `così ${x.nome} vede la sua pagina, in diretta, con le foto delle pulizie.` : `così ${x.nome} vedrà la sua pagina. Il link da mandargli arriva entrando con il codice della ditta.`), h('span', { class: 'spazio' }), SRV.dentro ? bot('Il link per ' + x.nome, () => linkHost(x), 'piccolo pieno', 'paper-plane-right') : null),
     h('div', { class: 'card pila vista-host' },
       h('div', { class: 'sopra' }, `${S.ditta.nome} per ${x.nome}`), h('h1', {}, 'Le pulizie dei vostri alloggi'),
       h('div', { class: 'numeri' }, h('div', { class: 'num caldo' }, h('b', {}, L.euro(c.totale)), h('small', {}, `${L.nomeMese(L.mese(OGGI))} finora`)), h('div', { class: 'num' }, h('b', {}, c.pulizie), h('small', {}, 'Pulizie')), h('div', { class: 'num' }, h('b', {}, c.checkin), h('small', {}, 'Check-in')), h('div', { class: 'num' }, h('b', {}, S.guasti.filter(g => suoi.some(a => a.id === g.alloggioId) && g.stato !== 'risolto').length), h('small', {}, 'Guasti aperti'))),
@@ -607,12 +625,14 @@ function paginaAltro () {
         }, 'piccolo', 'user-plus')),
         h('div', {}, S.persone.map(p => h('div', { class: 'voce' }, faccia(p.id), h('div', { class: 't' }, h('b', {}, p.nome), h('small', {}, `${S.alloggi.filter(a => a.persona === p.id).length} alloggi di solito`)),
           h('div', { class: 'chips' }, COLORI.map(c => h('button', { type: 'button', class: 'chip', style: { padding: '0', width: '28px', minHeight: '28px', height: '28px', background: c, borderColor: p.colore === c ? 'var(--ink)' : 'transparent' }, 'aria-label': 'Colore', onclick: () => { p.colore = c; salva(); disegna() } }))),
-          S.persone.length > 1 ? h('button', { class: 'bot piccolo leggero', type: 'button', 'aria-label': 'Togli ' + p.nome, onclick: () => { S.persone = S.persone.filter(x => x !== p); for (const a of S.alloggi) if (a.persona === p.id) a.persona = null; salva(); disegna() } }, ic('trash')) : null))),
-          h('p', { class: 'tenue' }, 'Per ora ognuno usa la stessa app su questo dispositivo. Con il server, ognuno avrà il suo telefono e vedrà solo il suo giro.')),
+          SRV.dentro && ruolo() === 'titolare' ? bot('', () => codiceTelefono(p), 'piccolo', 'device-mobile') : null,
+          S.persone.length > 1 && ruolo() === 'titolare' ? h('button', { class: 'bot piccolo leggero', type: 'button', 'aria-label': 'Togli ' + p.nome, onclick: () => { S.persone = S.persone.filter(x => x !== p); for (const a of S.alloggi) if (a.persona === p.id) a.persona = null; salva(); disegna() } }, ic('trash')) : null))),
+          h('p', { class: 'tenue' }, SRV.dentro ? (ruolo() === 'titolare' ? 'Con il tasto del telefono date a ognuno il suo codice: entra dal suo telefono, vede il giro di tutti e segna il suo. I conti li vedete solo voi.' : 'Siete entrati con il vostro codice: vedete il giro di tutti, i conti li vede il titolare.') : 'Senza codice ognuno usa la stessa app su questo dispositivo. Entrati con il codice, ognuno ha il suo telefono sugli stessi dati.')),
         h('section', { class: 'card pila' }, h('h2', {}, ic('sparkle'), 'Aspetto'), h('div', { class: 'chips' }, [['scuro', 'Scuro'], ['chiaro', 'Chiaro, per il sole']].map(([k, n]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String((S.tema ?? 'scuro') === k), onclick: () => { S.tema = k; salva(); tema(); disegna() } }, n))))),
       h('div', { class: 'pila' },
-        h('section', { class: 'card pila' }, h('h2', {}, ic('download-simple'), 'I vostri dati'),
+        SRV.dentro ? cartaServer(scarica) : h('section', { class: 'card pila' }, h('h2', {}, ic('download-simple'), 'I vostri dati'),
           h('p', { class: 'sotto' }, 'Tutto resta in questo dispositivo: niente va su internet. Scaricate un backup ogni tanto, e se cambiate telefono caricatelo sul nuovo.'),
+          SRV.acceso ? h('div', { class: 'riga' }, h('a', { class: 'bot pieno', href: '#entra' }, ic('lock'), 'Entra con il codice'), h('span', { class: 'tenue' }, 'Per la squadra su più telefoni, i calendari letti da soli e il link per gli host.')) : null,
           h('div', { class: 'riga' }, bot('Scarica il backup', scarica, '', 'download-simple'), h('label', { class: 'bot' }, ic('upload-simple'), 'Carica un backup', h('input', { type: 'file', accept: 'application/json,.json', class: 'nascosto', onchange: carica }))),
           h('div', { class: 'riga' },
             S.demo ? bot('Parti da zero con i vostri dati', () => finestra('Partire da zero?', [h('p', { class: 'sotto' }, 'Spariscono Pulito Canavese e i dati di prova. Poi aggiungete i vostri host e alloggi.')], [['Parti da zero', () => { S = statoVuoto(); salva(); tema(); vai('alloggi'); disegna() }, 'pieno'], ['Annulla', () => {}]]), 'pieno') : null,
@@ -621,14 +641,160 @@ function paginaAltro () {
           h('ul', { class: 'sotto', style: { margin: 0, paddingLeft: '18px', display: 'grid', gap: '6px' } },
             h('li', {}, 'Degli ospiti tenete solo quello che serve: cognome, numero di persone, lingua, ora d\'arrivo.'),
             h('li', {}, 'Niente foto di documenti, di persone o di oggetti personali degli ospiti. I documenti passano dal check-in online dell\'host.'),
-            h('li', {}, 'I codici delle cassette e delle porte restano in questo telefono: mettete un blocco schermo.'),
+            h('li', {}, SRV.dentro ? 'I codici delle cassette e delle porte stanno sul server di Mirion (in Europa) e nei telefoni della squadra: mettete un blocco schermo. All\'host non arrivano.' : 'I codici delle cassette e delle porte restano in questo telefono: mettete un blocco schermo.'),
             h('li', {}, 'Le ore registrate riguardano chi lavora con voi: ditelo a chi lavora (informativa).'),
+            SRV.dentro ? h('li', {}, 'L\'host, dal suo link, vede solo i suoi alloggi: le pulizie, chi le ha fatte, le foto, i guasti e il conto. Niente nomi degli ospiti, niente codici.') : null,
+            SRV.dentro ? h('li', {}, 'Le foto restano sul server 60 giorni, poi se ne vanno da sole. Una foto tolta qui sparisce anche dal server.') : null,
             h('li', {}, 'I testi legali (informativa, accordo con gli host per i dati che trattate per loro) sono da far vedere al consulente privacy.'))),
-        h('p', { class: 'tenue' }, `Mirion Pulizie · versione di prova del ${L.dataLunga(OGGI)} · icone Phosphor (MIT)`))))
+        h('p', { class: 'tenue' }, `Mirion Pulizie · ${SRV.dentro ? 'collegata al server di Mirion' : 'versione di prova del ' + L.dataLunga(OGGI)} · icone Phosphor (MIT)`))))
+}
+
+// ---------- il server di Mirion: entrare, la squadra, il link per l'host ----------
+function statoServer () {
+  const x = SRV.stato ?? {}
+  const t = x.inCoda ? `Senza rete: ${x.inCoda} ${x.inCoda === 1 ? 'cosa' : 'cose'} da mandare` : x.errore ? 'Non raggiungo il server: riprovo' : x.ultimo ? `In linea · aggiornato alle ${new Date(x.ultimo).toTimeString().slice(0, 5)}` : 'Collego…'
+  return h('span', { class: 'stato-server' + (x.inCoda || x.errore ? ' attesa' : ''), 'data-stato-server': '', role: 'status', title: x.errore ?? '' }, h('span', { class: 'luce' }), t)
+}
+function cartaServer (scarica) {
+  const x = SRV.stato
+  return h('section', { class: 'card pila' }, h('h2', {}, ic('arrows-clockwise'), 'Collegata al server di Mirion'),
+    h('p', { class: 'sotto' }, `${x.ditta} · ${x.ruolo === 'titolare' ? 'siete il titolare' : 'siete nella squadra'}. I dati stanno sul server di Mirion in Europa e su questo telefono: se la rete manca, quello che fate parte appena torna.`),
+    h('div', {}, statoServer()),
+    h('div', { class: 'riga' }, bot('Aggiorna adesso', async () => { await SRV.sincronizza(); disegna(); avviso('Aggiornato.') }, '', 'arrows-clockwise'), bot('Scarica una copia', scarica, 'leggero', 'download-simple')),
+    h('div', { class: 'riga' }, bot('Esci da questo telefono', () => finestra('Uscire da questo telefono?', [h('p', { class: 'sotto' }, 'I dati restano sul server per tutta la squadra. Per rientrare serve di nuovo il codice.')], [['Esci', async () => { await SRV.esci(); S = statoDiProva(OGGI); scriviStato(); tema(); vai('oggi'); disegna() }, 'no'], ['Annulla', () => {}]]), 'leggero no', 'lock')))
+}
+// il codice per il telefono di una persona della squadra: il messaggio è pronto, lo manda il titolare
+async function codiceTelefono (p, nuovo = false) {
+  let r
+  try { r = await SRV.chiama('POST', '/squadra/codice', { persona: p.id, nome: p.nome, nuovo }) } catch (e) { avviso(e.message); return }
+  const link = location.href.split('#')[0].split('?')[0] + '#entra'
+  const m = `Ciao ${p.nome}, questo è il tuo accesso a Mirion Pulizie di ${S.ditta.nome}. Apri ${link} sul tuo telefono e scrivi il codice ${r.membro.codice}. Poi «Aggiungi alla schermata Home».`
+  finestra('Il codice di ' + p.nome, [
+    h('div', { class: 'codice-grande' }, r.membro.codice),
+    h('p', { class: 'sotto' }, r.membro.stato === 'attivo' ? `${p.nome} è già entrata con questo codice.` : `${p.nome} lo scrive una volta sola sul suo telefono.`),
+    h('div', { class: 'messaggio' }, m)
+  ], [['Apri WhatsApp', () => { window.open(L.linkWhatsApp('', m), '_blank', 'noopener') }, 'pieno'], ['Copia', () => { copia(m) }], ['Codice nuovo', () => { codiceTelefono(p, true) }, 'leggero']])
+}
+// il link per l'host: lo vede in diretta, senza entrare. Il messaggio è pronto, lo manda il titolare
+async function linkHost (x, rigenera = false) {
+  if (!x) return
+  let r
+  try { r = await SRV.chiama('POST', '/link', { host: x.id, rigenera }) } catch (e) { avviso(e.message); return }
+  const link = location.href.split('#')[0].split('?')[0] + '#h/' + r.chiave
+  const m = `Ciao ${x.referente || x.nome}, qui vedi in diretta le pulizie dei tuoi alloggi, con le foto, i guasti e il conto del mese: ${link}`
+  finestra('Il link per ' + x.nome, [
+    h('p', { class: 'sotto' }, 'Chi ha il link vede le pulizie dei suoi alloggi, le foto, i guasti e il conto. Niente nomi degli ospiti, niente codici delle porte.'),
+    h('div', { class: 'messaggio', style: { wordBreak: 'break-all' } }, m)
+  ], [['Apri WhatsApp', () => { window.open(L.linkWhatsApp(x.telefono, m), '_blank', 'noopener') }, 'pieno'], ['Copia', () => { copia(m) }], ['Apri la sua pagina', () => { window.open(link, '_blank', 'noopener') }, 'leggero'], ['Cambia link', () => { finestra('Cambiare il link?', [h('p', { class: 'sotto' }, 'Il link di prima smette di funzionare. Serve se l\'avete mandato alla persona sbagliata.')], [['Cambia', () => { linkHost(x, true) }, 'no'], ['Annulla', () => {}]]) }, 'leggero']])
+}
+function paginaEntra () {
+  if (!SRV.acceso) return h('div', { class: 'card vuoto' }, h('p', {}, 'Qui il server di Mirion non c\'è: questa è la prova.'), h('a', { class: 'bot', href: '#oggi' }, 'Torna al giro'))
+  if (SRV.dentro) return h('div', { class: 'card vuoto' }, ic('check-circle'), h('p', {}, `Siete già dentro: ${SRV.stato.ditta}.`), h('a', { class: 'bot pieno', href: '#oggi' }, 'Il giro'))
+  const codice = valore('codice', Q.get('codice') ?? '', { placeholder: 'PUL-… oppure SQ-…', autocomplete: 'one-time-code', autocapitalize: 'characters', required: true })
+  const mail = valore('mail', '', { type: 'email', placeholder: 'La mail che avete dato a Marco', autocomplete: 'email' })
+  const campoMail = campo('Mail (solo per il titolare, con il codice PUL-…)', mail)
+  const porta = h('input', { type: 'checkbox', checked: !S.demo && S.alloggi.length > 0 })
+  const riga = h('label', { class: 'riga tenue', style: { display: S.demo ? 'none' : 'flex' } }, porta, h('span', {}, 'Porta sul server i dati di questo telefono (se la ditta è nuova)'))
+  const mostra = () => { const sq = /^SQ/i.test(codice.value.trim()); campoMail.style.display = sq ? 'none' : ''; riga.style.display = sq || S.demo ? 'none' : 'flex' }
+  codice.addEventListener('input', mostra)
+  const f = h('form', { class: 'card pila', onsubmit: async e => {
+    e.preventDefault()
+    const b = f.querySelector('button[type=submit]'); b.disabled = true
+    try {
+      const r = await SRV.entra({ mail: mail.value.trim(), codice: codice.value.trim() }, { porta: porta.checked })
+      if (r.persona) { chi = r.persona; try { localStorage.setItem(MEMO + ':chi', chi) } catch {} }
+      avviso(r.ruolo === 'titolare' ? (r.vuoto ? 'Dentro. La ditta è sul server: ora aggiungete host e alloggi.' : 'Dentro: questi sono i dati della ditta.') : 'Dentro: questo è il giro della squadra.')
+      vai(r.ruolo === 'titolare' && r.vuoto && !porta.checked ? 'alloggi' : 'oggi'); disegna()
+    } catch (err) { avviso(err.message); b.disabled = false }
+  } },
+  h('h2', {}, ic('lock'), 'Entra con il codice'),
+  h('p', { class: 'sotto' }, 'Il titolare della ditta entra con la mail e il codice PUL-… che gli ha dato Marco. Chi pulisce entra con il codice SQ-… che gli dà il titolare.'),
+  campo('Codice', codice), campoMail, riga,
+  h('div', { class: 'riga' }, h('button', { class: 'bot pieno', type: 'submit' }, ic('arrow-right'), 'Entra'), h('a', { class: 'bot leggero', href: '#oggi' }, 'Resta nella prova')),
+  h('p', { class: 'tenue' }, 'Entrando, i dati della ditta (alloggi, pulizie, foto, ore) stanno sul server di Mirion in Europa. L\'informativa sulla privacy è da completare con il consulente.'))
+  setTimeout(mostra)
+  return h('div', { class: 'pila', style: { maxWidth: '620px' } }, h('div', {}, h('div', { class: 'sopra' }, 'Mirion Pulizie'), h('h1', {}, 'La vostra ditta, su tutti i telefoni')), f)
+}
+
+// ---------- la pagina dell'host (#h/<chiave>): solo lettura, si aggiorna da sola ----------
+async function paginaDellHost (chiave) {
+  const api = SRV.api()
+  const fuori = (testo) => radice.replaceChildren(h('div', { class: 'vista-sola' }, h('div', { class: 'card vuoto' }, ic('warning'), h('p', {}, testo))))
+  if (!api) return fuori('Questo link funziona solo sull\'app vera di Mirion Pulizie.')
+  let v
+  try { const r = await fetch(`${api}/vista/${chiave}`); v = await r.json(); if (!r.ok) return fuori(v.errore ?? 'Il link non funziona.') } catch { return fuori('Senza rete: riprovo fra poco.') }
+  document.title = `${v.host} · Mirion Pulizie`
+  const foto = id => h('a', { class: 'foto', href: `${api}/vista/${chiave}/foto?id=${encodeURIComponent(id)}`, target: '_blank', rel: 'noopener', style: { backgroundImage: `url("${api}/vista/${chiave}/foto?id=${encodeURIComponent(id)}")` } })
+  const statoP = l => l.stato === 'fatto' ? pill(l.fine ? 'Fatto alle ' + new Date(l.fine).toTimeString().slice(0, 5) : 'Fatto', 'ok', 'check') : l.stato === 'in corso' ? pill('In corso', 't', 'clock') : l.stato === 'saltata' ? pill('Saltata') : pill('In programma')
+  const oggi = v.lavori.filter(l => l.data === v.oggi), dopo = v.lavori.filter(l => l.data > v.oggi), prima = v.lavori.filter(l => l.data < v.oggi && l.stato === 'fatto').reverse()
+  const carta = l => h('div', { class: 'voce lavoro-host' },
+    h('span', { class: 'tondo' }, ic(l.tipo === 'checkin' ? 'chiave' : 'scopa')),
+    h('div', { class: 't' },
+      h('b', {}, `${l.tipo === 'checkin' ? 'Check-in di persona' : 'Pulizia'} · ${l.alloggio}`),
+      h('small', {}, [l.data === v.oggi ? `dalle ${l.ora}` : `${L.dataBreve(l.data)}, dalle ${l.ora}`, l.entro && l.stato !== 'fatto' ? `pronto entro le ${l.entro}` : null, l.persona ? `la fa ${l.persona}` : null, l.checklist && l.stato === 'in corso' ? `lista ${l.checklist.fatte}/${l.checklist.tutte}` : null].filter(Boolean).join(' · ')),
+      l.mancano.length ? h('small', {}, 'Manca: ' + l.mancano.join(', ')) : null,
+      l.foto.length ? h('div', { class: 'foto-griglia piccole' }, l.foto.map(f => foto(f.id))) : null),
+    statoP(l))
+  radice.replaceChildren(h('div', { class: 'vista-sola pila' },
+    h('div', { class: 'riga' }, h('span', { class: 'logo' }, ic('scopa')), h('div', { class: 'spazio' }, h('div', { class: 'sopra' }, `${v.ditta} per ${v.host}`), h('h1', {}, 'Le pulizie dei vostri alloggi')), h('span', { class: 'stato-server' }, h('span', { class: 'luce' }), `In diretta · ${new Date(v.aggiornato).toTimeString().slice(0, 5)}`)),
+    h('div', { class: 'numeri' }, h('div', { class: 'num caldo' }, h('b', {}, oggi.filter(l => l.stato === 'fatto').length + '/' + oggi.length), h('small', {}, 'Fatte oggi')), h('div', { class: 'num' }, h('b', {}, v.conto.pulizie), h('small', {}, `Pulizie a ${L.nomeMese(v.conto.mese).split(' ')[0]}`)), h('div', { class: 'num' }, h('b', {}, L.euro(v.conto.totale)), h('small', {}, 'Il conto finora')), h('div', { class: 'num' }, h('b', {}, v.guasti.filter(g => g.stato !== 'risolto').length), h('small', {}, 'Guasti aperti'))),
+    h('div', { class: 'griglia due' },
+      h('div', { class: 'pila' },
+        h('section', { class: 'card pila' }, h('h2', {}, ic('scopa'), 'Oggi'), oggi.length ? h('div', {}, oggi.map(carta)) : h('p', { class: 'tenue' }, 'Oggi niente pulizie nei vostri alloggi.')),
+        h('section', { class: 'card pila' }, h('h2', {}, ic('calendar-dots'), 'I prossimi giorni'), dopo.length ? h('div', {}, dopo.map(carta)) : h('p', { class: 'tenue' }, 'Niente in programma.')),
+        prima.length ? h('section', { class: 'card pila' }, h('h2', {}, ic('check-circle'), 'Gli ultimi giorni'), h('div', {}, prima.map(carta))) : null),
+      h('div', { class: 'pila' },
+        h('section', { class: 'card pila' }, h('h2', {}, ic('attrezzo'), 'Guasti segnalati'), v.guasti.length ? h('div', {}, v.guasti.map(g => h('div', { class: 'voce' }, g.foto ? h('div', { class: 'foto-griglia piccole', style: { width: '56px' } }, foto(g.foto)) : h('span', { class: 'tondo' }, ic('attrezzo')), h('div', { class: 't' }, h('b', {}, `${g.alloggio}: ${g.testo}`), h('small', {}, L.dataBreve(g.data) + (g.urgente ? ' · urgente' : ''))), pill(g.stato === 'risolto' ? 'Risolto' : 'Aperto', g.stato === 'risolto' ? 'ok' : 'att')))) : h('p', { class: 'tenue' }, 'Nessuno.')),
+        h('section', { class: 'card pila' }, h('h2', {}, ic('euro'), `Il conto di ${L.nomeMese(v.conto.mese)}`),
+          h('table', { class: 'conto' }, h('tbody', {}, v.conto.righe.length ? v.conto.righe.map(r => h('tr', {}, h('td', {}, L.dataBreve(r.data)), h('td', {}, r.cosa), h('td', {}, L.euro(r.importo)))) : h('tr', {}, h('td', { colspan: 3, class: 'tenue' }, 'Ancora niente in questo mese.')))),
+          h('p', { class: 'tenue' }, 'Il conto finale lo manda la ditta a fine mese: questo è un riepilogo, non una fattura.')))),
+    h('p', { class: 'tenue' }, `Calendari letti ${v.calendari ? 'alle ' + new Date(v.calendari).toTimeString().slice(0, 5) + ' del ' + L.dataBreve(v.calendari.slice(0, 10)) : '—'} · Mirion Pulizie · niente nomi degli ospiti, niente codici delle porte`)))
+}
+
+// ---------- Marco: le ditte (#admin) ----------
+let tokenAdmin = (() => { try { return sessionStorage.getItem('mirion-pulizie:admin') } catch { return null } })()
+function paginaAdmin () {
+  if (!SRV.acceso) return h('div', { class: 'card vuoto' }, 'Qui il server non c\'è.')
+  const corpo = h('div', { class: 'pila' }, h('p', { class: 'tenue' }, 'Un momento…'))
+  const ch = (m, p, c) => SRV.chiama(m, p, c, { token: tokenAdmin })
+  const entra = async () => {
+    const st = await ch('GET', '/admin/stato')
+    const parola = valore('parola', '', { type: 'password', autocomplete: 'current-password', minLength: 10 })
+    const f = h('form', { class: 'card pila', onsubmit: async e => { e.preventDefault(); try { tokenAdmin = (await ch('POST', st.reclamato ? '/admin/entra' : '/admin/reclama', { parola: parola.value })).token; try { sessionStorage.setItem('mirion-pulizie:admin', tokenAdmin) } catch {} ; mostra() } catch (err) { avviso(err.message) } } },
+      h('h2', {}, ic('lock'), st.reclamato ? 'La parola d\'accesso' : 'Scegliete la parola d\'accesso (una volta sola)'), campo('Parola', parola), h('button', { class: 'bot pieno', type: 'submit' }, 'Entra'))
+    corpo.replaceChildren(f)
+  }
+  const mostra = async () => {
+    let r; try { r = await ch('GET', '/admin/ditte') } catch (e) { if (e.stato === 401) return entra(); corpo.replaceChildren(h('p', {}, e.message)); return }
+    const nome = valore('nome', '', { placeholder: 'Es. Pulito Canavese', required: true }), mail = valore('mail', '', { type: 'email', placeholder: 'mail del titolare', required: true })
+    const nuova = h('form', { class: 'card pila', onsubmit: async e => { e.preventDefault(); try { const { ditta } = await ch('POST', '/admin/invito', { nome: nome.value, mail: mail.value }); mostra(); finestra('Il codice di ' + ditta.nome, [h('div', { class: 'codice-grande' }, ditta.codice), h('div', { class: 'messaggio' }, `Ciao, questo è il tuo accesso a Mirion Pulizie: apri ${location.href.split('#')[0]}#entra, scrivi ${ditta.mail} e il codice ${ditta.codice}.`)], [['Copia', () => { copia(`Ciao, questo è il tuo accesso a Mirion Pulizie: apri ${location.href.split('#')[0]}#entra, scrivi ${ditta.mail} e il codice ${ditta.codice}.`) }, 'pieno']]) } catch (err) { avviso(err.message) } } },
+      h('h2', {}, ic('user-plus'), 'Una ditta nuova'), h('div', { class: 'moduli due' }, campo('Nome della ditta', nome), campo('Mail del titolare', mail)), h('button', { class: 'bot pieno', type: 'submit' }, ic('plus'), 'Crea il codice'))
+    const stato = (d, s) => async () => { try { await ch('POST', '/admin/stato', { id: d.id, stato: s }); mostra() } catch (e) { avviso(e.message) } }
+    corpo.replaceChildren(nuova, h('section', { class: 'card pila' }, h('h2', {}, ic('users-three'), `Le ditte (${r.ditte.length})`),
+      r.ditte.length ? h('div', {}, r.ditte.map(d => h('div', { class: 'voce' }, h('div', { class: 't' }, h('b', {}, `${d.nome} · ${d.codice}`), h('small', {}, `${d.mail} · ${d.stato} · squadra ${d.squadra} · foto ${Math.round(d.spazio / 1048576)} MB${d.calendariLetti ? ' · calendari ' + new Date(d.calendariLetti).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : ''}`)),
+        d.stato === 'pausa' ? bot('Riattiva', stato(d, 'attivo'), 'piccolo') : bot('Pausa', stato(d, 'pausa'), 'piccolo leggero'),
+        bot('Rimuovi', () => finestra('Rimuovere ' + d.nome + '?', [h('p', { class: 'sotto' }, 'Tutti i telefoni della ditta escono. I dati restano finché non li cancellate.')], [['Rimuovi', stato(d, 'rimosso'), 'no'], ['Annulla', () => {}]]), 'piccolo leggero no')))) : h('p', { class: 'tenue' }, 'Ancora nessuna ditta.')))
+  }
+  tokenAdmin ? mostra() : entra()
+  return h('div', { class: 'pila', style: { maxWidth: '760px' } }, h('div', {}, h('div', { class: 'sopra' }, 'Solo per Marco'), h('h1', {}, 'Mirion Pulizie: le ditte')), corpo)
 }
 
 // ---------- partenza ----------
 tema()
-addEventListener('hashchange', disegna)
-disegna()
+;(async () => {
+  // dove sta il server: config.json, messo dal workflow «Mirion Pulizie» (nella demo del tablet non c'è, e l'app resta solo nel telefono)
+  const cfg = await fetch('config.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
+  await SRV.pronto(cfg?.api ?? null)
+  if (VISTA_HOST) {
+    document.documentElement.dataset.tema = 'chiaro'
+    await paginaDellHost(VISTA_HOST)
+    setInterval(() => { if (document.visibilityState === 'visible') paginaDellHost(VISTA_HOST) }, 30_000)
+    return
+  }
+  if (SRV.dentro && ruolo() !== 'titolare' && chi === 'tutte' && SRV.stato.persona) chi = SRV.stato.persona
+  addEventListener('hashchange', disegna)
+  disegna()
+})()
+if (VISTA_HOST) radice.replaceChildren(h('div', { class: 'vista-sola' }, h('p', { class: 'tenue' }, 'Un momento…')))
+else disegna()
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})
