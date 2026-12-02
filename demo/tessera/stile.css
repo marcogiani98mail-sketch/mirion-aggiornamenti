@@ -555,3 +555,11 @@ a.bot { text-decoration: none; }
 .bnb-avvio-passi li.fatto .bnb-avvio-segno { background: linear-gradient(135deg, var(--t), var(--t2)); border-color: transparent; color: var(--fondo); }
 .bnb-avvio-segno .ic { width: 14px; height: 14px; }
 @media (max-width: 760px) { .bnb-avvio-passi li { flex-wrap: wrap; } .bnb-avvio-passi .azioni { flex-basis: 100%; justify-content: flex-start; padding-left: 36px; } }
+
+/* pezzo 4: messaggi agli ospiti */
+.bnb-lingue { display: flex; flex-wrap: wrap; gap: 6px; }
+.bnb-testo { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px 14px; border-radius: var(--r2); background: var(--vetro); font-size: 14px; line-height: 1.5; }
+.bnb-manca { margin: 0; padding: 10px 12px; border-radius: var(--r2); background: color-mix(in srgb, #e8b04a 18%, transparent); font-size: 13.5px; }
+.bnb-testo-edit { width: 100%; min-height: 160px; resize: vertical; font: inherit; line-height: 1.45; }
+.bnb-testi { margin-top: 12px; display: grid; gap: 10px; }
+.bnb-firma { margin-bottom: 8px; }

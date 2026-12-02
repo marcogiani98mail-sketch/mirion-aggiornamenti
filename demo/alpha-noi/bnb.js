@@ -5,7 +5,8 @@
 // La pagina riceve gli attrezzi di app.js (x): el, ic, testa, sez, vuoto, avviso, copia, dataBella, oggiISO, server, DATI, cambia,
 // ricarica (rilegge i dati dal server), disegna, api (l'indirizzo del server), prova (true nella prova), tit (può cambiare).
 
-import { METODI, BOLLO_SOPRA, mese as conti, istat, resocontoCsv, istatCsv, tassaDi, contiDi, chiaveComune, tondo, prossimaRicevuta } from './bnb-soldi.js?v=mx6mpvki'
+import { METODI, BOLLO_SOPRA, mese as conti, istat, resocontoCsv, istatCsv, tassaDi, contiDi, chiaveComune, tondo, prossimaRicevuta } from './bnb-soldi.js?v=mx6o6bpe'
+import { LINGUE, TIPI, TESTI, daMandare, messaggio, mancaAlloggio, riepilogo } from './bnb-messaggi.js?v=mx6o6bpe'
 
 const FONTE = { airbnb: ['Airbnb', 'airbnb'], booking: ['Booking', 'booking'], vrbo: ['Vrbo', 'vrbo'], smoobu: ['Smoobu', 'altro'], google: ['Google', 'altro'], altro: ['Altro', 'altro'], mano: ['Diretta', 'mano'] }
 const nomeFonte = f => (FONTE[f] ?? FONTE.altro)[0]
@@ -24,6 +25,9 @@ let SCHEDA = null // la prenotazione aperta in «Schedine per la Questura»
 let LINK_OSP = {} // i link del modulo per l'ospite già chiesti, per prenotazione
 let MANCANO = null // i codici che mancavano all'ultimo «Prepara il file»
 let PREPARA = false
+let MSG = null // il messaggio aperto in «Messaggi agli ospiti»
+let MSG_LINGUA = {} // la lingua scelta a mano per un messaggio, finché la pagina è aperta
+let TESTO_TIPO = 'benvenuto', TESTO_LINGUA = 'it' // il testo aperto in «I tuoi testi»
 
 export const vedePrenotazioni = (DATI, ruolo) => DATI?.cervello?.settore === 'bnb' && ruolo !== 'collaboratore'
 
@@ -109,6 +113,7 @@ export function pPrenotazioni (x) {
     resoconto,
     alloggi.length ? el('div', { class: 'bnb-scorre' }, planning) : vuoto('Aggiungi il primo alloggio qui sotto: poi incolla i link dei calendari di Airbnb e Booking.'),
     el('div', { class: 'bnb-legenda' }, [['airbnb', 'Airbnb'], ['booking', 'Booking'], ['vrbo', 'Vrbo'], ['mano', 'Dirette e a mano'], ['altro', 'Altri calendari'], ['blocco', 'Chiuso']].map(([k, t]) => el('span', {}, el('i', { class: 'f-' + k }), t))),
+    sezMessaggi(x, oggi),
     sezSchedine(x, oggi, tutte),
     sez('I prossimi 7 giorni', movimenti.length
       ? movimenti.map(({ g, v, a }) => riga(x, v === 'arrivo' ? 'arrow-right' : 'arrow-left', `${dataBella(g)} · ${v === 'arrivo' ? 'arriva' : 'parte'} ${a.ospite}`, `${a.alloggio} · ${notti(a.arrivo, a.partenza) === 1 ? '1 notte' : notti(a.arrivo, a.partenza) + ' notti'} · ${nomeFonte(a.fonte ?? 'mano')}${a.persone ? ` · ${a.persone} persone` : ''}`, v === 'arrivo' ? 'ok' : 'att', v === 'arrivo' ? 'Arrivo' : 'Partenza'))
@@ -146,6 +151,14 @@ function schedaAlloggio (x, al) {
     aperto ? el('div', { class: 'bnb-alloggio-corpo' },
       el('div', { class: 'bnb-campi' }, casella('nome', 'Nome'), casella('posti', 'Posti letto', { inputmode: 'numeric', numero: true }), casella('comune', 'Comune'), casella('indirizzo', 'Indirizzo'),
         casella('cin', 'CIN (codice identificativo nazionale)', { placeholder: 'Es. IT001272C2XXXXXXXX', maxlength: 30 })),
+      el('span', { class: 'sopra', testo: 'Per i messaggi agli ospiti' }),
+      el('p', { class: 'piccolo', testo: 'Le scrivi una volta: Mirion le mette nei messaggi. Una parte lasciata vuota non compare. La password del wifi e il modo di entrare vanno solo nelle istruzioni del giorno prima.' }),
+      el('div', { class: 'bnb-campi' },
+        casella('oraCheckin', 'Orario di arrivo', { placeholder: 'Es. 15:00–20:00' }), casella('oraCheckout', 'Orario di partenza', { placeholder: 'Es. entro le 10:00' }),
+        casella('chiavi', 'Come si entra', { placeholder: 'Es. cassetta a destra del portone, codice 4821' }), casella('telefono', 'Il tuo telefono per le urgenze', { inputmode: 'tel' }),
+        casella('wifi', 'Nome del wifi'), casella('wifiPassword', 'Password del wifi'),
+        casella('parcheggio', 'Parcheggio', { placeholder: 'Es. gratuito in Piazza Ottinetti' }), casella('mappa', 'Link della mappa (se vuoto, lo fa Mirion dall\'indirizzo)', { inputmode: 'url' }),
+        casella('recensione', 'Link per la recensione (Google o il portale)', { inputmode: 'url' })),
       el('span', { class: 'sopra', testo: 'I calendari dei portali' }),
       (al.ical ?? []).length ? al.ical.map((c, i) => el('div', { class: 'voce-riga' }, el('div', { class: 'icona-tonda' }, ic('calendar-dots')),
         el('div', { class: 'testo' }, el('b', { testo: nomeFonte(c.fonte) }), el('small', { testo: c.errore ? 'Non si legge: ' + c.errore : `letto ${fa(c.letto)} · ${(() => { try { return new URL(c.url).hostname } catch { return '' } })()}` })),
@@ -311,6 +324,97 @@ async function caricate (x, lista) {
     }
   })
   x.avviso(n === 1 ? 'Segnata come caricata.' : `${n} schedine segnate come caricate.`)
+}
+
+// ── pezzo 4: i messaggi agli ospiti ─────────────────────────────────────────────
+// Mirion sa quando va mandato ogni messaggio (bnb-messaggi.js) e lo prepara nella lingua dell'ospite; l'host lo manda con un tocco:
+// WhatsApp, o copia e incolla nella chat di Airbnb e Booking (i portali non lasciano scrivere agli ospiti ai programmi come Mirion).
+const CANALE = 'Su Airbnb e Booking incollalo nella chat della prenotazione; per le prenotazioni dirette usa WhatsApp.'
+
+function sezMessaggi (x, oggi) {
+  const { el, ic, vuoto, DATI, tit } = x
+  if (!tit) return null
+  const lista = daMandare(DATI, oggi, new Date().getHours())
+  const firma = DATI.bnb?.messaggi?.firma ?? ''
+  const telegram = !x.prova && lista.length ? el('button', { class: 'quieto', type: 'button', onclick: async () => { try { await x.server('POST', '/collegamenti/telegram/invia', { testo: riepilogo(lista) }); x.avviso('Mandato su Telegram.') } catch (e) { x.avviso(/non è collegato/i.test(e.message) ? 'Collega Telegram in Impostazioni → Collegamenti: poi Mirion ti manda la lista lì.' : e.message, 'no') } } }, ic('paper-plane-tilt'), 'Mandami la lista su Telegram') : null
+  return x.sez('Messaggi agli ospiti', [
+    el('p', { class: 'piccolo', testo: 'Mirion prepara ogni messaggio al momento giusto, già scritto nella lingua dell\'ospite: benvenuto, link della schedina, istruzioni del giorno prima, recensione. Tu lo guardi e lo mandi con un tocco.' }),
+    firma ? null : el('label', { class: 'campo bnb-firma' }, el('span', { testo: 'Come firmi i messaggi (il tuo nome, o «Paola del Glicine»)' }),
+      el('input', { class: 'casella', value: firma, onchange: e => x.cambia(d => { d.bnb ??= {}; d.bnb.messaggi = { ...(d.bnb.messaggi ?? {}), firma: e.target.value.trim() } }) })),
+    lista.length ? lista.map(v => rigaMessaggio(x, v, oggi)) : vuoto('Oggi nessun messaggio da mandare. Mirion te li mette qui quando è il momento.'),
+    telegram ? el('div', { class: 'riga', style: { 'margin-top': '10px' } }, telegram) : null,
+    testiHost(x)
+  ])
+}
+
+function rigaMessaggio (x, v, oggi) {
+  const { el, ic, dataBella } = x
+  const a = v.arrivo
+  const aperto = MSG === v.id
+  const quando = v.tipo === 'recensione' ? `partito ${dataBella(a.partenza)}` : a.arrivo === oggi ? 'arriva oggi' : `arriva ${dataBella(a.arrivo)}`
+  const urgente = ['istruzioni', 'promemoria'].includes(v.tipo) || (v.tipo === 'schedina' && a.arrivo <= oggi)
+  const apri = () => { MSG = aperto ? null : v.id; if (MSG && ['schedina', 'promemoria'].includes(v.tipo) && !LINK_OSP[a.id]) chiediLink(x, a); x.disegna() }
+  return el('div', { class: 'bnb-schedina bnb-msg' },
+    el('div', { class: 'voce-riga', role: 'button', tabindex: '0', 'aria-expanded': String(aperto), onclick: apri, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apri() } } },
+      el('div', { class: 'icona-tonda' }, ic({ benvenuto: 'messaggio', schedina: 'paper-plane-tilt', promemoria: 'bell', istruzioni: 'lock-open', recensione: 'sparkle' }[v.tipo] ?? 'messaggio')),
+      el('div', { class: 'testo' }, el('b', { testo: `${TIPI[v.tipo].nome} · ${a.ospite}` }), el('small', { testo: [a.alloggio, quando, LINGUE[MSG_LINGUA[v.id] ?? v.lingua]].join(' · ') })),
+      el('div', { class: 'bnb-pill' }, el('span', { class: 'etichetta ' + (urgente ? 'att' : 'ok'), testo: urgente ? 'Oggi' : 'Da mandare' }))),
+    aperto ? corpoMessaggio(x, v) : null)
+}
+
+function corpoMessaggio (x, v) {
+  const { el, ic, DATI } = x
+  const a = v.arrivo
+  const l = MSG_LINGUA[v.id] ?? v.lingua
+  const conLink = ['schedina', 'promemoria'].includes(v.tipo)
+  const link = LINK_OSP[a.id] ?? ''
+  const testo = messaggio(DATI, v, { link, lingua: l })
+  const al = (DATI.raccolte?.alloggi ?? []).find(y => y.nome === a.alloggio)
+  const manca = v.tipo === 'istruzioni' ? mancaAlloggio(al) : []
+  const segna = stato => x.cambia(d => {
+    const b = d.raccolte.arrivi.find(y => y.id === a.id); if (!b) return
+    b.messaggi = { ...(b.messaggi ?? {}), [v.tipo]: stato }
+    if (v.tipo === 'schedina' && stato !== 'saltato') b.modulo = { ...(b.modulo ?? {}), mandato: b.modulo?.mandato ?? stato }
+    if (MSG_LINGUA[v.id] && !b.lingua) b.lingua = MSG_LINGUA[v.id]
+  })
+  return el('div', { class: 'bnb-schedina-corpo' },
+    el('div', { class: 'bnb-lingue', role: 'group', 'aria-label': 'Lingua del messaggio' }, Object.entries(LINGUE).map(([k, n]) => el('button', { class: 'chip', type: 'button', lang: k, 'aria-pressed': String(l === k), onclick: () => { MSG_LINGUA[v.id] = k; x.disegna() } }, n))),
+    manca.length ? el('p', { class: 'bnb-manca', testo: `Nelle istruzioni manca ${manca.join(', ')}: scrivilo nell'alloggio (I tuoi alloggi, qui sotto) e il messaggio si completa.` }) : null,
+    conLink && !link ? el('p', { class: 'piccolo', testo: 'Preparo il link del modulo…' }) : el('div', { class: 'bnb-testo', lang: l, testo }),
+    el('small', { class: 'piccolo', testo: CANALE }),
+    conLink && !link ? null : el('div', { class: 'riga' },
+      el('a', { class: 'bot', href: 'https://wa.me/?text=' + encodeURIComponent(testo), target: '_blank', rel: 'noopener' }, ic('paper-plane-tilt'), 'Manda con WhatsApp'),
+      el('button', { class: 'quieto', type: 'button', onclick: () => x.copia(testo) }, ic('copy'), 'Copia per Airbnb o Booking')),
+    el('div', { class: 'riga' },
+      el('button', { class: 'bot', type: 'button', onclick: () => { MSG = null; segna(new Date().toISOString()); x.avviso(`${TIPI[v.tipo].nome}: segnato come mandato.`) } }, ic('check'), 'L\'ho mandato'),
+      el('button', { class: 'quieto', type: 'button', onclick: () => { MSG = null; segna('saltato') } }, 'Non serve')))
+}
+
+async function chiediLink (x, a) {
+  try {
+    await x.salvaOra()
+    const { chiave } = await x.server('POST', '/bnb/modulo', { arrivo: a.id })
+    LINK_OSP[a.id] = new URL('ospite.html#' + chiave, location.href).href
+    x.disegna()
+  } catch (e) { x.avviso(e.message, 'no') }
+}
+
+// i testi: quelli di Mirion in 5 lingue, che l'host può cambiare (DATI.bnb.messaggi.testi)
+function testiHost (x) {
+  const { el, ic, DATI } = x
+  const mio = DATI.bnb?.messaggi?.testi?.[TESTO_LINGUA]?.[TESTO_TIPO]
+  const scrivi = val => x.cambia(d => {
+    d.bnb ??= {}; const m = (d.bnb.messaggi ??= {}); const t = ((m.testi ??= {})[TESTO_LINGUA] ??= {})
+    if (val == null || val.trim() === TESTI[TESTO_LINGUA][TESTO_TIPO]) delete t[TESTO_TIPO]; else t[TESTO_TIPO] = val
+  })
+  const firma = DATI.bnb?.messaggi?.firma ?? ''
+  return el('details', { class: 'bnb-come bnb-testi' }, el('summary', { testo: 'I tuoi testi e la firma' }),
+    el('label', { class: 'campo' }, el('span', { testo: 'Come firmi i messaggi' }), el('input', { class: 'casella', value: firma, onchange: e => x.cambia(d => { d.bnb ??= {}; d.bnb.messaggi = { ...(d.bnb.messaggi ?? {}), firma: e.target.value.trim() } }) })),
+    el('div', { class: 'bnb-lingue', role: 'group', 'aria-label': 'Quale messaggio' }, Object.entries(TIPI).map(([k, t]) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(TESTO_TIPO === k), onclick: () => { TESTO_TIPO = k; x.disegna() } }, t.nome))),
+    el('div', { class: 'bnb-lingue', role: 'group', 'aria-label': 'Lingua' }, Object.entries(LINGUE).map(([k, n]) => el('button', { class: 'chip', type: 'button', lang: k, 'aria-pressed': String(TESTO_LINGUA === k), onclick: () => { TESTO_LINGUA = k; x.disegna() } }, n))),
+    el('small', { class: 'piccolo', testo: `${TIPI[TESTO_TIPO].quando}. Le parti fra graffe le riempie Mirion: {ospite}, {struttura}, {arrivo}, {partenza}, {ora_checkin}, {ora_checkout}, {indirizzo}, {mappa}, {chiavi}, {wifi_nome}, {wifi_password}, {parcheggio}, {telefono}, {tassa}, {link_schedina}, {link_recensione}, {host}. Niente premi in cambio di recensioni: i portali lo vietano.` }),
+    el('textarea', { class: 'casella bnb-testo-edit', rows: 8, lang: TESTO_LINGUA, testo: mio ?? TESTI[TESTO_LINGUA][TESTO_TIPO], onchange: e => scrivi(e.target.value) }),
+    mio ? el('button', { class: 'quieto', type: 'button', onclick: () => scrivi(null) }, ic('arrows-clockwise'), 'Torna al testo di Mirion') : null)
 }
 
 // ── pezzo 5: la pagina «Incassi» (incassi, ricevute, tassa di soggiorno, ISTAT, resoconto per il commercialista) ────────────────
@@ -519,6 +623,7 @@ export function passiAvvio (DATI) {
     { id: 'uscita', fatto: Boolean(avvio.uscita), titolo: 'Metti il calendario di Mirion nei portali', testo: 'Così una notte presa su Booking si chiude anche su Airbnb. Quando l\'hai incollato, segnalo fatto.', dove: 'alloggio', aMano: true },
     { id: 'tassa', fatto: comuni.length > 0 && comuni.every(c => Number(DATI.bnb?.tassa?.[chiaveComune(c)]?.euro) > 0), titolo: 'Scrivi le regole della tassa di soggiorno', testo: 'Euro a notte, notti massime ed esenti, dal regolamento del tuo Comune.', dove: 'incassi' },
     { id: 'ricevute', fatto: Boolean(i.nome && i.cf), titolo: 'Chi firma le ricevute', testo: 'Nome e codice fiscale, una volta sola.', dove: 'incassi' },
+    { id: 'messaggi', fatto: alloggi.length > 0 && alloggi.every(a => !mancaAlloggio(a).length) && Boolean(DATI.bnb?.messaggi?.firma), titolo: 'Prepara i messaggi agli ospiti', testo: 'Orari, come si entra, wifi e telefono di ogni alloggio, e il nome con cui firmi.', dove: 'alloggio' },
     { id: 'modulo', fatto: arrivi.some(a => a.modulo?.mandato), titolo: 'Manda il modulo al primo ospite', testo: 'In «Schedine per la Questura», qui sotto: un link su WhatsApp e l\'ospite scrive i suoi dati.', dove: 'schedine' },
     { id: 'schedina', fatto: arrivi.some(a => ['pronta', 'caricata'].includes(a.schedina?.stato)), titolo: 'Prepara la prima schedina', testo: 'Controlli i dati, scarichi il file e lo carichi su Alloggiati Web con il tuo accesso.', dove: 'schedine' }
   ]

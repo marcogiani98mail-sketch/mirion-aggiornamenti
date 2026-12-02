@@ -8,12 +8,12 @@
 // Il Cervello, i dati di Marco e di Sava qui non ci sono e non ci arrivano.
 // La chiave di Anthropic sta solo qui (variabile della funzione): il browser del cliente manda il nome di una card IA e i suoi dati,
 // mai il prompt, che è fisso in ia.mjs; così la chiave non diventa un Claude gratis per chiunque.
-import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx6mpvki'
-import { PASS, ITERAZIONI, NUMERI_INVITO, PASS_PROVA, leggiPass } from './pass.mjs?v=mx6mpvki'
-import { creaPosti } from './posti.mjs?v=mx6mpvki'
-import { sincronizza, scriviIcal, scaricatore } from './bnb.mjs?v=mx6mpvki'
-import { leggiModulo, schedina } from './bnb-ospiti.mjs?v=mx6mpvki'
-import { TABELLE_ALLOGGIATI } from './tabelle-alloggiati.mjs?v=mx6mpvki'
+import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx6o6bpe'
+import { PASS, ITERAZIONI, NUMERI_INVITO, PASS_PROVA, leggiPass } from './pass.mjs?v=mx6o6bpe'
+import { creaPosti } from './posti.mjs?v=mx6o6bpe'
+import { sincronizza, scriviIcal, scaricatore } from './bnb.mjs?v=mx6o6bpe'
+import { leggiModulo, schedina } from './bnb-ospiti.mjs?v=mx6o6bpe'
+import { TABELLE_ALLOGGIATI } from './tabelle-alloggiati.mjs?v=mx6o6bpe'
 
 const GIORNO = 86400_000
 const SESSIONE = 60 * GIORNO // il cliente resta dentro 60 giorni, poi rimette mail e codice
@@ -354,6 +354,7 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
         if (r.errori.length) return { errori: r.errori }
         const quando = ora().toISOString()
         a.ospiti = r.ospiti.map(o => ({ ...o, id: casuale(5) })); a.gruppo = r.gruppo; a.persone = r.ospiti.length
+        if (!a.lingua && ['it', 'en'].includes(corpo?.lingua)) a.lingua = corpo.lingua // la lingua del modulo vale per i messaggi dopo (pezzo 4)
         if (/^Ospite |^Chiuso su /.test(a.ospite ?? '')) a.ospite = `${r.ospiti[0].nome} ${r.ospiti[0].cognome}`
         a.modulo = { ...(a.modulo ?? {}), ricevuto: quando, informativa: quando }
         a.schedina = { stato: 'da controllare' }
