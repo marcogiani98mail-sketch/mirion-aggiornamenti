@@ -2,26 +2,26 @@
 // Solo dati che le strutture pubblicano. canali = dove risultano online il 2-12-2026 (ricerca web): B Booking, A Airbnb, E Expedia,
 // S sito proprio, T Tripadvisor, X Trip.com; '?' = da confermare. Ogni voce: [nome, tipo, comune, indirizzo, canali, nota].
 export const GIRI = [
- { n: '1', titolo: 'Ivrea città', come: 'a piedi', ore: '10:30-13:00', nota: 'Si parte da Piazza Ottinetti; a piedi fra una e l\'altra sono 5-15 minuti. Cascina Moncrava è in collina: si va in auto alla fine.', voci: [
+ { n: '1', titolo: 'Vicino a casa: Chiaverano e dintorni', come: 'in auto', ore: '10:00-13:30', nota: 'Il primo, vicino a casa: si parte da Chiaverano, poi Bollengo, Albiano, Cascinette e Banchette, a 5-10 minuti l\'uno dall\'altro.', voci: [
+  ['Cascina Brunod', 'B&B', 'Chiaverano', 'Chiaverano', 'S', ''],
+  ['Casa Oleandro', 'B&B', 'Chiaverano', 'Chiaverano', 'SA', ''],
+  ['Antiche Pietre', 'B&B', 'Bollengo', 'Bollengo', 'BAT', ''],
+  ['Novecento', 'B&B', 'Bollengo', 'Bollengo', 'BS', ''],
+  ['L\'Abbaino', 'B&B', 'Bollengo', 'Via Cascina Martinetto 3', '', 'Si presenta come «bike hotel» per ciclisti.'],
+  ['Leduep', 'casa vacanza', 'Bollengo', 'Bollengo', '', 'Online non risulta quasi niente: chiedere in paese.'],
+  ['Le Viole Bianche', 'B&B', 'Albiano d\'Ivrea', 'Albiano d\'Ivrea', 'S', ''],
+  ['Lago di Campagna', 'B&B', 'Cascinette d\'Ivrea', 'Cascinette d\'Ivrea', 'T', ''],
+  ['In Famiglia', 'B&B', 'Cascinette d\'Ivrea', 'Via Chiaverano 16', 'BT', ''],
+  ['Il Piccione Viaggiatore', 'B&B', 'Banchette', 'Via Alfredo Testa 30', 'BS', ''],
+  ['Villa Silvia Olivetti', 'guesthouse', 'Banchette', 'Banchette', 'BETS', ''] ] },
+ { n: '2', titolo: 'Ivrea città', come: 'a piedi', ore: '14:30-17:00', nota: 'Il pomeriggio del giorno 1, dopo il giro 1. Si parte da Piazza Ottinetti; a piedi fra una e l\'altra sono 5-15 minuti. Cascina Moncrava è in collina: si va in auto alla fine.', voci: [
   ['4 Martiri 4', 'affittacamere', 'Ivrea', 'Via IV Martiri 4', 'A?', ''],
   ['Il Tuchino', 'B&B', 'Ivrea', 'Piazza Lamarmora', 'ST', ''],
   ['Ivrea la Bella', 'affittacamere', 'Ivrea', 'Via Perotti 6', 'AE', 'Due sedi (Perotti 6 e 12) e camere col nome: più alloggi da tenere insieme.'],
   ['Glosolì', 'B&B', 'Ivrea', 'Ivrea centro', 'ST', 'È anche una residenza per artisti.'],
   ['…per il Sirio', 'B&B', 'Ivrea', 'Via Lago Sirio 12', 'B', ''],
   ['Cascina Moncrava', 'B&B', 'Ivrea', 'Ivrea collina', 'BT', 'Più di 100 recensioni sui comparatori.'] ] },
- { n: '2', titolo: 'Subito fuori Ivrea', come: 'in auto', ore: '14:30-18:00', nota: 'Banchette, Cascinette, Chiaverano, Bollengo e Albiano sono a 5-10 minuti l\'uno dall\'altro.', voci: [
-  ['Villa Silvia Olivetti', 'guesthouse', 'Banchette', 'Banchette', 'BETS', ''],
-  ['Il Piccione Viaggiatore', 'B&B', 'Banchette', 'Via Alfredo Testa 30', 'BS', ''],
-  ['In Famiglia', 'B&B', 'Cascinette d\'Ivrea', 'Via Chiaverano 16', 'BT', ''],
-  ['Lago di Campagna', 'B&B', 'Cascinette d\'Ivrea', 'Cascinette d\'Ivrea', 'T', ''],
-  ['Casa Oleandro', 'B&B', 'Chiaverano', 'Chiaverano', 'SA', ''],
-  ['Cascina Brunod', 'B&B', 'Chiaverano', 'Chiaverano', 'S', ''],
-  ['Antiche Pietre', 'B&B', 'Bollengo', 'Bollengo', 'BAT', ''],
-  ['Novecento', 'B&B', 'Bollengo', 'Bollengo', 'BS', ''],
-  ['L\'Abbaino', 'B&B', 'Bollengo', 'Via Cascina Martinetto 3', '', 'Si presenta come «bike hotel» per ciclisti.'],
-  ['Leduep', 'casa vacanza', 'Bollengo', 'Bollengo', '', 'Online non risulta quasi niente: chiedere in paese.'],
-  ['Le Viole Bianche', 'B&B', 'Albiano d\'Ivrea', 'Albiano d\'Ivrea', 'S', ''] ] },
- { n: '3', titolo: 'Verso la Valle d\'Aosta', come: 'in auto', ore: '10:00-13:00', nota: 'Si sale lungo la statale 26: Montalto, Borgofranco, Settimo Vittone, Quincinetto.', voci: [
+ { n: '3', titolo: 'Verso la Valle d\'Aosta', come: 'in auto', ore: '10:00-13:00', nota: 'Da Chiaverano si scende a Montalto e si sale lungo la statale 26: Borgofranco, Settimo Vittone, Quincinetto.', voci: [
   ['Casa Ikigai', 'B&B', 'Montalto Dora', 'Via Aosta 35', '', ''],
   ['L\'Albero Maestro', 'B&B', 'Borgofranco d\'Ivrea', 'Via Torazza 18, San Germano', 'BE', ''],
   ['La Rampichina', 'B&B', 'Borgofranco d\'Ivrea', 'Borgofranco d\'Ivrea', 'BE', ''],
