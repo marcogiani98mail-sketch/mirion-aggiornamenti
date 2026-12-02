@@ -72,8 +72,8 @@ function scheda (g, v, i) {
 
   // cosa dire
   const dire = []
-  dire.push('«Buongiorno, siamo di Mirion, siamo di qui. Avete un B&B o una casa su Airbnb? Non vi vendo un altro gestionale: Mirion si mette sopra quello che usate già.»')
-  if (s.chiusa) dire.push('«Vedo che siete chiusi fino a fine febbraio: è il momento giusto per preparare la stagione. Vi lascio la tessera, la guardate con calma.»')
+  dire.push('«Buongiorno, sono Sava di Mirion, ci siamo sentiti al telefono. Stiamo facendo un giro di volantinaggio fra i B&B della zona e vi abbiamo scelti per la prova Alpha di Mirion: oggi non vi vendo niente, vi faccio vedere il programma col vostro nome e, se vi piace, lo provate fino a marzo senza pagare. In cambio ci dite cosa funziona.»', '«Non è un altro gestionale da imparare: Mirion si mette sopra quello che usate già.»')
+  if (s.chiusa) dire.push('«Vedo che siete chiusi fino a fine febbraio: è il momento giusto per preparare la stagione. Vi lascio il volantino con la tessera e il posto nella prova Alpha resta vostro fino a marzo.»')
   else if (s.casa) dire.push('«Per una casa intera il lavoro è il cambio fra un ospite e l\'altro: Mirion fa i turni delle pulizie dagli arrivi e manda il calendario a chi pulisce, senza i nomi degli ospiti.»')
   else if (s.ivrea) dire.push('«A Ivrea sono 17 scadenze fisse l\'anno fra tassa, ISTAT e schedine. Mirion le prepara con i dati delle prenotazioni: voi controllate e caricate.»')
   else if (portali.length >= 2) dire.push(`«Vedo che siete su ${portali.join(' e ')}: Mirion mette i calendari in uno solo e chiude le date da solo, così niente doppie prenotazioni. Quello che usate lo tenete.»`)
@@ -97,22 +97,22 @@ function scheda (g, v, i) {
   if (s.piccola) ob.push(['«Ho poche prenotazioni, faccio a mano»', 'Proprio per questo: con poche prenotazioni le scadenze si dimenticano. Mirion vi ricorda e prepara schedine e ISTAT, e il resto non lo toccate.'])
   ob.push(['«Non sono pratico col computer» / «non ho tempo di impararlo»', 'Si usa dal telefono, e non dovete configurare niente: veniamo noi un giorno e la sera è già tutto acceso.'])
   ob.push(['«E i dati degli ospiti?»', 'I dati dei documenti sono cifrati e si cancellano da soli appena caricate la schedina, e c\'è il registro di chi li ha guardati. Li vedete solo voi.'])
-  ob.push(['«Quanto costa?»', 'Per i primi due è gratis fino a marzo, in cambio ci dite cosa funziona. Per gli altri, chi prenota entro il 31 dicembre non paga l\'installazione. I prezzi sono sulla pagina Prenota e alla fine della demo; prenotare non impegna.'])
-  ob.push(['«Non ho tempo adesso»', 'Vi lascio la tessera: la guardate stasera dal telefono, cinque minuti con la guida. Se vi interessa ci chiamate voi.'])
+  ob.push(['«Quanto costa?» / «Dov\'è la fregatura?»', 'Nella prova Alpha niente fino a marzo: in cambio ci dite cosa funziona e cosa no, e a marzo decidete voi se restare. I posti sono pochi, per questo scegliamo noi le strutture. Per gli altri, chi prenota entro il 31 dicembre non paga l\'installazione. I prezzi sono sulla pagina Prenota e alla fine della demo; prenotare non impegna.'])
+  ob.push(['«Non ho tempo adesso»', 'Vi lascio il volantino con la tessera: la guardate stasera dal telefono, cinque minuti con la guida. Il posto nella prova Alpha ve lo teniamo qualche giorno: se vi interessa ci chiamate voi.'])
   s.obiezioni = ob
 
   s.chi = chi; s.serve = serve
   s.sitoUrl = SITI[nome] ?? null
   s.libera = LIBERE[nome] ?? null
-  const gancio = s.casa ? 'organizza le pulizie fra un ospite e l\'altro' : s.ivrea ? 'prepara la tassa di soggiorno, l\'ISTAT e le schedine' : portali.length >= 2 ? `mette insieme i calendari di ${portali.join(' e ')}` : 'prepara schedine e ISTAT e tiene le prenotazioni in un calendario'
+  // Marco 2-12 notte: al telefono non si spiega niente, si chiede solo di passare a lasciare il biglietto
   s.telefonata = [
-    `«Buongiorno, parlo con ${nome}? Chiamo da Mirion, siamo una piccola software house del Canavese.»`,
-    `«Facciamo un programma per B&B e case vacanza che si mette sopra quello che usate già: ${gancio}.»`,
-    '«Le chiederei dieci minuti per farglielo vedere sul tablet, già col nome della sua struttura. Passo io quando le è comodo: va meglio la mattina o il pomeriggio, questa settimana o la prossima?»',
-    '«Se preferisce guardarlo da solo, le mando un messaggio con il link: a che numero o a che mail?»'
+    `«Buongiorno, parlo con ${nome}? Sono Sava, di Mirion, qui del Canavese.»`,
+    '«Stiamo passando dai B&B della zona: possiamo venire a lasciarvi il nostro biglietto? Due minuti, quando vi è comodo.»',
+    '«Va meglio la mattina o il pomeriggio?»',
+    '«E se passando non c\'è nessuno, ve lo lascio nella cassetta della posta: va bene?»'
   ]
   s.linkDemo = `https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/demo/tessera/?n=bb&a=${enc(nome)}&c=${enc(comune)}#p/${s.mostra[0].p}`
-  s.messaggio = `Buongiorno, sono di Mirion, ci siamo sentiti per telefono. Come d'accordo le lascio il link per vedere Mirion con il nome di ${nome}: ${s.linkDemo}\nSono cinque minuti dal telefono, con una guida che spiega ogni schermata. Se le interessa passo io per dieci minuti, quando le è comodo. Grazie e buona giornata!`
+  s.messaggio = `Buongiorno, sono Sava di Mirion, ci siamo sentiti per telefono. Come le dicevo, stiamo facendo un giro di volantinaggio fra i B&B della zona e abbiamo scelto ${nome} per la prova Alpha di Mirion: pochi posti, fino a marzo senza pagare, in cambio ci dite cosa funziona.\nQui vede Mirion già con il nome della sua struttura: ${s.linkDemo}\nSono cinque minuti dal telefono, con una guida che spiega ogni schermata. Se le interessa passo io per dieci minuti, quando le è comodo. Grazie e buona giornata!`
   s.mappa = `https://www.google.com/maps/search/?api=1&query=${enc(dove(s))}`
   return s
 }
@@ -138,7 +138,7 @@ const giroMappe = g => {
 let ESITI = {}
 try { ESITI = JSON.parse(localStorage.getItem(MEMO)) ?? {} } catch {}
 const salva = () => { try { localStorage.setItem(MEMO, JSON.stringify(ESITI)) } catch {} }
-const ESITO = [['contattato', 'Contattato'], ['appuntamento', 'Appuntamento'], ['richiamare', 'Da richiamare'], ['messaggio', 'Link mandato'], ['interessato', 'Interessato'], ['tessera', 'Tessera lasciata'], ['no', 'Non interessa'], ['chiuso', 'Chiuso / non risponde']]
+const ESITO = [['contattato', 'Contattato'], ['appuntamento', 'Appuntamento'], ['richiamare', 'Da richiamare'], ['messaggio', 'Link mandato'], ['interessato', 'Interessato'], ['cassetta', 'Volantino in cassetta'], ['tessera', 'Tessera lasciata'], ['no', 'Non interessa'], ['chiuso', 'Chiuso / non risponde']]
 const quandoApp = x => x?.esito === 'appuntamento' && x.app ? x.app : null
 const bello = t => { const d = new Date(t); return isNaN(d) ? t : d.toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }
 
@@ -186,7 +186,8 @@ function elenco () {
     h('div', { class: 'capo' }, h('a', { class: 'torna', href: '../' }, ic('indietro'), 'Demo'), h('h1', {}, 'I giri di Sava'),
       h('p', { class: 'sotto' }, `52 strutture fra Ivrea e il Canavese, in 8 giri. Toccane una per la sua scheda: chi è, cosa dire, cosa mostrare, le obiezioni. ${fatte ? `Visitate: ${fatte}.` : ''}`)),
     h('div', { class: 'come' }, h('b', {}, 'Come si usa'),
-      h('ol', {}, h('li', {}, 'Nei B&B non si bussa a caso: prima si chiama. Nella scheda c\'è la telefonata per chiedere dieci minuti e dove trovare il numero.'),
+      h('ol', {}, h('li', {}, 'Non è una vendita, è un invito: stiamo facendo volantinaggio in zona e quella struttura è stata scelta per la prova Alpha. Nei B&B non si bussa a caso: prima si chiama. Al telefono non si spiega niente: si chiede solo se si può passare a lasciare il biglietto. Nella scheda ci sono le quattro frasi e dove trovare il numero.'),
+        h('li', {}, 'Se al telefono non risponde nessuno, o passando non c\'è nessuno: il volantino va nella cassetta della posta (non dove c\'è il cartello «niente pubblicità»). Segna «Volantino in cassetta» e richiama fra due o tre giorni.'),
         h('li', {}, 'Se dicono sì, segna «Appuntamento» con giorno e ora: gli appuntamenti vanno in cima, in ordine, con la strada.'),
         h('li', {}, 'Se preferiscono guardarlo da soli, manda il messaggio col link della loro demo (solo dopo il sì al telefono).'),
         h('li', {}, 'All\'appuntamento apri la scheda: cosa dire, «Apri la sua demo», le obiezioni. Poi segna com\'è andata: resta su questo tablet.'))),
@@ -218,12 +219,13 @@ function pagina (s) {
       h('div', { class: 'strade' }, h('a', { class: 'pillola', href: s.mappa, target: '_blank', rel: 'noopener' }, ic('mappa'), 'Mappa'), h('a', { class: 'pillola forte', href: s.mostra[0].link }, ic('tablet'), 'Apri la sua demo'))),
     (s.chiusa || s.forseChiusa) ? h('p', { class: 'avviso' }, s.nota) : null,
     h('section', { class: 'blocco chiama' }, h('h3', {}, 'Prima si chiama'),
-      h('p', { class: 'tenue' }, s.libera ?? 'Su appuntamento: è casa loro, senza reception. Si chiama, si chiedono dieci minuti e si va solo col sì.'),
+      h('p', { class: 'tenue' }, s.libera ?? 'Su appuntamento: è casa loro, senza reception. Al telefono non si spiega niente: si chiede solo se si può passare a lasciare il biglietto, e si va solo col sì.'),
+      h('p', { class: 'tenue' }, 'Nessuno risponde o non c\'è nessuno? Il volantino nella cassetta della posta (se non c\'è il cartello «niente pubblicità»), poi «Volantino in cassetta» qui sotto e si richiama fra due o tre giorni.'),
       h('div', { class: 'strade' },
         h('a', { class: 'pillola', href: s.mappa, target: '_blank', rel: 'noopener' }, ic('telefono'), 'Il numero su Google Maps'),
         s.sitoUrl ? h('a', { class: 'pillola', href: s.sitoUrl, target: '_blank', rel: 'noopener' }, ic('mondo'), 'Il suo sito') : null),
       h('p', { class: 'tenue' }, 'Al telefono:'), s.telefonata.map(x => h('p', { class: 'frase' }, x)),
-      h('details', {}, h('summary', {}, 'Il messaggio da mandare dopo il sì'),
+      h('details', {}, h('summary', {}, 'Solo se chiedono di più: il messaggio col link, dopo il sì'),
         h('p', {}, 'Solo se al telefono vi dicono di mandarlo, al numero o alla mail che vi danno.'),
         h('p', { class: 'frase messaggio' }, s.messaggio),
         h('div', { class: 'strade', style: 'padding: 0 16px 14px' },
