@@ -1,0 +1,138 @@
+/* Le schede delle estensioni accese: Mirion Bank, Mail, Messaggi, Agenda e Social. Sopra ci sono /kit/aspetto.css e nuova.css: qui solo la
+   disposizione, nessun colore scritto a mano, solo le variabili del kit. */
+.bk { display: grid; gap: 16px; min-width: 0; }
+.bk-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; min-width: 0; }
+.bk-mese .numeri + .numeri { margin-bottom: 0; }
+.bk-mese h2 .quanti { margin-left: auto; }
+.bk-campo { display: grid; gap: 4px; min-width: 0; }
+.bk-campo .sopra { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--tenue); font-weight: 800; }
+.bk-due { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 0; }
+.bk-entrata { color: var(--bene); }
+.bk-uscita { color: var(--male); }
+.righe-costi b.bk-entrata { color: var(--bene); }
+.righe-costi b.bk-uscita, .righe-costi b.male { color: var(--male); }
+.bk .righe-costi li { flex-wrap: wrap; }
+.bk-tasti { display: flex; gap: 6px; flex-wrap: wrap; flex: none; }
+.tasto.bk-piccolo { padding: 4px 11px; font-size: 12.5px; }
+.bk input[type="file"].campo { padding: 7px 10px; }
+.bk input[type="file"]::file-selector-button { margin-right: 10px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--bordo); background: var(--vetro-forte); color: var(--testo); font-weight: 700; cursor: pointer; }
+.bk .conferma .righe-costi { margin: 0; }
+
+.ml { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); gap: 16px; align-items: start; min-width: 0; }
+.ml-centro, .ml-lato { display: grid; gap: 16px; min-width: 0; }
+.ml-lista { list-style: none; padding: 0; margin: 6px 0 0; }
+.ml-messaggio { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--bordo); min-width: 0; }
+.ml-messaggio .casella-testo { flex: 1 1 220px; }
+.ml-nota { font-size: 13px; color: var(--testo-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ml-risposta { display: grid; gap: 8px; padding: 10px 0; border-top: 1px solid var(--bordo); min-width: 0; }
+.ml-risposta b { overflow-wrap: anywhere; }
+.ml-risposta .aggiungi { margin-top: 0; padding-top: 0; border-top: 0; font-size: 13.5px; }
+
+/* Messaggi, Agenda e Social (le carte riusano .ml e .bk di Bank e Mail) */
+.ml-messaggio .bk-tasti { flex: 0 1 auto; min-width: 0; }
+.ml-messaggio select.campo.ag-stato { width: auto; padding: 4px 10px; font-size: 12.5px; }
+.ag { display: grid; gap: 16px; min-width: 0; }
+.ag-numeri, .so-conti { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+.ag-attesa { color: var(--attesa); }
+.ag-comandi { align-items: center; margin: 0 0 10px; }
+.ag-periodo { font-size: 14px; }
+.ag-settimana { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.ag-giorno { display: grid; align-content: start; gap: 6px; padding: 8px; border-radius: var(--raggio-2); border: 1px solid var(--bordo); background: var(--vetro); min-width: 0; }
+.ag-giorno.oggi { border-color: var(--accento); background: var(--vetro-forte); }
+.ag-giorno.passato { opacity: .7; }
+.ag-giorno h3 { margin: 0; font-size: 13px; display: grid; gap: 0; text-transform: capitalize; }
+.ag-voci { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.ag-voce { display: grid; gap: 1px; padding: 4px 6px; border-radius: 8px; border-left: 3px solid var(--accento); background: var(--vetro-forte); font-size: 12.5px; min-width: 0; overflow-wrap: anywhere; }
+.ag-voce[data-stato="da-confermare"] { border-left-color: var(--attesa); }
+.ag-voce.conflitto { border-left-color: var(--male); outline: 1px solid var(--male); }
+.ag-voce.ag-calendario { border-left-color: var(--tenue); background: transparent; color: var(--testo-2); }
+.ag-annullato, .ag-annullato b { text-decoration: line-through; color: var(--tenue); }
+.ag-ora { font-weight: 800; font-size: 11.5px; color: var(--testo-2); }
+.ag-niente { margin: 0; font-size: 12px; color: var(--tenue); }
+.ag-liberi { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip.ag-libero { padding: 2px 8px; font-size: 11.5px; }
+.ag-conflitto { color: var(--male); font-size: 12.5px; font-weight: 700; }
+.so-passato { color: var(--male); }
+.so-rete { display: grid; gap: 4px; margin: 0 0 12px; min-width: 0; }
+.so-rete-testa { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 13.5px; color: var(--testo-2); }
+.so-rete-testa b { color: var(--testo); }
+.so-tre { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; min-width: 0; }
+
+@media (max-width: 760px) {
+  .ml { grid-template-columns: minmax(0, 1fr); }
+  .bk-griglia { grid-template-columns: minmax(0, 1fr); }
+  .ag-numeri, .so-conti { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1100px) {
+  .ag-settimana { grid-template-columns: minmax(0, 1fr); }
+  .ag-giorno { grid-template-columns: minmax(96px, auto) minmax(0, 1fr); align-items: start; }
+  .ag-giorno .ag-liberi { grid-column: 2; }
+}
+@media (max-width: 420px) {
+  .bk-due { grid-template-columns: minmax(0, 1fr); }
+  .bk-mese .numeri b { font-size: 15px; }
+  .so-tre { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Mirion Turism e Mirion Spedizioni: le carte riusano .ml, .bk e .ag; qui solo le pulizie fatte, il campo «a chi tocca»,
+   il reso e il link del tracciamento. */
+.tu .ml-messaggio.tu-fatta .casella-testo b { color: var(--testo-2); }
+.tu .ml-messaggio .bk-tasti .campo.ft-motivo { max-width: 180px; }
+.sp .ml-nota { font-size: 13px; }
+.sp-link { align-items: center; margin-top: 2px; }
+.sp-link a { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; font-weight: 700; }
+.sp-reso { gap: 6px; }
+
+/* Mirion Fatture, Pagamenti e Imprese: le stesse carte di Bank (bk-…), più le righe della fattura e il foglio da stampare. */
+.numeri.ft-quattro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bk .bk-tasti { max-width: 100%; }
+/* molti tasti in una riga: il nome tiene il suo posto e i tasti vanno sotto, invece di schiacciarlo a una lettera */
+.ft .righe-costi .chi { flex: 1 1 180px; }
+.ft-legale { margin: 0; }
+.ft-righe { display: grid; gap: 8px; min-width: 0; }
+.ft-riga { display: grid; grid-template-columns: minmax(0, 1fr) 76px 96px auto; gap: 8px; align-items: end; min-width: 0; }
+.ft-spunta { display: flex; gap: 8px; align-items: center; align-self: end; padding-bottom: 8px; font-size: 13.5px; color: var(--testo-2); }
+.ft-conto { margin: 0; font-weight: 700; color: var(--testo); }
+.ft-data { width: auto; max-width: 150px; padding: 4px 8px; font-size: 12.5px; }
+.ft-motivo, .im-nota { width: auto; min-width: 0; flex: 1 1 140px; padding: 4px 8px; font-size: 12.5px; }
+.ft-sdi { flex-wrap: wrap; }
+details.ft-tuoi > summary { list-style: none; cursor: pointer; }
+details.ft-tuoi > summary::-webkit-details-marker { display: none; }
+details.ft-tuoi > summary h2 { margin: 0; }
+
+.ft-foglio { display: grid; gap: 14px; margin-top: 16px; min-width: 0; overflow-wrap: anywhere; }
+.ft-foglio .ft-tasti { align-items: center; }
+.ft-bozza { margin: 0; font-weight: 800; letter-spacing: .1em; color: var(--male); }
+.ft-testa { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13.5px; }
+.ft-numero { text-align: right; font-size: 15px; }
+.ft-cliente { display: grid; gap: 2px; font-size: 13.5px; }
+.ft-cliente .sopra { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--tenue); font-weight: 800; }
+.ft-tabella { width: 100%; border-collapse: collapse; font-size: 13.5px; table-layout: fixed; }
+.ft-tabella th, .ft-tabella td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--bordo); vertical-align: top; }
+.ft-tabella th:not(:first-child), .ft-tabella td:not(:first-child) { text-align: right; width: 18%; }
+.ft-totali { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 4px 16px; margin: 0; font-size: 13.5px; }
+.ft-totali dd { margin: 0; text-align: right; }
+.ft-totali .ft-totale { font-weight: 800; font-size: 15px; }
+.ft-dicitura { margin: 0; font-size: 12.5px; color: var(--testo-2); }
+
+@media (max-width: 520px) {
+  .numeri.ft-quattro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ft-riga { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ft-riga > .bk-campo:first-child { grid-column: 1 / -1; }
+  .ft-tabella th:not(:first-child), .ft-tabella td:not(:first-child) { width: 24%; }
+}
+
+/* La stampa: solo il foglio della fattura. Sulla carta niente colori del tema (un tema scuro darebbe testo chiaro su foglio
+   bianco): Canvas e CanvasText sono i colori di sistema del foglio, non colori scritti a mano. */
+@media print {
+  body * { visibility: hidden; }
+  .ft-foglio, .ft-foglio * { visibility: visible; }
+  .ft-foglio { position: absolute; left: 0; top: 0; width: 100%; margin: 0; border: 0; box-shadow: none; background: Canvas; color: CanvasText; }
+  .ft-foglio * { color: CanvasText; border-color: GrayText; }
+  .ft-foglio .ft-tasti { display: none; }
+}
+
+/* Mirion Firma e Mirion IA: le stesse carte di Social (ml-…, bk-…); l'anteprima di cosa va a Claude e la bozza da copiare. */
+.ia-anteprima, .ia-bozza { display: grid; gap: 8px; margin-top: 10px; min-width: 0; }
+.ia-anteprima pre.citazione, .ia-bozza pre.citazione { margin: 0; max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ia-bozza .tasti { align-items: center; }
