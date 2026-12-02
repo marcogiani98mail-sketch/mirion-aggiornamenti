@@ -8,14 +8,21 @@
 // Il Cervello, i dati di Marco e di Sava qui non ci sono e non ci arrivano.
 // La chiave di Anthropic sta solo qui (variabile della funzione): il browser del cliente manda il nome di una card IA e i suoi dati,
 // mai il prompt, che è fisso in ia.mjs; così la chiave non diventa un Claude gratis per chiunque.
-import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx6am0e1'
-import { PASS, ITERAZIONI, NUMERI_INVITO, PASS_PROVA, leggiPass } from './pass.mjs?v=mx6am0e1'
-import { creaPosti } from './posti.mjs?v=mx6am0e1'
+import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx6mebvv'
+import { PASS, ITERAZIONI, NUMERI_INVITO, PASS_PROVA, leggiPass } from './pass.mjs?v=mx6mebvv'
+import { creaPosti } from './posti.mjs?v=mx6mebvv'
+import { sincronizza, scriviIcal, scaricatore } from './bnb.mjs?v=mx6mebvv'
+import { leggiModulo, schedina } from './bnb-ospiti.mjs?v=mx6mebvv'
+import { TABELLE_ALLOGGIATI } from './tabelle-alloggiati.mjs?v=mx6mebvv'
 
 const GIORNO = 86400_000
 const SESSIONE = 60 * GIORNO // il cliente resta dentro 60 giorni, poi rimette mail e codice
 const SESSIONE_ADMIN = 30 * GIORNO
 const LIMITE = 300 // usi delle card IA al mese per cliente, finché Marco non lo cambia
+// il tetto di spesa dell'IA per tutta l'alpha insieme (clienti e prova), in dollari al mese, sulla chiave di Marco: arrivati lì l'IA
+// si ferma per tutti fino al mese dopo (il resto di Mirion continua). Marco lo cambia nella casella Alpha (Marco, 29-11: le API di
+// Mirion per l'alpha consumano il suo credito Anthropic). Il tetto vero resta quello del workspace nella Console di Anthropic.
+const TETTO = 20
 // la prova pubblica (demo/alpha) usa l'IA vera con un tetto suo (Marco, 28-11: «mettici già l'API»): al giorno e al mese, per tutti
 const PROVA_GIORNO = 200, PROVA_MESE = 2000
 const MAX_DATI = 2_000_000 // byte del documento con task, calendario, clienti, conti e note
@@ -109,7 +116,8 @@ export function fondi (attuale, inviati, ruolo, mid) {
   return { ...a, task: [...(a.task ?? []).filter(t => t.chi !== mid), ...mie(inviati.task)], eventi: [...(a.eventi ?? []).filter(e => e.chi !== mid), ...mie(inviati.eventi)], note: fondiNote(a, inviati, ruolo, mid) }
 }
 
-export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI = PASS, numeri: NUMERI = NUMERI_INVITO }) {
+// collegamenti (facoltativo): Google, Telegram, Stripe e Cal.com di ogni cliente (collegamenti.mjs); nella prova nel browser non c'è
+export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI = PASS, numeri: NUMERI = NUMERI_INVITO, collegamenti = null, scarica = scaricatore(), tabelle = TABELLE_ALLOGGIATI }) {
   const adesso = () => ora().getTime()
 
   // ── i clienti ────────────────────────────────────────────────────────────────
@@ -146,6 +154,8 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
     const tieni = Object.keys(c.giorni).sort().slice(-60); c.giorni = Object.fromEntries(tieni.map(k => [k, c.giorni[k]]))
     await salvaCliente(c)
   }
+  const usoTutti = async (m = mese(ora())) => (await kv.leggi('uso-tutti:' + m)) ?? { richieste: 0, costo: 0 }
+  const tetto = async () => (await kv.leggi('tetto'))?.dollari ?? TETTO
   const uso = async (id, m = mese(ora())) => (await kv.leggi(`uso:${id}:${m}`)) ?? { richieste: 0, input: 0, output: 0, cacheLetti: 0, cacheScritti: 0, costo: 0, carte: {}, giorni: {} }
 
   // ── i pass del volantino: al massimo 30 tentativi al minuto per tutti, e una pausa a ogni codice sbagliato ──────────
@@ -191,6 +201,8 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
     const u = await uso(c.id)
     const limite = c.limite ?? LIMITE
     if (u.richieste >= limite) no(429, `Hai usato tutte le ${limite} richieste all'IA di questo mese. Il resto di Mirion funziona; l'IA riparte il mese prossimo, o chiedi a Marco.`)
+    const tutti = await usoTutti()
+    if (tutti.costo >= await tetto()) no(429, 'L\'IA di Mirion Alpha ha raggiunto il tetto di spesa del mese. Il resto di Mirion funziona; l\'IA riparte il mese prossimo, o chiedi a Marco.')
     const r = await ia(pronta.richiesta)
     if (r.stop_reason === 'refusal') no(422, 'L\'IA non ha voluto rispondere a questa richiesta.')
     if (r.stop_reason === 'max_tokens') no(422, 'La risposta dell\'IA era troppo lunga: prova con meno file.')
@@ -211,6 +223,8 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
       giorni: { ...u.giorni, [g]: (u.giorni?.[g] ?? 0) + 1 }
     }
     await kv.scrivi(`uso:${c.id}:${mese(ora())}`, nuovo)
+    const t2 = await usoTutti()
+    await kv.scrivi('uso-tutti:' + mese(ora()), { richieste: t2.richieste + 1, costo: t2.costo + costoStimato(us) })
     return { risultato, usate: nuovo.richieste, limite }
   }
 
@@ -291,7 +305,8 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
         stato: c.membro?.stato === 'pausa' ? 'pausa' : c.stato, nome: c.membro?.nome ?? c.nome, azienda: c.azienda ?? '', mail: c.membro?.mail ?? c.mail,
         ruolo: c.ruolo, io: c.membro?.id ?? null, titolare: c.nome,
         squadra: c.ruolo === 'titolare' ? squadra : squadra.map(m => ({ id: m.id, nome: m.nome, ruolo: m.ruolo })),
-        limite: c.limite ?? LIMITE, usate: u.richieste, spazio: await spazioUsato(c), spazioMax: SPAZIO
+        limite: c.limite ?? LIMITE, usate: u.richieste, spazio: await spazioUsato(c), spazioMax: SPAZIO,
+        collegamenti: Boolean(collegamenti) && c.ruolo === 'titolare'
       }
     }
     if (p === '/esci' && m === 'POST') { if (q.token) await kv.togli('sess:' + await impronta(q.token)); return { ok: true } }
@@ -311,6 +326,95 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
       }
     }
 
+    // ── B&B, affittacamere, case vacanza (bnb.mjs): i calendari dei portali dentro le prenotazioni, e il calendario di Mirion ──
+    // Il link del calendario di Mirion lo leggono i portali senza entrare: ha una chiave lunga e casuale, e dice solo «Occupato».
+    const cal = /^\/bnb\/cal\/([A-Za-z0-9_-]{20,60})\.ics$/.exec(p)
+    if (p.startsWith('/bnb/cal/') && m === 'GET') {
+      const u = cal && await kv.leggi('ical:' + cal[1]); const c = u && await cliente(u.cliente)
+      if (!c || !['attivo'].includes(c.stato)) no(404, 'Questo calendario non c\'è più.')
+      const d = (await kv.leggi('dati:' + c.id))?.dati
+      const al = (d?.raccolte?.alloggi ?? []).find(a => a.id === u.alloggio)
+      if (!al) no(404, 'Questo calendario non c\'è più.')
+      return { file: { byte: enc.encode(scriviIcal({ alloggio: al, arrivi: d.raccolte.arrivi, ora: ora() })), tipo: 'text/calendar; charset=utf-8' } }
+    }
+    // il modulo dell'ospite (pezzo 2): pagina pubblica con una chiave lunga e casuale per prenotazione; l'ospite non vede mai i dati
+    // già mandati, e il link smette di funzionare il giorno dopo la partenza
+    const osp = /^\/bnb\/ospite\/([A-Za-z0-9_-]{20,60})$/.exec(p)
+    if (p.startsWith('/bnb/ospite/')) {
+      const u = osp && await kv.leggi('mod:' + osp[1]); const c = u && await cliente(u.cliente)
+      const d = c && c.stato === 'attivo' ? await kv.leggi('dati:' + c.id) : null
+      const a = (d?.dati?.raccolte?.arrivi ?? []).find(x => x.id === u.arrivo)
+      if (!a || a.stato === 'cancellata' || !u || u.scade < ora().toISOString().slice(0, 10)) no(404, 'Questo link non è più valido: chiedi un link nuovo a chi ti ospita.')
+      const cerv = d.dati.cervello ?? {}
+      const al = (d.dati.raccolte?.alloggi ?? []).find(x => x.nome === a.alloggio)
+      if (m === 'GET') return { struttura: cerv.attivita || c.azienda || c.nome, host: c.nome, mailHost: c.mail, alloggio: a.alloggio, comune: al?.comune ?? '', cin: al?.cin ?? '', arrivo: a.arrivo, partenza: a.partenza, persone: a.persone ?? null, mandato: Boolean(a.modulo?.ricevuto) }
+      if (m === 'POST') {
+        if ((u.invii ?? 0) >= 10) no(429, 'Hai già mandato il modulo più volte: scrivi a chi ti ospita.')
+        const r = leggiModulo(corpo, { arrivo: a.arrivo })
+        if (r.errori.length) return { errori: r.errori }
+        const quando = ora().toISOString()
+        a.ospiti = r.ospiti.map(o => ({ ...o, id: casuale(5) })); a.gruppo = r.gruppo; a.persone = r.ospiti.length
+        if (/^Ospite |^Chiuso su /.test(a.ospite ?? '')) a.ospite = `${r.ospiti[0].nome} ${r.ospiti[0].cognome}`
+        a.modulo = { ...(a.modulo ?? {}), ricevuto: quando, informativa: quando }
+        a.schedina = { stato: 'da controllare' }
+        await kv.scrivi('dati:' + c.id, { ...d, versione: d.versione + 1, salvato: quando })
+        await kv.scrivi('mod:' + osp[1], { ...u, invii: (u.invii ?? 0) + 1 })
+        return { ok: true }
+      }
+    }
+    if (p.startsWith('/bnb/')) {
+      const c = await chiDalToken(q.token); deveEssereAttivo(c)
+      if (c.ruolo === 'collaboratore') no(403, 'I calendari li gestiscono il titolare e i responsabili.')
+      if (p === '/bnb/sincronizza' && m === 'POST') {
+        const d = await kv.leggi('dati:' + c.id)
+        if (!d?.dati) no(400, 'Prima aggiungi gli alloggi.')
+        const adesso = ora(); const oggi = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(adesso) // il giorno in Italia
+        const r = await sincronizza(d.dati, { scarica, oggi, ora: adesso.toISOString(), nuovoId: () => casuale(6) })
+        if (JSON.stringify(r.dati).length > MAX_DATI) no(413, 'I dati sono troppi per l\'alpha.')
+        const n = { dati: r.dati, versione: d.versione + 1, salvato: adesso.toISOString() }
+        await kv.scrivi('dati:' + c.id, n)
+        const breve = x => ({ id: x.id, ospite: x.ospite, alloggio: x.alloggio, arrivo: x.arrivo, partenza: x.partenza, fonte: x.fonte })
+        const z = r.resoconto
+        return { versione: n.versione, calendari: z.calendari, nuove: z.nuove.map(breve), cambiate: z.cambiate.map(breve), cancellate: z.cancellate.map(breve), errori: z.errori, doppie: z.doppie }
+      }
+      if (p === '/bnb/modulo' && m === 'POST') { // il link del modulo per l'ospite di una prenotazione
+        const d = await kv.leggi('dati:' + c.id)
+        const a = (d?.dati?.raccolte?.arrivi ?? []).find(x => x.id === pulito(corpo.arrivo, 40))
+        if (!a || a.tipo === 'blocco' || a.stato === 'cancellata') no(404, 'Questa prenotazione non c\'è.')
+        const k = 'modout:' + c.id + ':' + a.id
+        let chiave = (await kv.leggi(k))?.chiave
+        const scade = new Date(Date.parse(a.partenza + 'T12:00:00Z') + 86400_000).toISOString().slice(0, 10)
+        if (!chiave) { chiave = casuale(24); await kv.scrivi(k, { chiave }) }
+        const u = (await kv.leggi('mod:' + chiave)) ?? { cliente: c.id, arrivo: a.id }
+        await kv.scrivi('mod:' + chiave, { ...u, scade })
+        return { chiave }
+      }
+      if (p === '/bnb/schedine' && m === 'POST') { // il file per Alloggiati Web: lo carica l'host, Mirion non manda niente
+        const d = await kv.leggi('dati:' + c.id)
+        const ids = Array.isArray(corpo.ids) ? corpo.ids.map(x => pulito(x, 40)) : []
+        const tab = [d?.dati?.bnb?.codici ?? {}, tabelle]
+        const fuori = [], pronte = []
+        for (const a of (d?.dati?.raccolte?.arrivi ?? []).filter(x => ids.includes(x.id))) {
+          const s = schedina(a, tab)
+          if (s.mancano.length) fuori.push({ id: a.id, ospite: a.ospite, mancano: s.mancano }); else pronte.push({ id: a.id, testo: s.testo })
+        }
+        if (pronte.length) {
+          const quando = ora().toISOString()
+          for (const a of d.dati.raccolte.arrivi) if (pronte.some(x => x.id === a.id)) a.schedina = { ...(a.schedina ?? {}), stato: 'pronta', preparata: quando }
+          await kv.scrivi('dati:' + c.id, { ...d, versione: d.versione + 1, salvato: quando })
+        }
+        return { file: pronte.map(x => x.testo).join(''), pronte: pronte.map(x => x.id), mancano: fuori }
+      }
+      if (p === '/bnb/uscita' && m === 'POST') { // il link del calendario di Mirion per un alloggio (rigenera: il vecchio smette di funzionare)
+        const aid = pulito(corpo.alloggio, 40); if (!aid) no(400, 'Quale alloggio?')
+        const k = 'icalout:' + c.id + ':' + aid
+        let chiave = (await kv.leggi(k))?.chiave
+        if (chiave && corpo.rigenera === true) { await kv.togli('ical:' + chiave); chiave = null }
+        if (!chiave) { chiave = casuale(24); await kv.scrivi('ical:' + chiave, { cliente: c.id, alloggio: aid }); await kv.scrivi(k, { chiave }) }
+        return { percorso: `/bnb/cal/${chiave}.ics` }
+      }
+    }
+
     // la prova: dati inventati nel browser, le card IA qui con la chiave vera e i consumi sotto «prova»
     if (p === '/prova/ia' && m === 'POST') {
       const kg = 'prova-giorno:' + ora().toISOString().slice(0, 10)
@@ -321,6 +425,13 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
       return r
     }
     if (p === '/ia' && m === 'POST') return usaCarta(await chiDalToken(q.token), corpo.carta, corpo.input)
+
+    // i collegamenti del cliente (Google, Telegram, Stripe, Cal.com): li fa collegamenti.mjs, solo per il titolare
+    if (p === '/collegamenti' || p.startsWith('/collegamenti/')) {
+      const c = await chiDalToken(q.token); deveEssereAttivo(c)
+      if (!collegamenti) no(503, 'Qui i collegamenti agli account veri non ci sono: arrivano con Mirion Alpha vera.')
+      return collegamenti.gestisci(c, { metodo: m, percorso: p, query: q.query, corpo })
+    }
 
     if (p.startsWith('/file')) {
       const c = await chiDalToken(q.token); deveEssereAttivo(c)
@@ -400,7 +511,8 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
         const lista = await clienti()
         return {
           mese: ms, modello: MODELLO, carte: Object.fromEntries(Object.entries(CARTE).map(([k, v]) => [k, v.nome])),
-          clienti: await Promise.all(lista.filter(c => c.stato !== 'rimosso').map(async c => ({ ...c, limite: c.limite ?? LIMITE, uso: await uso(c.id, ms), spazio: await spazioUsato(c) })))
+          tetto: await tetto(), usoTutti: await usoTutti(ms), apps: collegamenti?.apps() ?? null,
+          clienti: await Promise.all(lista.filter(c => c.stato !== 'rimosso').map(async c => ({ ...c, limite: c.limite ?? LIMITE, uso: await uso(c.id, ms), spazio: await spazioUsato(c), collegati: collegamenti ? await collegamenti.riassunto(c.id) : [] })))
         }
       }
       if (p === '/admin/invito' && m === 'POST') {
@@ -430,13 +542,22 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
         c.limite = n; await salvaCliente(c)
         return { ok: true }
       }
+      if (p === '/admin/tetto' && m === 'POST') {
+        const n = Math.round(Number(corpo.dollari) * 100) / 100
+        if (!(n >= 0 && n <= 10_000)) no(400, 'Tetto non valido.')
+        await kv.scrivi('tetto', { dollari: n, cambiato: ora().toISOString() })
+        return { ok: true, tetto: n }
+      }
       // cancella davvero i dati e i file di un cliente rimosso (diritto all'oblio, documento privacy di Sava)
       if (p === '/admin/cancella' && m === 'POST') {
         const c = await cliente(String(corpo.id ?? '')); if (!c) no(404, 'Cliente non trovato.')
         if (c.stato !== 'rimosso') no(409, 'Prima rimuovi il cliente.')
         await file.togli(c.id)
         for (const k of ['dati:' + c.id, 'spazio:' + c.id, 'cli:' + c.id]) await kv.togli(k)
+        await collegamenti?.cancella(c.id)
         for (const u of await kv.lista(`uso:${c.id}:`)) await kv.togli(u.k)
+        for (const u of await kv.lista(`icalout:${c.id}:`)) { await kv.togli('ical:' + u.v.chiave); await kv.togli(u.k) }
+        for (const u of await kv.lista(`modout:${c.id}:`)) { await kv.togli('mod:' + u.v.chiave); await kv.togli(u.k) }
         return { ok: true }
       }
     }
@@ -446,7 +567,7 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
   return {
     async risposta (q) {
       try { return { stato: 200, corpo: await gestisci(q) } } catch (e) {
-        if (e instanceof Errore) return { stato: e.stato, corpo: { errore: e.message } }
+        if (e instanceof Errore || (typeof e?.stato === 'number' && e.stato >= 400 && e.stato < 600)) return { stato: e.stato, corpo: { errore: e.message } }
         console.error(e)
         const testo = e?.status === 529 || e?.status === 429 ? 'L\'IA è molto occupata in questo momento: riprova fra poco.' : 'Qualcosa non è andato: riprova fra poco.'
         return { stato: 500, corpo: { errore: testo } }

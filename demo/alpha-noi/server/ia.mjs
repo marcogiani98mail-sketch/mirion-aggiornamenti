@@ -241,6 +241,60 @@ export const CARTE = {
     }
   },
 
+  // Oggi → «Cosa fare prima» (come in Adesso del Mirion di Marco, 29-11): task, appuntamenti, posta e prenotazioni di oggi in un
+  // ordine ragionato. Senza IA la pagina mette già un ordine fisso (scadute, oggi, appuntamenti per ora): Haiku aiuta, non serve.
+  'cosa-fare-prima': {
+    nome: 'Cosa fare prima',
+    max: 900,
+    sistema: COMUNE + ' Ti do quello che il titolare ha oggi: task, appuntamenti, mail da leggere e prenotazioni. Metti in ordine le ' +
+      'cose da fare per prime (al massimo 5), con un perché di poche parole, e scrivi una frase sola che dice com\'è la giornata. ' +
+      '«cosa» è il testo esatto di una voce dell\'elenco.',
+    schema: {
+      type: 'object', additionalProperties: false, required: ['frase', 'ordine'],
+      properties: {
+        frase: { type: 'string' },
+        ordine: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['cosa', 'perche'], properties: { cosa: { type: 'string' }, perche: { type: 'string' } } } }
+      }
+    },
+    // input: { oggi, voci: [testo] } (le voci le prepara il browser: «task scaduta: …», «alle 10:00: …», «mail da …: oggetto»)
+    prepara (input) {
+      const voci = (Array.isArray(input?.voci) ? input.voci : []).slice(0, 40).map(v => String(v).slice(0, 200)).filter(Boolean)
+      if (!voci.length) return null
+      return `Oggi è ${String(input.oggi ?? '').slice(0, 10)}.\nLe voci:\n` + voci.map(v => '- ' + v).join('\n')
+    },
+    controlla (r, input) {
+      const voci = new Set((input.voci ?? []).map(String))
+      return { frase: String(r.frase ?? '').slice(0, 240), ordine: (r.ordine ?? []).filter(x => voci.has(x.cosa)).slice(0, 5).map(x => ({ cosa: x.cosa, perche: String(x.perche ?? '').slice(0, 120) })) }
+    }
+  },
+
+  // Oggi → «La posta in breve» (come il riassunto delle mail in Mirion Mail, 29-11): mittente, oggetto e prime righe delle mail da
+  // leggere (Gmail collegato); Haiku dice in una riga cosa vuole ognuna e se serve rispondere. Il testo intero delle mail non arriva.
+  'posta-in-breve': {
+    nome: 'La posta in breve',
+    max: 1500,
+    sistema: COMUNE + ' Ti do le mail da leggere di una piccola attività (mittente, oggetto, prime righe). Per ognuna scrivi in poche ' +
+      'parole cosa vuole e se serve rispondere, leggere o niente (pubblicità, avvisi automatici). Poi una frase sola di riassunto. ' +
+      '«id» è quello dell\'elenco.',
+    schema: {
+      type: 'object', additionalProperties: false, required: ['riassunto', 'mail'],
+      properties: {
+        riassunto: { type: 'string' },
+        mail: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'cosa', 'serve'], properties: { id: { type: 'string' }, cosa: { type: 'string' }, serve: { type: 'string', enum: ['rispondere', 'leggere', 'niente'] } } } }
+      }
+    },
+    // input: { mail: [{ id, da, oggetto, anteprima }] }
+    prepara (input) {
+      const m = (Array.isArray(input?.mail) ? input.mail : []).slice(0, 15)
+      if (!m.length) return null
+      return 'Mail da leggere:\n' + m.map(x => `- id ${String(x.id).slice(0, 40)} · da ${String(x.da ?? '').slice(0, 80)} · «${String(x.oggetto ?? '').slice(0, 140)}» · ${String(x.anteprima ?? '').slice(0, 240)}`).join('\n')
+    },
+    controlla (r, input) {
+      const ids = new Set((input.mail ?? []).map(x => String(x.id)))
+      return { riassunto: String(r.riassunto ?? '').slice(0, 300), mail: (r.mail ?? []).filter(x => ids.has(x.id)).slice(0, 15).map(x => ({ id: x.id, cosa: String(x.cosa ?? '').slice(0, 160), serve: ['rispondere', 'leggere', 'niente'].includes(x.serve) ? x.serve : 'leggere' })) }
+    }
+  },
+
   // Conti → «Riassumi il mese»: i numeri li calcola il browser; l'IA li mette in 5 righe chiare e dice chi sollecitare.
   'riassumi-mese': {
     nome: 'Riassumi il mese',

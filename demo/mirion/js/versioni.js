@@ -4,6 +4,15 @@
 // dopo un aggiornamento (server/rotte-sistema.mjs) leggono da qui. Niente DOM: lo usa anche il server.
 // A ogni versione nuova: una voce in cima, con le novità dette come le direbbe chi usa Mirion.
 export const VERSIONI = [
+  { versione: '0.1.66', data: '2026-12-02', titolo: 'La Mirion nuova diventa la Mirion principale', novita: [
+    'Da questa versione Mirion si apre nella Mirion nuova: un menu a cartelle (Il lavoro, Il Cervello, I prodotti, Persone e squadra, Le mie Mirion, Impostazioni) e «Adesso» come prima pagina.',
+    'In Adesso: la cosa da fare adesso, con Fatta, Passa alla prossima e Torna alla precedente; sotto la giornata e i prossimi 7 giorni.',
+    'Le cose da fare dicono chi le fa: «La prendo io», «Lasciala» e «Fallo con Claude», che apre Claude sulla cartella del Cervello.',
+    'In Impostazioni, «Dalla Mirion di oggi»: prendi il Cervello e le chiavi della Mirion di prima. Le chiavi cifrate si incollano di nuovo in «API e uso».',
+    'In I prodotti, «Clienti di Trainer»: una card per cliente di Mirion Fit, con calorie, acqua, peso, allenamenti e messaggi a cui rispondere.',
+    'In Versioni, gli aggiornamenti: vedi se ne è uscito uno e lo installi con «Aggiorna», con la barra.',
+    'La Mirion di prima e i suoi dati restano sul computer, senza essere toccati.',
+  ] },
   { versione: '0.1.65', data: '2026-11-30', titolo: 'Le API e quanto si usano, nella regia nuova', novita: [
     'Nella regia nuova, la scheda «API e uso»: per ogni API collegata (Claude, Google, Meta, WhatsApp, Stripe, Telegram, Cal.com, Microsoft, LinkedIn, TikTok) vedi se funziona adesso e quante chiamate fa oggi, in 7 e in 30 giorni, giorno per giorno, con gli errori.',
     'Mirion conta da sola ogni chiamata alle API: mai indirizzi, chiavi o contenuti, solo numeri.',

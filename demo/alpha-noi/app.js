@@ -3,7 +3,8 @@
 // aspetta. I dati (task, calendario, clienti, conti, note) e i file stanno nel suo spazio sul server di Mirion Alpha, non nel
 // Cervello e non vicino ai dati di Marco o di Sava. L'IA (Claude Haiku) c'è solo come card dove serve: «Scrivi il preventivo», «Rispondi a questo
 // messaggio» (Clienti), «Sollecita chi non ha pagato» e «Riassumi il mese» (Conti), «Riordina con l'IA» (File); per il resto il cliente usa Claude per conto suo (Marco, 28-11: «fargliela usare solo dove serve»).
-import { ic as icona } from './icone.js?v=mx6am0e1'
+import { ic as icona } from './icone.js?v=mx6mebvv'
+import { pPrenotazioni, vedePrenotazioni, pIncassi, vedeIncassi } from './bnb.js?v=mx6mebvv'
 
 // ── attrezzi ─────────────────────────────────────────────────────────────────
 function el (tag, attr = {}, ...figli) {
@@ -110,7 +111,7 @@ async function configura () {
   const r = await fetch('config.json', { cache: 'no-store' }).catch(() => null)
   const d = r?.ok ? await r.json() : null
   // { "prova": true }: il server gira qui nel browser (prova.js), con i dati inventati e l'IA finta, senza Supabase né API
-  if (d?.prova) { schermataStato(NOI ? 'Apro Mirion Alpha' : 'Preparo la prova', NOI ? 'La vostra attività, con i vostri dati. Un attimo…' : 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js?v=mx6am0e1'); await PROVA.prepara(); PROVA.usaIAVera?.(d.api); API = 'prova'; return API }
+  if (d?.prova) { schermataStato(NOI ? 'Apro Mirion Alpha' : 'Preparo la prova', NOI ? 'La vostra attività, con i vostri dati. Un attimo…' : 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js?v=mx6mebvv'); await PROVA.prepara(); PROVA.usaIAVera?.(d.api); API = 'prova'; return API }
   API = d?.api || null
   return API
 }
@@ -152,6 +153,15 @@ function salva () {
   }, 500)
 }
 function cambia (fn) { fn(DATI); salva(); disegna() }
+// gli attrezzi che la pagina Prenotazioni (bnb.js) usa da qui
+const attrezziBnb = () => ({ el, ic, testa, sez, vuoto, avviso, copia, conferma, dataBella, oggiISO, server, DATI, cambia, salva, disegna, api: API, prova: Boolean(PROVA), tit: ruolo() !== 'collaboratore',
+  salvaOra, ricarica: async () => { clearTimeout(salvataggio); await caricaDati() } })
+// salva subito (prima che il server legga i dati, per esempio i calendari appena incollati)
+async function salvaOra () {
+  clearTimeout(salvataggio)
+  const r = await server('PUT', '/dati', { dati: DATI, versione: VERSIONE })
+  if (r.conflitto) { DATI = { ...VUOTI(), ...r.dati }; VERSIONE = r.versione } else VERSIONE = r.versione
+}
 
 // ── i colori (4 proposte + «La tua», come in Fit) ────────────────────────────
 const TEMI = { prugna: ['#c58cff', '#ff9ec7', '#2a1736'], mare: ['#7cc4ff', '#9b8cff', '#16213a'], salvia: ['#8fdcb4', '#d7e98a', '#16281f'], ambra: ['#ffc37a', '#ff8f8f', '#2e1a1a'] }
@@ -193,10 +203,13 @@ const VEDE = {
 const ruolo = () => IO?.ruolo ?? 'titolare'
 const pagineMie = () => {
   const base = PAGINE.filter(p => VEDE[ruolo()].includes(p.id))
-  if (!CERVELLO_ON() || ruolo() === 'collaboratore') return base
-  // nella prova Mirion si veste per il settore scritto nel Cervello: le raccolte del settore vanno dopo Clienti, il Cervello in fondo
-  const mod = (SETTORI[DATI.cervello?.settore]?.moduli ?? []).map(m => ({ id: 'r-' + m.id, nome: m.nome, icona: m.icona }))
+  // B&B: tutti i portali in un calendario (bnb.js), anche fuori dalla prova
+  const pren = vedePrenotazioni(DATI, ruolo()) ? [{ id: 'prenotazioni', nome: 'Prenotazioni', icona: 'calendar-dots' }] : []
+  if (vedeIncassi(DATI, ruolo())) pren.push({ id: 'incassi', nome: 'Incassi', icona: 'briefcase' }) // pezzo 5: soldi, tassa, ISTAT
   const i = base.findIndex(p => p.id === 'clienti') + 1
+  if (!CERVELLO_ON() || ruolo() === 'collaboratore') return [...base.slice(0, i), ...pren, ...base.slice(i)]
+  // nella prova Mirion si veste per il settore scritto nel Cervello: le raccolte del settore vanno dopo Clienti, il Cervello in fondo
+  const mod = [...pren, ...(SETTORI[DATI.cervello?.settore]?.moduli ?? []).map(m => ({ id: 'r-' + m.id, nome: m.nome, icona: m.icona }))]
   return [...base.slice(0, i), ...mod, ...base.slice(i), { id: 'automatico', nome: 'Automatico', icona: 'sparkle' }, { id: 'cervello', nome: 'Il mio Cervello', icona: 'cervello' }]
 }
 const pagina = () => { if (PROVA && ruolo() === 'titolare' && location.hash.slice(1).split('?')[0] === 'installazione') return 'installazione'; if (CERVELLO_ON() && ruolo() === 'titolare' && !DATI.cervello?.settore) return 'benvenuto'; const h = location.hash.slice(1).split('?')[0]; return pagineMie().some(p => p.id === h) || h === 'impostazioni' ? h : 'oggi' }
@@ -241,7 +254,7 @@ function numeriDi (sez) {
 function disegna () {
   applicaTema()
   const p = pagina()
-  const corpo = p.startsWith('r-') ? pRaccolta(p.slice(2)) : ({ oggi: pOggi, task: pTask, calendario: pCalendario, clienti: pClienti, preventivi: pPreventivi, conti: pConti, note: pNote, file: pFile, squadra: pSquadra, cervello: pCervello, automatico: pAutomatico, benvenuto: pBenvenuto, impostazioni: pImpostazioni, installazione: pInstallazione, analisi: pAnalisi }[p])()
+  const corpo = p.startsWith('r-') ? pRaccolta(p.slice(2)) : ({ oggi: pOggi, task: pTask, calendario: pCalendario, clienti: pClienti, preventivi: pPreventivi, conti: pConti, note: pNote, file: pFile, squadra: pSquadra, cervello: pCervello, automatico: pAutomatico, prenotazioni: () => pPrenotazioni(attrezziBnb()), incassi: () => pIncassi(attrezziBnb()), benvenuto: pBenvenuto, impostazioni: pImpostazioni, installazione: pInstallazione, analisi: pAnalisi }[p])()
   const vecchia = radice().querySelector('.pagina')
   const nuova = el('section', { class: 'card pagina', 'aria-label': p }, corpo)
   if (vecchia && vecchia.dataset.p === p) nuova.style.animation = 'none' // stessa pagina che si ridisegna: niente salto
@@ -332,8 +345,10 @@ function pOggi () {
     CERVELLO_ON() ? [cartaLunedi(), cartaProposteAuto(), avvisoNovita(), avvisoCollegamenti(), cartaIncasella()] : null,
     el('div', { class: 'due' },
       el('div', {},
+        cartaCosaFarePrima(),
         sez('Da fare', task.length ? el('div', { class: 'elenco' }, task.map(rigaTask)) : vuoto('Niente in scadenza. Bel lavoro.')),
-        sez('In calendario oggi', eventi.length ? el('div', { class: 'elenco' }, eventi.map(rigaEvento)) : vuoto('Nessun appuntamento oggi.'))),
+        sez('In calendario oggi', eventi.length ? el('div', { class: 'elenco' }, eventi.map(rigaEvento)) : vuoto('Nessun appuntamento oggi.'), esterniDelGiorno(oggi).filter(e => !DATI.eventi.some(x => x.fonte === e.id)).length ? el('div', { class: 'elenco', style: { 'margin-top': '6px' } }, esterniDelGiorno(oggi).filter(e => !DATI.eventi.some(x => x.fonte === e.id)).map(e => el('div', { class: 'voce-riga' }, el('span', { class: 'ora', testo: e.ora || 'tutto il giorno' }), el('div', { class: 'testo' }, el('b', { testo: e.titolo }), el('small', { testo: e.fonte }))))) : null),
+        cartaPosta()),
       el('div', {},
         conSquadra() ? sez('La squadra oggi', el('div', { class: 'elenco' }, persone().map(x => { const aperte = DATI.task.filter(t => !t.fatta && (t.chi ?? null) === x.id); const scad = aperte.filter(t => t.scadenza && t.scadenza <= oggi).length; return el('a', { class: 'voce-riga', href: '#squadra', style: { color: 'inherit', 'text-decoration': 'none' } }, avatar(x.id, false), el('div', { class: 'testo' }, el('b', { testo: x.nome }), el('small', { testo: `${aperte.length} task aperte` + (scad ? ` · ${scad} per oggi` : '') })), el('span', { class: 'etichetta', style: { background: 'var(--vetro2)' }, testo: NOMI_RUOLO[x.ruolo] })) }))) : null,
         ruolo() !== 'titolare' ? null : sez('Conti del mese', el('div', { class: 'tre', style: { 'grid-template-columns': '1fr 1fr' } },
@@ -404,15 +419,18 @@ function pCalendario () {
     (() => { // la casella resta della stessa altezza: se le cose sono tante, scorrono dentro
       const ev = DATI.eventi.filter(e => e.giorno === g).sort((a, b) => (a.ora ?? '').localeCompare(b.ora ?? ''))
       const tk = DATI.task.filter(t => t.scadenza === g)
-      const n = ev.length + tk.length
+      const fuori = ruolo() === 'titolare' ? esterniDelGiorno(g).filter(e => !DATI.eventi.some(x => x.fonte === e.id)) : []
+      const n = ev.length + tk.length + fuori.length
       return [el('div', { class: 'giorno-lista' }, ev.map(e => el('button', { class: 'ev', type: 'button', style: conSquadra() ? { 'border-left': `3px solid ${tinta(e.chi ?? null)}` } : null, onclick: x => { x.stopPropagation(); apri('evento', e.id) }, testo: (e.ora ? e.ora + ' ' : '') + e.titolo })),
-        tk.map(t => el('button', { class: 'ev task' + (t.fatta ? ' fatta' : ''), type: 'button', style: conSquadra() ? { 'border-left': `3px solid ${tinta(t.chi ?? null)}` } : null, onclick: x => { x.stopPropagation(); apri('task', t.id) } }, ic(t.fatta ? 'check' : 'check-square'), ' ', t.titolo))),
+        tk.map(t => el('button', { class: 'ev task' + (t.fatta ? ' fatta' : ''), type: 'button', style: conSquadra() ? { 'border-left': `3px solid ${tinta(t.chi ?? null)}` } : null, onclick: x => { x.stopPropagation(); apri('task', t.id) } }, ic(t.fatta ? 'check' : 'check-square'), ' ', t.titolo)),
+        fuori.map(e => el('button', { class: 'ev', type: 'button', title: e.fonte, style: { 'border-left': '3px dashed var(--vetro2, rgba(255,255,255,.3))', opacity: '.85' }, testo: (e.ora ? e.ora + ' ' : '') + e.titolo }))),
         n > 3 ? el('small', { class: 'giorno-conta', testo: n + ' cose' }) : null]
     })()))),
   sez(dataBella(giornoScelto, { weekday: 'long', day: 'numeric', month: 'long' }),
     el('div', { class: 'riga' }, titolo, ora, luogo, conSquadra() ? sceltaChi(chiNuova ?? null, x => { chiNuova = x; disegna() }) : null, el('button', { class: 'bot', type: 'button', onclick: aggiungi }, ic('calendar-plus'), 'Aggiungi')),
     delGiorno.length ? el('div', { class: 'elenco', style: { 'margin-top': '8px' } }, delGiorno.map(rigaEvento)) : vuoto('Nessun appuntamento in questo giorno.'),
-    DATI.task.some(t => t.scadenza === giornoScelto) ? [el('h2', { class: 'sopra', style: { 'margin-top': '14px' }, testo: 'Task in scadenza' }), el('div', { class: 'elenco' }, DATI.task.filter(t => t.scadenza === giornoScelto).map(rigaTask))] : null)]
+    DATI.task.some(t => t.scadenza === giornoScelto) ? [el('h2', { class: 'sopra', style: { 'margin-top': '14px' }, testo: 'Task in scadenza' }), el('div', { class: 'elenco' }, DATI.task.filter(t => t.scadenza === giornoScelto).map(rigaTask))] : null,
+    ruolo() === 'titolare' ? cartaCalendariCollegati(giornoScelto) : null)]
 }
 
 // Clienti
@@ -517,6 +535,7 @@ function pConti () {
     c.daIncassare ? el('button', { class: 'bot', type: 'button', onclick: sollecita, disabled: CONTI_IA?.attesa }, ic('sparkle'), 'Sollecita chi non ha pagato') : null, sceltaMese),
     cartaConti(),
     cartaBanca(),
+    cartaStripe(),
     el('div', { class: 'tre' }, numero('Incassato nel mese', euro(c.entrate)), numero('Uscite nel mese', euro(c.uscite)), numero('Da incassare', euro(c.daIncassare))),
     sogliaForfettario(),
     sez('Nuovo movimento', el('div', { class: 'chips', style: { 'margin-bottom': '10px' } }, chip('entrata', 'Entrata'), chip('uscita', 'Uscita')),
@@ -1081,7 +1100,7 @@ function proposteAuto () {
     if (tardi.length && !fatta('rit:' + oggi)) L.push({ k: 'rit:' + oggi, icona: 'clock', titolo: `${tardi.length} ${tardi.length === 1 ? 'task della squadra è' : 'task della squadra sono'} in ritardo`, testo: tardi.slice(0, 4).map(t => `${t.titolo} (${nomeChi(t.chi)})`).join(' · '), si: 'Vedile',
       fai: () => { chiudiProposta('rit:' + oggi); filtroTask = 'da-fare'; filtroChi = undefined; location.hash = 'task' }, diretto: true })
   }
-  if (regolaOn('partenze') && DATI.cervello?.settore === 'bnb') for (const a of (DATI.raccolte?.arrivi ?? []).filter(a => a.partenza && a.partenza >= oggi && giorniDa(a.partenza) >= -3 && !fatta('par:' + a.id)))
+  if (regolaOn('partenze') && DATI.cervello?.settore === 'bnb') for (const a of (DATI.raccolte?.arrivi ?? []).filter(a => a.partenza && a.stato !== 'cancellata' && a.tipo !== 'blocco' && a.partenza >= oggi && giorniDa(a.partenza) >= -3 && !fatta('par:' + a.id)))
     L.push({ k: 'par:' + a.id, icona: 'letto', titolo: `${a.ospite} parte ${a.partenza === oggi ? 'oggi' : dataBella(a.partenza)}`, testo: `Creo la task «Pulizie ${a.alloggio || ''}» per quel giorno.`, si: 'Crea la task',
       fai: d => { const n = { id: id(), titolo: `Pulizie ${a.alloggio || ''} dopo ${a.ospite}`.replace(/\s+/g, ' '), scadenza: a.partenza, fatta: false, creata: new Date().toISOString(), chi: null, da: ioId() }; segna(n, 'l\'ha creata con l\'automatico (partenza ospite)'); d.task.unshift(n) }, testoLog: `Ha creato le pulizie dopo ${a.ospite}` })
   return L
@@ -1677,7 +1696,7 @@ function pBenvenuto () {
 // con cosa fare ed evitare, una libreria di file come quelli di un cliente vero, «Rifai da zero» (anche ogni volta) e il resoconto di
 // cosa Mirion ha riconosciuto e cosa no. Il listino si fa da solo dai preventivi e dalle entrate; l'Analisi dà i consigli dell'IA.
 let SIM = null
-const simulazione = async () => (SIM ??= await import('./simulazione.js?v=mx6am0e1'))
+const simulazione = async () => (SIM ??= await import('./simulazione.js?v=mx6mebvv'))
 const INS = { lettura: null }
 const paccoScelto = () => leggi('pacco') ?? (DATI.cervello?.settore === 'bnb' ? 'bnb' : 'artigiani')
 let ZITTO = false
@@ -2075,7 +2094,7 @@ function statistiche () {
   const gg = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'], conto = new Array(7).fill(0); for (const e of DATI.eventi) conto[new Date(e.giorno + 'T12:00').getDay()]++
   const giornoPieno = DATI.eventi.length ? gg[conto.indexOf(Math.max(...conto))] : null
   let occupazione = null
-  const alloggi = DATI.raccolte?.alloggi?.length, arrivi = DATI.raccolte?.arrivi ?? []
+  const alloggi = DATI.raccolte?.alloggi?.length, arrivi = (DATI.raccolte?.arrivi ?? []).filter(a => a.stato !== 'cancellata' && a.tipo !== 'blocco')
   if (alloggi) { const fino = giornoISO(new Date(Date.now() + 30 * 864e5)); let notti = 0; for (const a of arrivi) { if (!a.arrivo || !a.partenza) continue; const s = a.arrivo > oggi ? a.arrivo : oggi, e = a.partenza < fino ? a.partenza : fino; notti += Math.max(0, Math.round((new Date(e) - new Date(s)) / 864e5)) } occupazione = Math.round(notti / (alloggi * 30) * 100) }
   return { incassato90, uscite90, daIncassare: aperte.reduce((s, m) => s + m.importo, 0), aperte: aperte.length, piuVecchia, preventivi: pv.length, accettati: acc.length, rifiutati: rif.length, inAttesa: att.length, fermi: fermi.length, tasso, valoreMedio: acc.length ? acc.reduce((s, p) => s + totalePv(p), 0) / acc.length : 0, migliori, quotaPrimo: totEnt && migliori[0] ? Math.round(migliori[0].v / totEnt * 100) : 0, fisse, scadute: scadute.length, taskAperte: DATI.task.filter(t => !t.fatta).length, prossimi: prossimi.length, giornoPieno, clienti: DATI.clienti.length, listino, occupazione, listinoUsato: Boolean(String(DATI.listino ?? '').trim()) }
 }
@@ -2279,9 +2298,156 @@ new MutationObserver(() => { if (infoAccese()) requestAnimationFrame(aggiungiInf
 function pImpostazioni () {
   return [testa('Il tuo profilo', [IO?.nome, IO?.mail].filter(Boolean).join(' · ')),
     sez('Colori', pannelloColori({ largo: true })),
-    sez('L\'IA in Mirion', el('p', { class: 'piccolo', testo: `Questo mese hai usato ${IO?.usate ?? 0} delle ${IO?.limite ?? 0} richieste all'IA. L'IA c'è solo dove serve: il preventivo, le risposte ai messaggi, i solleciti, il riassunto del mese e il riordino dei file. Riceve solo quello che serve a quella card, e ogni bozza la approvi tu.` })),
+    ruolo() === 'titolare' ? sez('Collegamenti', cartaCollegamentiVeri()) : null,
+    sez('L\'IA in Mirion', el('p', { class: 'piccolo', testo: `Questo mese hai usato ${IO?.usate ?? 0} delle ${IO?.limite ?? 0} richieste all'IA. L'IA c'è solo dove serve: il preventivo, le risposte ai messaggi, i solleciti, il riassunto del mese, il riordino dei file, cosa fare prima e la posta in breve. Riceve solo quello che serve a quella card, ogni bozza la approvi tu, e senza IA Mirion funziona lo stesso.` })),
     sez('Installa Mirion', el('p', { class: 'piccolo', testo: 'In Chrome o in Edge, premi l\'icona di installazione nella barra dell\'indirizzo (o il menu → «Installa Mirion Alpha»): Mirion si apre come un\'app, senza installatore.' })),
     sez('Accesso', el('div', { class: 'riga' }, el('button', { class: 'quieto pericolo', type: 'button', onclick: async () => { if (!(await conferma({ titolo: 'Uscire da Mirion?', testo: 'Per rientrare servono la tua mail e il codice d\'invito.', si: 'Esci' }))) return; await server('POST', '/esci').catch(() => {}); tieni('token', null); tieni('copia', null); avvia() } }, ic('esci'), 'Esci')))]
+}
+
+// ── i collegamenti veri (Marco, 29-11: «fai funzionare Mirion Alpha con le API di Mirion») ───────────────────────────────────────
+// Le stesse API della Mirion di Marco, ma ognuno collega i SUOI account: Google (Gmail e Calendar in sola lettura), il bot Telegram
+// di Mirion, Stripe e Cal.com con le sue chiavi. Tutto passa dal server di Mirion Alpha: le chiavi non arrivano mai qui.
+// Senza collegamenti (o nella prova) Mirion funziona uguale: queste parti semplicemente non compaiono.
+const COL = { stato: null, posta: null, agenda: null, stripe: null, calcom: null, errori: {}, carico: false, google: null, tg: null, breve: null, prima: null, attesa: {} }
+const collegato = s => Boolean(COL.stato?.servizi?.find(x => x.id === s)?.collegato)
+async function caricaCollegamenti ({ ridisegna = true } = {}) {
+  if (PROVA || !IO?.collegamenti) return
+  try { COL.stato = await server('GET', '/collegamenti') } catch (e) { COL.errori.stato = e.message; return }
+  const prendi = async (k, percorso, chiave) => { if (!collegato(chiave)) { COL[k] = null; return } try { COL[k] = await server('GET', percorso); delete COL.errori[k] } catch (e) { COL.errori[k] = e.message } }
+  await Promise.all([prendi('posta', '/collegamenti/google/posta', 'google'), prendi('agenda', '/collegamenti/google/agenda?giorni=30', 'google'), prendi('stripe', '/collegamenti/stripe', 'stripe'), prendi('calcom', '/collegamenti/calcom', 'calcom')])
+  COL.carico = true
+  if (ridisegna) disegna()
+}
+async function azioneCol (fai, ok) {
+  try { const r = await fai(); if (ok) avviso(typeof ok === 'function' ? ok(r) : ok); await caricaCollegamenti(); return r } catch (e) { avviso(e.message, 'no'); disegna() }
+}
+
+// Impostazioni → Collegamenti
+function cartaCollegamentiVeri () {
+  if (PROVA) return el('p', { class: 'piccolo', testo: 'Nella prova gli account veri non si collegano. In Mirion Alpha vera colleghi qui Google (Gmail e Calendar), Telegram, Stripe e Cal.com.' })
+  if (!IO?.collegamenti) return el('p', { class: 'piccolo', testo: 'I collegamenti li gestisce il titolare.' })
+  if (!COL.stato) return COL.errori.stato ? el('p', { class: 'errore', testo: COL.errori.stato }) : el('p', { class: 'piccolo', testo: 'Un attimo…' })
+  const voce = s => {
+    let azioni = null
+    if (!s.disponibile) azioni = el('span', { class: 'etichetta', testo: 'presto' })
+    else if (s.collegato) azioni = el('button', { class: 'quieto', type: 'button', onclick: async () => { if (await conferma({ titolo: `Scollegare ${s.nome}?`, testo: 'Mirion dimentica l\'accesso. Puoi ricollegarlo quando vuoi.', si: 'Scollega' })) azioneCol(() => server('POST', '/collegamenti/scollega', { servizio: s.id }), `${s.nome} scollegato.`) } }, 'Scollega')
+    else if (s.id === 'google') azioni = el('button', { class: 'bot', type: 'button', onclick: async () => { try { const r = await server('POST', '/collegamenti/google/accedi'); COL.google = { indirizzo: '' }; window.open(r.url, '_blank', 'noopener'); disegna() } catch (e) { avviso(e.message, 'no') } } }, 'Collega')
+    else if (s.id === 'telegram') azioni = el('button', { class: 'bot', type: 'button', onclick: async () => { try { COL.tg = await server('POST', '/collegamenti/telegram/codice'); window.open(COL.tg.link, '_blank', 'noopener'); disegna() } catch (e) { avviso(e.message, 'no') } } }, 'Collega')
+    else {
+      const casella = el('input', { class: 'casella', type: 'password', autocomplete: 'off', placeholder: s.id === 'stripe' ? 'rk_live_…' : 'cal_live_…', 'aria-label': 'Chiave di ' + s.nome, style: { 'min-width': '180px' } })
+      azioni = el('div', { class: 'riga', style: { gap: '6px' } }, casella, el('button', { class: 'bot', type: 'button', onclick: () => { if (!casella.value.trim()) return casella.focus(); azioneCol(() => server('POST', '/collegamenti/' + s.id, { chiave: casella.value }), r => `${s.nome} collegato (${r.chi}).`) } }, 'Collega'))
+    }
+    const extra = []
+    if (s.id === 'google' && COL.google && !s.collegato) {
+      const ind = el('input', { class: 'casella', placeholder: 'https://mirionsoftware.com/social?code=…', 'aria-label': 'Indirizzo della pagina dopo Google' })
+      extra.push(el('div', { class: 'proposte', style: { 'margin-top': '8px' } }, el('small', { testo: 'Nella scheda di Google scegli il tuo account e consenti. Arrivi su una pagina di Mirion: copia l\'indirizzo dalla barra in alto e incollalo qui.' }),
+        el('div', { class: 'riga', style: { 'margin-top': '6px' } }, ind, el('button', { class: 'bot', type: 'button', onclick: () => { if (!ind.value.trim()) return ind.focus(); azioneCol(async () => { const r = await server('POST', '/collegamenti/google/codice', { indirizzo: ind.value }); COL.google = null; return r }, r => `Google collegato${r.chi ? ' (' + r.chi + ')' : ''}.`) } }, 'Fatto'), el('button', { class: 'quieto', type: 'button', onclick: () => { COL.google = null; disegna() } }, 'Annulla'))))
+    }
+    if (s.id === 'telegram' && COL.tg && !s.collegato) {
+      extra.push(el('div', { class: 'proposte', style: { 'margin-top': '8px' } }, el('small', { testo: `Si è aperto ${COL.tg.bot} su Telegram: premi Avvia (o manda «/start ${COL.tg.codice}»), poi torna qui.` }),
+        el('div', { class: 'riga', style: { 'margin-top': '6px' } }, el('a', { class: 'quieto', href: COL.tg.link, target: '_blank', rel: 'noopener', testo: 'Riapri il bot' }), el('button', { class: 'bot', type: 'button', onclick: () => azioneCol(async () => { const r = await server('POST', '/collegamenti/telegram/verifica', { codice: COL.tg.codice }); COL.tg = null; return r }, r => `Telegram collegato (${r.chi}).`) }, 'Ho premuto Avvia'))))
+    }
+    return el('div', { class: 'collegamento' + (s.collegato ? ' fatto' : '') },
+      el('div', { class: 'icona-tonda' }, ic(s.collegato ? 'check' : { google: 'paper-plane-tilt', telegram: 'messaggio', stripe: 'conti', calcom: 'calendar-dots' }[s.id] ?? 'sparkle')),
+      el('div', { class: 'testo' }, el('b', { testo: s.nome }), el('small', { testo: s.collegato ? `Collegato${s.chi ? ': ' + s.chi : ''}${s.quando ? ' · ' + quandoBello(s.quando) : ''}` : s.cosa }), extra),
+      azioni)
+  }
+  return [el('div', { class: 'collegamenti' }, COL.stato.servizi.map(voce)),
+    el('p', { class: 'piccolo', style: { margin: '8px 0 0' }, testo: 'Mirion legge e basta: non manda mail, non tocca il calendario e non muove soldi. Le chiavi restano cifrate sul server di Mirion Alpha e qui non tornano. WhatsApp arriva più avanti.' })]
+}
+
+// Oggi → «Cosa fare prima»: l'ordine fisso c'è sempre; l'IA (Haiku), se vuoi, lo ragiona (come in Adesso del Mirion di Marco)
+function vociDiOggi () {
+  const oggi = oggiISO()
+  const v = []
+  for (const t of DATI.task.filter(t => !t.fatta && t.scadenza && t.scadenza < oggi)) v.push({ testo: 'task scaduta: ' + t.titolo, peso: 0 })
+  for (const e of DATI.eventi.filter(e => e.giorno === oggi).sort((a, b) => (a.ora ?? '').localeCompare(b.ora ?? ''))) v.push({ testo: (e.ora ? 'alle ' + e.ora : 'oggi') + ': ' + e.titolo, peso: 1 })
+  for (const e of (COL.agenda?.eventi ?? []).filter(e => e.giorno === oggi && !DATI.eventi.some(x => x.fonte === e.id))) v.push({ testo: (e.ora ? 'alle ' + e.ora : 'oggi') + ': ' + e.titolo + ' (Google)', peso: 1 })
+  for (const p of (COL.calcom?.prenotazioni ?? []).filter(p => p.giorno === oggi)) v.push({ testo: `alle ${p.ora}: ${p.titolo}${p.chi ? ' con ' + p.chi : ''} (Cal.com)`, peso: 1 })
+  for (const t of DATI.task.filter(t => !t.fatta && t.scadenza === oggi)) v.push({ testo: 'task di oggi: ' + t.titolo, peso: 2 })
+  for (const m of (COL.posta?.mail ?? []).slice(0, 8)) v.push({ testo: `mail da ${m.da}: ${m.oggetto}`, peso: 3 })
+  return v.sort((a, b) => a.peso - b.peso)
+}
+function cartaCosaFarePrima () {
+  const voci = vociDiOggi()
+  if (!voci.length) return null
+  const ia = COL.prima && COL.prima.chiave === voci.map(v => v.testo).join('|') ? COL.prima : null
+  const lista = ia ? ia.ordine.map(x => ({ testo: x.cosa, perche: x.perche })) : voci.slice(0, 5)
+  const chiedi = async () => {
+    COL.attesa.prima = true; disegna()
+    try { const r = await chiediIA('cosa-fare-prima', { oggi: oggiISO(), voci: voci.map(v => v.testo) }); COL.prima = { ...r, chiave: voci.map(v => v.testo).join('|') } } catch (e) { avviso(e.message, 'no') }
+    COL.attesa.prima = false; disegna()
+  }
+  const telegram = collegato('telegram') ? el('button', { class: 'quieto', type: 'button', onclick: () => azioneCol(() => server('POST', '/collegamenti/telegram/invia', { testo: `Mirion, ${dataBella(oggiISO(), { weekday: 'long', day: 'numeric', month: 'long' })}\n` + (ia?.frase ? ia.frase + '\n' : '') + lista.map((x, i) => `${i + 1}. ${x.testo}`).join('\n') }), 'Mandato su Telegram.') }, ic('paper-plane-tilt'), 'Mandamelo su Telegram') : null
+  return sez('Cosa fare prima',
+    ia?.frase ? el('p', { class: 'piccolo', style: { margin: '0 0 8px' }, testo: ia.frase }) : null,
+    el('ol', { class: 'elenco prima', style: { padding: '0', margin: '0', 'list-style': 'none' } }, lista.map((x, i) => el('li', { class: 'voce-riga' }, el('span', { class: 'ora', testo: String(i + 1) }), el('div', { class: 'testo' }, el('b', { testo: x.testo }), x.perche ? el('small', { testo: x.perche }) : null)))),
+    el('div', { class: 'riga', style: { 'margin-top': '8px', 'justify-content': 'space-between' } },
+      el('span', { class: 'piccolo', testo: ia ? 'Ordine ragionato dall\'IA.' : 'Prima le scadute, poi gli appuntamenti per ora, poi il resto.' }),
+      el('div', { class: 'riga', style: { gap: '6px' } }, telegram, ruolo() === 'collaboratore' ? null : el('button', { class: 'quieto', type: 'button', disabled: COL.attesa.prima, onclick: chiedi }, ic('sparkle'), COL.attesa.prima ? 'L\'IA ci pensa…' : 'Ordina con l\'IA'))))
+}
+
+// Oggi → la posta da leggere (Gmail collegato), con «In breve» di Haiku e «Rispondi» che apre la card delle risposte
+function cartaPosta () {
+  if (!collegato('google')) return null
+  if (COL.errori.posta) return sez('Posta da leggere', el('p', { class: 'errore', testo: COL.errori.posta }))
+  const mail = COL.posta?.mail ?? []
+  const breve = COL.breve && COL.breve.chiave === mail.map(m => m.id).join('|') ? COL.breve : null
+  const nota = id => breve?.mail.find(x => x.id === id)
+  const inBreve = async () => {
+    COL.attesa.breve = true; disegna()
+    try { const r = await chiediIA('posta-in-breve', { mail: mail.map(({ id, da, oggetto, anteprima }) => ({ id, da, oggetto, anteprima })) }); COL.breve = { ...r, chiave: mail.map(m => m.id).join('|') } } catch (e) { avviso(e.message, 'no') }
+    COL.attesa.breve = false; disegna()
+  }
+  const rispondi = m => { Object.assign(RISP, { aperta: true, risultato: null, testo: `Da: ${m.da}\nOggetto: ${m.oggetto}\n${m.anteprima}` }); location.hash = 'clienti' }
+  return sez('Posta da leggere',
+    !mail.length ? vuoto('Nessuna mail da leggere negli ultimi 7 giorni.') : [
+      breve?.riassunto ? el('p', { class: 'piccolo', style: { margin: '0 0 8px' }, testo: breve.riassunto }) : null,
+      el('div', { class: 'elenco' }, mail.slice(0, 8).map(m => {
+        const n = nota(m.id)
+        return el('div', { class: 'voce-riga' },
+          el('div', { class: 'testo' }, el('b', { testo: m.oggetto }), el('small', { testo: n ? `${m.da} · ${n.cosa}` : `${m.da} · ${m.anteprima.slice(0, 90)}` })),
+          n ? el('span', { class: 'etichetta ' + (n.serve === 'rispondere' ? 'att' : ''), testo: n.serve }) : null,
+          el('div', { class: 'azioni' }, el('button', { class: 'quieto', type: 'button', onclick: () => rispondi(m) }, ic('sparkle'), 'Rispondi'), el('a', { class: 'quieto', href: m.link, target: '_blank', rel: 'noopener', 'aria-label': 'Apri in Gmail' }, ic('arrow-square-out'))))
+      })),
+      el('div', { class: 'riga', style: { 'margin-top': '8px', 'justify-content': 'flex-end' } }, el('button', { class: 'quieto', type: 'button', disabled: COL.attesa.breve, onclick: inBreve }, ic('sparkle'), COL.attesa.breve ? 'L\'IA legge…' : 'In breve con l\'IA'))])
+}
+
+// Calendario: gli appuntamenti dei calendari collegati in quel giorno, da copiare in Mirion se servono (anche alla squadra)
+function esterniDelGiorno (g) {
+  const ev = (COL.agenda?.eventi ?? []).filter(e => e.giorno === g)
+  const pr = (COL.calcom?.prenotazioni ?? []).filter(p => p.giorno === g).map(p => ({ ...p, titolo: p.titolo + (p.chi ? ' · ' + p.chi : '') }))
+  return [...ev, ...pr].sort((a, b) => (a.ora ?? '').localeCompare(b.ora ?? ''))
+}
+function cartaCalendariCollegati (g) {
+  if (!collegato('google') && !collegato('calcom')) return null
+  const lista = esterniDelGiorno(g)
+  const err = [COL.errori.agenda, COL.errori.calcom].filter(Boolean)
+  return [el('h2', { class: 'sopra', style: { 'margin-top': '14px' }, testo: 'Dai calendari collegati' }),
+    err.length ? el('p', { class: 'errore', testo: err.join(' · ') }) : null,
+    lista.length ? el('div', { class: 'elenco' }, lista.map(e => {
+      const gia = DATI.eventi.some(x => x.fonte === e.id)
+      return el('div', { class: 'voce-riga' }, el('span', { class: 'ora', testo: e.ora || 'tutto il giorno' }),
+        el('div', { class: 'testo' }, el('b', { testo: e.titolo }), el('small', { testo: [e.fonte, e.luogo].filter(Boolean).join(' · ') })),
+        el('div', { class: 'azioni' }, gia ? el('span', { class: 'etichetta ok', testo: 'in Mirion' }) : el('button', { class: 'quieto', type: 'button', onclick: () => cambia(d => { const n = { id: id(), titolo: e.titolo, giorno: e.giorno, ora: e.ora || null, luogo: e.luogo || null, chi: null, creato: new Date().toISOString(), da: ioId(), fonte: e.id }; segna(n, 'l\'ha preso da ' + e.fonte); d.eventi.push(n) }) }, ic('calendar-plus'), 'Metti in Mirion'),
+          e.link ? el('a', { class: 'quieto', href: e.link, target: '_blank', rel: 'noopener', 'aria-label': 'Apri' }, ic('arrow-square-out')) : null))
+    })) : vuoto('Niente dai calendari collegati in questo giorno.')]
+}
+
+// Conti: Stripe (saldo e ultimi incassi), da mettere nelle entrate senza doppioni
+function cartaStripe () {
+  if (!collegato('stripe')) return null
+  if (COL.errori.stripe) return sez('Stripe', el('p', { class: 'errore', testo: COL.errori.stripe }))
+  const s = COL.stripe; if (!s) return null
+  const nuovi = s.incassi.filter(x => x.pagato && !x.rimborsato && !DATI.movimenti.some(m => m.fonte === x.id))
+  const metti = lista => cambia(d => { for (const x of lista) d.movimenti.push({ id: id(), tipo: 'entrata', importo: x.importo, descrizione: [x.cosa || 'Incasso Stripe', x.chi].filter(Boolean).join(' · ').slice(0, 160), giorno: x.giorno, cliente: d.clienti.find(c => x.chi && c.nome.toLowerCase() === x.chi.toLowerCase())?.id ?? null, incassato: true, fonte: x.id }) })
+  return sez('Stripe',
+    el('div', { class: 'tre', style: { 'grid-template-columns': '1fr 1fr' } }, numero('Disponibile', s.disponibile.map(x => euro(x.importo)).join(' + ') || euro(0)), numero('In arrivo', s.inArrivo.map(x => euro(x.importo)).join(' + ') || euro(0))),
+    nuovi.length ? el('div', { class: 'elenco', style: { 'margin-top': '8px' } }, nuovi.slice(0, 8).map(x => el('div', { class: 'voce-riga' },
+      el('div', { class: 'testo' }, el('b', { testo: x.cosa || 'Incasso' }), el('small', { testo: [dataBella(x.giorno), x.chi].filter(Boolean).join(' · ') })),
+      el('span', { class: 'importo entrata', testo: '+' + euro(x.importo) }),
+      el('button', { class: 'quieto', type: 'button', onclick: () => metti([x]) }, ic('plus'), 'Nelle entrate')))) : el('p', { class: 'piccolo', testo: 'Gli incassi di Stripe sono già tutti nelle entrate.' }),
+    nuovi.length > 1 ? el('div', { class: 'riga', style: { 'margin-top': '8px', 'justify-content': 'flex-end' } }, el('button', { class: 'bot', type: 'button', onclick: () => metti(nuovi) }, ic('check'), `Metti tutti (${nuovi.length})`)) : null)
 }
 
 // ── ingresso, attesa, pausa ──────────────────────────────────────────────────
@@ -2331,6 +2497,7 @@ async function avvia () {
   }
   disegna()
   aMirion({ tipo: 'pronta', carta: CARTA })
+  caricaCollegamenti()
 }
 // un'altra card (o un'altra finestra) ha scritto: si riprendono i dati, ma non mentre stai scrivendo qui
 let daRiprendere = false
@@ -2342,6 +2509,8 @@ document.addEventListener('focusout', () => { if (daRiprendere) setTimeout(ripre
 
 window.addEventListener('hashchange', () => { if (IO?.stato === 'attivo') { document.querySelectorAll('.tendina').forEach(t => t.remove()); disegna(); window.scrollTo({ top: 0, behavior: 'smooth' }) } })
 // tornando sulla finestra si riprendono i dati (Mirion aperto su due computer)
+let colUltimo = 0
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && IO?.stato === 'attivo' && Date.now() - colUltimo > 10 * 60_000) { colUltimo = Date.now(); caricaCollegamenti() } })
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && IO?.stato === 'attivo') caricaDati().then(() => { if (!document.activeElement?.matches('input,textarea')) disegna() }).catch(() => {}) })
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.pathname.includes('/demo/')) navigator.serviceWorker.register('sw.js').catch(() => {})
 avvia()

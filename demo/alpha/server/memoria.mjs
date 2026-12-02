@@ -1,6 +1,6 @@
 // Il server di Mirion Alpha tutto in memoria, per le prove e per «node alpha/prova/locale.mjs»: stessa logica (nucleo.mjs), con una
 // Map al posto della tabella alpha_kv, una Map al posto del bucket dei file e, se non c'è ANTHROPIC_API_KEY, un'IA finta.
-import { creaAlpha } from './nucleo.mjs?v=mx6am0d6'
+import { creaAlpha } from './nucleo.mjs?v=mx6mebur'
 
 export function kvInMemoria () {
   const m = new Map()
@@ -151,6 +151,15 @@ function fintaCarta (richiesta) {
     if (!c.length) c.push({ area: 'settore', titolo: 'Servono più dati', perche: 'Ci sono ancora pochi numeri per dire qualcosa di utile.', azione: 'Carica l\'estratto conto e i preventivi dell\'anno da Installazione o da Conti.' })
     return r({ sintesi: `Incassati ${e(num('incassato90'))} negli ultimi 90 giorni, ${num('accettati')} preventivi accettati su ${num('preventivi')}. ${num('daIncassare') ? 'La cosa più urgente è incassare.' : 'I conti sono in ordine.'}`, consigli: c.slice(0, 6) })
   }
+  if (chiavi === 'frase,ordine') {
+    const voci = testo.split('\n').filter(x => x.startsWith('- ')).map(x => x.slice(2))
+    const peso = v => /scadut/.test(v) ? 0 : /^alle /.test(v) ? 1 : /^mail/.test(v) ? 3 : 2
+    return r({ frase: `Oggi hai ${voci.length} cose: prima le scadute, poi gli appuntamenti.`, ordine: voci.slice().sort((a, b) => peso(a) - peso(b)).slice(0, 5).map(cosa => ({ cosa, perche: peso(cosa) === 0 ? 'È già scaduta.' : peso(cosa) === 1 ? 'Ha un orario.' : 'Da fare oggi.' })) })
+  }
+  if (chiavi === 'riassunto,mail') {
+    const m = [...testo.matchAll(/^- id (\S+) · da (.*?) · «(.*?)»/gm)]
+    return r({ riassunto: `${m.length} mail da leggere.`, mail: m.map(([, id, da, ogg]) => ({ id, cosa: `${da} scrive di «${ogg}».`, serve: /newsletter|offerta|promo|noreply|no-reply/i.test(da + ogg) ? 'niente' : /\?|preventiv|appuntament|richiest/i.test(ogg) ? 'rispondere' : 'leggere' })) })
+  }
   if (chiavi === 'righe') return r({ righe: ['Questo mese sono entrati i pagamenti principali dei clienti.', 'Le uscite sono state contenute, la più grossa è il materiale.', 'Restano da incassare alcune fatture: conviene sollecitarle.', 'Il margine del mese è positivo.', 'Da fare: mandare i solleciti questa settimana.'] })
   return null
 }
@@ -176,5 +185,5 @@ export async function iaVera (richiesta) {
 
 export function alphaInMemoria (opz = {}) {
   const kv = kvInMemoria(), file = fileInMemoria()
-  return { kv, file, alpha: creaAlpha({ kv, file, ia: opz.ia ?? (process.env.ANTHROPIC_API_KEY ? iaVera : iaFinta), ora: opz.ora, pass: opz.pass, numeri: opz.numeri }) }
+  return { kv, file, alpha: creaAlpha({ kv, file, ia: opz.ia ?? (process.env.ANTHROPIC_API_KEY ? iaVera : iaFinta), ora: opz.ora, pass: opz.pass, numeri: opz.numeri, collegamenti: opz.collegamenti?.(kv) ?? null, scarica: opz.scarica, tabelle: opz.tabelle }) }
 }

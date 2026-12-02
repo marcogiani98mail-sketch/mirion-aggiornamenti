@@ -127,11 +127,13 @@ function pannello (d, corpo) {
       el('div', { class: 'alpha-numeri' },
         numero('Richieste all\'IA', String(tot.richieste)), numero('Token', migliaia(tot.token)), numero('Costo stimato', euro(tot.costo)),
         numero('Card più usata', Object.entries(perCarta).sort((a, b) => b[1] - a[1])[0] ? `${d.carte[Object.entries(perCarta).sort((a, b) => b[1] - a[1])[0][0]] ?? '—'}` : '—')),
+      tetto(d),
       barre(lista, d.mese),
       lista.some(c => c.stato === 'attivo' || c.uso.richieste) ? el('div', { class: 'alpha-tabella', role: 'table' },
         el('div', { class: 'alpha-riga alpha-intestazione alpha-riga-ia', role: 'row' }, ['Cliente', 'Richieste', 'Per card', 'Token', 'Costo', 'Limite del mese'].map(t => el('span', { role: 'columnheader', testo: t }))),
         lista.filter(c => c.stato === 'attivo' || c.uso.richieste).map(c => rigaIA(c, d, corpo))) : el('p', { class: 'vuoto', testo: 'Nessun uso dell\'IA in questo mese.' }),
-      el('p', { class: 'tenue piccolo', testo: 'Costo stimato dai prezzi di listino di Haiku (dollari convertiti a 0,92 €); il conto vero è nella Console di Anthropic. Arrivato al limite, al cliente si ferma solo l\'IA: il resto di Mirion continua.' }))
+      el('p', { class: 'tenue piccolo', testo: 'Costo stimato dai prezzi di listino di Haiku (dollari convertiti a 0,92 €); il conto vero è nella Console di Anthropic. Arrivato al limite, al cliente si ferma solo l\'IA: il resto di Mirion continua.' })),
+    collegamentiAlpha(d, lista)
   ]
 }
 // ---------- le prenotazioni dei posti e le richieste d'invito (2-12-2026) ----------
@@ -194,6 +196,32 @@ function conferma (domanda, si = 'Sì') {
         el('div', { class: 'bottoni' }, el('button', { type: 'button', class: 'secondario', onclick: () => chiudi(false) }, 'Annulla'), bot)))
     document.body.append(fondo); bot.focus()
   })
+}
+// il tetto di spesa dell'IA per tutta l'alpha (clienti + prova), sulla chiave di Marco (29-11): arrivati lì l'IA si ferma per tutti
+function tetto (d) {
+  if (d.tetto == null) return null
+  const usato = d.usoTutti?.costo ?? 0
+  const pc = d.tetto ? Math.min(100, usato / d.tetto * 100) : 100
+  const casella = el('input', { type: 'number', min: 0, max: 10000, step: 5, value: d.tetto, class: 'alpha-casella-testo alpha-limite', 'aria-label': 'Tetto di spesa del mese in dollari',
+    onchange: async e => { try { await chiedi('POST', '/admin/tetto', { dollari: Number(e.target.value) }); notifica(`Tetto dell'IA di Mirion Alpha: ${e.target.value} $ al mese`) } catch (x) { notifica(x.message, { tipo: 'errore' }); e.target.value = d.tetto } } })
+  return el('div', { class: 'alpha-limite-cella', style: { margin: '6px 0 10px', gap: '8px', 'flex-wrap': 'wrap' } },
+    el('b', { testo: 'Tetto di spesa del mese, per tutti:' }), el('span', { class: 'alpha-barretta' }, el('i', { style: { width: pc + '%' } })),
+    el('small', { class: 'tenue', testo: `${usato.toFixed(2)} $ (${d.usoTutti?.richieste ?? 0} richieste, prova compresa) di` }), casella, el('small', { class: 'tenue', testo: '$' }))
+}
+// i collegamenti dei clienti: quali app sono accese sul server e chi ha collegato cosa (mai le chiavi)
+const NOMI_COL = { google: 'Google', telegram: 'Telegram', stripe: 'Stripe', calcom: 'Cal.com' }
+function collegamentiAlpha (d, lista) {
+  if (!d.apps) return null
+  const a = d.apps
+  const pronto = (si, t) => el('span', { class: 'alpha-stato alpha-' + (si ? 'bene' : 'tenue'), testo: t + (si ? ' acceso' : ' spento') })
+  const conCol = lista.filter(c => c.collegati?.length)
+  return el('div', { class: 'alpha-sez' },
+    el('div', { class: 'alpha-sez-cima' }, el('div', {}, el('h3', { testo: 'I collegamenti dei clienti' }), el('span', { class: 'tenue piccolo', testo: 'Ognuno collega i suoi account (Google, Telegram, Stripe, Cal.com), mai i tuoi. Le chiavi restano cifrate sul server.' })),
+      el('div', { class: 'alpha-fila' }, pronto(a.google, 'Google'), pronto(a.telegram, 'Bot Telegram'), pronto(a.cifra, 'Cassaforte'))),
+    conCol.length ? el('div', { class: 'alpha-tabella', role: 'table' }, conCol.map(c => el('div', { class: 'alpha-riga', role: 'row', style: { 'grid-template-columns': '1fr 2fr' } },
+      el('span', { role: 'cell' }, el('b', { testo: c.azienda || c.nome })),
+      el('span', { role: 'cell', class: 'tenue', testo: c.collegati.map(k => NOMI_COL[k] ?? k).join(' · ') })))) : el('p', { class: 'vuoto', testo: 'Nessun cliente ha ancora collegato un account.' }),
+    !a.google || !a.telegram ? el('p', { class: 'tenue piccolo', testo: 'Per accendere Google e il bot: metti GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET e ALPHA_TELEGRAM_TOKEN nei segreti di GitHub e rilancia «Mirion Alpha». Con l\'app Google in test, aggiungi la mail Google di ogni cliente fra gli utenti di prova.' }) : null)
 }
 const numero = (t, v) => el('div', { class: 'alpha-numero' }, el('small', { testo: t }), el('b', { testo: v }))
 

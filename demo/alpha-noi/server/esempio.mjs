@@ -1,5 +1,6 @@
 // I dati inventati di Mirion Alpha (Studio Rossi e la sua squadra), uguali per il server locale (prova/locale.mjs) e per la prova nel
 // browser (app/prova.js, senza server e senza API). Riceve chiama(metodo, percorso, { token, corpo, query }) → corpo della risposta.
+import { ICAL_ESEMPIO } from './bnb-esempio.mjs?v=mx6mebvv'
 export async function esempio (chiama) {
   const { token: adm } = await chiama('POST', '/admin/reclama', { corpo: { parola: 'prova-locale-alpha' } })
   const inv = async (nome, mail, azienda) => (await chiama('POST', '/admin/invito', { token: adm, corpo: { nome, mail, azienda } })).cliente
@@ -114,9 +115,22 @@ export async function esempio (chiama) {
       fonti: { da: ['booking', 'mail', 'whatsapp'], dove: ['gestionale', 'excel'] },
       regole: ['Check-out entro le 10:30', 'Animali solo nella camera Glicine'], sezioni: { recensioni: { firma: 'Paola del Glicine', promessa: 'La colazione è fatta in casa' } }
     },
+    // pezzo 5: le regole della tassa di soggiorno e l'intestazione delle ricevute (valori d'esempio della prova, non del Comune vero)
+    bnb: { tassa: { ISEO: { euro: 1.5, maxNotti: 7, sottoEta: 14, mesi: [] } }, intestazione: { nome: 'B&B Il Glicine di Paola Bianchi', indirizzo: 'Via dei Colli 12, Iseo (BS)', cf: '' } },
     raccolte: {
-      alloggi: [{ id: 'a1', nome: 'Camera Lavanda', posti: 2, indirizzo: '', wifi: 'Glicine-1', creato: ora }, { id: 'a2', nome: 'Camera Glicine', posti: 3, indirizzo: '', wifi: 'Glicine-2', creato: ora }, { id: 'a3', nome: 'Camera Ulivo', posti: 2, indirizzo: '', wifi: 'Glicine-3', creato: ora }],
-      arrivi: [{ id: 'r1', ospite: 'Famiglia Müller', alloggio: 'Camera Glicine', arrivo: g(0), partenza: g(3), persone: 3, lingua: 'tedesco', creato: ora }, { id: 'r2', ospite: 'Sophie Laurent', alloggio: 'Camera Lavanda', arrivo: g(2), partenza: g(4), persone: 2, lingua: 'francese', creato: ora }]
+      alloggi: [
+        { id: 'a1', nome: 'Camera Lavanda', posti: 2, indirizzo: 'Via dei Colli 12', comune: 'Iseo', cin: 'IT017085C2ESEMPIO1', wifi: 'Glicine-1', creato: ora, ical: [{ fonte: 'airbnb', url: ICAL_ESEMPIO.lavanda.airbnb }, { fonte: 'booking', url: ICAL_ESEMPIO.lavanda.booking }] },
+        { id: 'a2', nome: 'Camera Glicine', posti: 3, indirizzo: 'Via dei Colli 12', comune: 'Iseo', cin: 'IT017085C2ESEMPIO2', wifi: 'Glicine-2', creato: ora, ical: [{ fonte: 'airbnb', url: ICAL_ESEMPIO.glicine.airbnb }] },
+        { id: 'a3', nome: 'Camera Ulivo', posti: 2, indirizzo: 'Via dei Colli 12', comune: 'Iseo', cin: 'IT017085C2ESEMPIO3', wifi: 'Glicine-3', creato: ora, ical: [{ fonte: 'booking', url: ICAL_ESEMPIO.ulivo.booking }] }
+      ],
+      arrivi: [{ id: 'r1', ospite: 'Famiglia Müller', alloggio: 'Camera Glicine', arrivo: g(0), partenza: g(3), persone: 3, lingua: 'tedesco', creato: ora,
+        // pezzo 2: la famiglia Müller ha già compilato il modulo (dati inventati), Sophie l'ha ricevuto e non l'ha ancora compilato
+        gruppo: 'famiglia', modulo: { mandato: ora, ricevuto: ora, informativa: ora }, schedina: { stato: 'da controllare' },
+        importo: 360, incassi: [{ id: 'gi1', importo: 108, giorno: g(-20), metodo: 'bonifico', nota: 'caparra' }],
+        ospiti: [{ id: 'o1', cognome: 'Müller', nome: 'Thomas', sesso: 'M', nascita: '1979-05-14', statoNascita: 'Germania', comuneNascita: '', provinciaNascita: '', cittadinanza: 'Germania', documento: { tipo: 'Passaporto', numero: 'C01X00T47', rilascio: 'Germania' }, residenza: 'Germania', provinciaResidenza: '' },
+          { id: 'o2', cognome: 'Müller', nome: 'Anna', sesso: 'F', nascita: '1982-11-02', statoNascita: 'Austria', comuneNascita: '', provinciaNascita: '', cittadinanza: 'Germania' },
+          { id: 'o3', cognome: 'Müller', nome: 'Lena', sesso: 'F', nascita: '2015-03-21', statoNascita: 'Germania', comuneNascita: '', provinciaNascita: '', cittadinanza: 'Germania' }] },
+      { id: 'r2', ospite: 'Sophie Laurent', alloggio: 'Camera Lavanda', arrivo: g(2), partenza: g(4), persone: 2, lingua: 'francese', creato: ora, modulo: { mandato: ora }, importo: 190 }]
     }
   } } })
   const byte = s => new TextEncoder().encode(s.repeat(200))

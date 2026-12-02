@@ -2,9 +2,10 @@
 // Il server di Mirion Alpha (server/nucleo.mjs, lo stesso che andrà su Supabase) gira qui dentro il browser: niente Supabase, niente
 // chiave di Anthropic, l'IA è finta (risposte di esempio). I dati inventati di Studio Rossi (server/esempio.mjs) si salvano solo in
 // questo browser, sotto «alpha-prova:»; «Ricomincia» li rimette come all'inizio. Si accende quando config.json dice { "prova": true }.
-import { creaAlpha } from './server/nucleo.mjs?v=mx6am0e1'
-import { iaFinta } from './server/memoria.mjs?v=mx6am0e1'
-import { esempio } from './server/esempio.mjs?v=mx6am0e1'
+import { creaAlpha } from './server/nucleo.mjs?v=mx6mebvv'
+import { iaFinta } from './server/memoria.mjs?v=mx6mebvv'
+import { esempio } from './server/esempio.mjs?v=mx6mebvv'
+import { scaricaProva, TABELLE_PROVA } from './server/bnb-esempio.mjs?v=mx6mebvv'
 
 // «Mirion Alpha · la vostra» (Marco, 28-11 sera: «la parte su di me la fai a parte»): la stessa app in demo/alpha-noi/, solo «La vostra»,
 // con le sue chiavi nel browser, così le anteprime (demo/alpha/) e i vostri dati veri non si toccano mai
@@ -67,11 +68,11 @@ let svelta = false // mentre si preparano i dati di esempio l'IA risponde subito
 const iaLenta = async r => { if (!svelta) await new Promise(x => setTimeout(x, 700)); return iaFinta(r) }
 
 export async function prepara () {
-  alpha = creaAlpha({ kv: kvSalvato(), file: fileSalvati(), ia: iaLenta })
+  alpha = creaAlpha({ kv: kvSalvato(), file: fileSalvati(), ia: iaLenta, scarica: scaricaProva, tabelle: TABELLE_PROVA })
   const c = leggi('chi')
   if (c && (!c.glicine || !c.voi)) { // prova aperta con una versione vecchia (senza B&B e «la vostra»): si rifà da capo, se no quelle attività restano bloccate
     try { for (const k of Object.keys(localStorage)) if (k.startsWith(P) || k.startsWith(A)) localStorage.removeItem(k) } catch {}
-    alpha = creaAlpha({ kv: kvSalvato(), file: fileSalvati(), ia: iaLenta })
+    alpha = creaAlpha({ kv: kvSalvato(), file: fileSalvati(), ia: iaLenta, scarica: scaricaProva, tabelle: TABELLE_PROVA })
   }
   if (!leggi('chi')) { // la prima volta: Studio Rossi con la sua squadra, entrati come titolare
     svelta = true
