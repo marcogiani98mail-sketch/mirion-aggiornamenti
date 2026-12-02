@@ -12,7 +12,7 @@ import ARTIGIANI from './artigiani.js'
 import ESTETICA from './estetica.js'
 import PALESTRE from './palestre.js'
 import GUIDE from './guide.js'
-import { leggiCodice } from './codice.js'
+import { leggiCodice, codiceVero } from './codice.js'
 
 // 2-12: le palestre (PA) al posto di ristoranti e agriturismi (RI), con dentro Mirion Fit e la sua promozione
 const NICCHIE = { bb: BB, ar: ARTIGIANI, be: ESTETICA, pa: PALESTRE, ga: GUIDE }
@@ -26,7 +26,9 @@ const MEMO = 'mirion-demo:nicchie'
 let tessera = null
 try { tessera = JSON.parse(localStorage.getItem(MEMO + ':tessera')) } catch {}
 {
-  const daUrl = leggiCodice(Q.get('t'))
+  // solo i codici delle tessere vere (Marco, 1-12 sera): anche quello salvato nel browser si ricontrolla
+  if (tessera?.codice && !(await codiceVero(tessera))) { tessera = null; try { localStorage.removeItem(MEMO + ':tessera') } catch {} }
+  const letto = leggiCodice(Q.get('t')), daUrl = letto && (await codiceVero(letto)) ? letto : null
   if (daUrl) { tessera = daUrl; try { localStorage.setItem(MEMO + ':tessera', JSON.stringify(tessera)) } catch {} }
   else if (Q.get('t')) tessera = null // un codice sbagliato non apre la demo di prima
   else if (Q.get('n') && NICCHIE[Q.get('n')]) tessera = { nicchia: Q.get('n'), codice: null } // per Sava e le prove: ?n=bb
@@ -394,7 +396,8 @@ function cartaGuida () {
 // ---------- l'ingresso senza tessera: «Attiva la tua demo» ----------
 function ingresso (errore) {
   const casella = h('input', { class: 'casella codice-tessera', type: 'text', inputmode: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'Es. BB-7K4P-2MXZ', 'aria-label': 'Il codice della tessera', maxlength: 16 })
-  const prova = () => { const c = leggiCodice(casella.value); if (!c) { ingressoErrore('Il codice non torna. Controllatelo sulla tessera: sono due lettere e otto caratteri, come BB-7K4P-2MXZ.'); return }
+  const prova = async () => { const c = leggiCodice(casella.value); if (!c) { ingressoErrore('Il codice non torna. Controllatelo sulla tessera: sono due lettere e otto caratteri, come BB-7K4P-2MXZ.'); return }
+    if (!(await codiceVero(c))) { ingressoErrore('Questo codice non è di nessuna tessera. Controllatelo, oppure chiamate Marco al 392 698 0523.'); return }
     location.href = location.pathname + '?t=' + c.codice }
   casella.addEventListener('keydown', e => { if (e.key === 'Enter') prova() })
   return h('div', { class: 'porta ingresso-tessera' }, h('section', { class: 'card' },
@@ -412,7 +415,7 @@ function ingressoErrore (t) { const e = document.getElementById('errore-tessera'
 // ---------- disegna ----------
 function disegna () {
   const r = document.getElementById('radice')
-  if (!N) { r.replaceChildren(ingresso(Q.get('t') ? 'Il codice non torna. Controllatelo sulla tessera.' : null)); return }
+  if (!N) { r.replaceChildren(ingresso(Q.get('t') ? 'Questo codice non apre nessuna demo. Controllatelo sulla tessera, oppure chiamate Marco al 392 698 0523.' : null)); return }
   document.body.dataset.nicchia = N.k
   const [lato, pag] = location.hash.replace(/^#/, '').split('/')
   const vista = lato === 'p' ? app(pag) : lato === 'lista' ? pLista() : porta()
