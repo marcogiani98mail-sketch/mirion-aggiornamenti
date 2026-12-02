@@ -9,6 +9,20 @@ const DEMO = '../tessera/'
 const NOMI = { B: 'Booking', A: 'Airbnb', E: 'Expedia', S: 'sito proprio', T: 'Tripadvisor', X: 'Trip.com' }
 const PAGINE = { oggi: 'Oggi', prenotazioni: 'Prenotazioni', ospiti: 'Ospiti e messaggi', burocrazia: 'Check-in e burocrazia', pulizie: 'Pulizie', recensioni: 'Recensioni', conti: 'Conti', collegamenti: 'Collegamenti' }
 const MEMO = 'mirion-demo:giri'
+// 2-12 notte, Sava: «i B&B non hanno una reception come gli hotel, e non puoi entrare in un B&B a caso: sarebbe invasione di domicilio».
+// Quindi prima si chiama e si chiede un appuntamento di 10 minuti; si va solo dove c'è un appuntamento o un posto aperto al pubblico.
+// I siti sono quelli che le strutture pubblicano (trovati il 2-12-2026); il telefono sta lì o sulla scheda di Google Maps.
+const SITI = {
+  'Il Tuchino': 'https://beb.it/iltuchinoivrea/', 'Glosolì': 'https://beb.it/glosoli/', 'Il Piccione Viaggiatore': 'https://beb.it/ilpiccioneviaggiatore/',
+  'Villa Silvia Olivetti': 'https://beb.it/villasilviaolivetti/', 'Casa Oleandro': 'https://beb.it/casaoleandro/', 'Cascina Brunod': 'https://beb.it/cascinabrunod/',
+  'Novecento': 'https://beb.it/bbnovecentoivrea/', 'Le Viole Bianche': 'https://beb.it/leviolebianche/', 'Al Vecchio Torchio': 'https://beb.it/alvecchiotorchiodellevigne/',
+  'Casa Val': 'https://beb.it/casaval/', 'Castello di Strambinello': 'https://www.castellodistrambinello.com/', 'La Bella Dormiente': 'https://beb.it/labelladormiente/',
+  'Rosedeliziose': 'https://beb.it/rosedeliziose/', 'Le Antiche Volte': 'https://beb.it/leantichevolte/', 'Myvilla': 'https://beb.it/myvilla/',
+  'Fuori Porta D\'Azeglio': 'https://beb.it/fuoriportadazeglio/', 'La Ida': 'https://beb.it/la-ida/', 'Poesie di Viaggio': 'https://beb.it/poesiediviaggio/',
+  'Atene del Canavese': 'https://beb.it/atenedelcanavese/', 'Locanda Vecchio Novecento': 'https://beb.it/locandavecchionovecento/', 'La Casa di Laura': 'https://beb.it/lacasadilaura/'
+}
+// dove si può entrare senza avviso: solo i posti aperti al pubblico (un ristorante), negli orari di apertura
+const LIBERE = { 'Locanda Vecchio Novecento': 'È anche un ristorante: si può entrare negli orari di apertura e chiedere del titolare, meglio a metà pomeriggio quando non si serve.' }
 const enc = encodeURIComponent
 const strada = s => /^(Via|Piazza|Strada|Frazione|Regione|Canton)/.test(s)
 const dove = v => strada(v.indirizzo) ? `${v.indirizzo}, ${v.comune}` : `${v.tipo} ${v.nome}, ${v.comune}`
@@ -88,6 +102,17 @@ function scheda (g, v, i) {
   s.obiezioni = ob
 
   s.chi = chi; s.serve = serve
+  s.sitoUrl = SITI[nome] ?? null
+  s.libera = LIBERE[nome] ?? null
+  const gancio = s.casa ? 'organizza le pulizie fra un ospite e l\'altro' : s.ivrea ? 'prepara la tassa di soggiorno, l\'ISTAT e le schedine' : portali.length >= 2 ? `mette insieme i calendari di ${portali.join(' e ')}` : 'prepara schedine e ISTAT e tiene le prenotazioni in un calendario'
+  s.telefonata = [
+    `«Buongiorno, parlo con ${nome}? Chiamo da Mirion, siamo una piccola software house del Canavese.»`,
+    `«Facciamo un programma per B&B e case vacanza che si mette sopra quello che usate già: ${gancio}.»`,
+    '«Le chiederei dieci minuti per farglielo vedere sul tablet, già col nome della sua struttura. Passo io quando le è comodo: va meglio la mattina o il pomeriggio, questa settimana o la prossima?»',
+    '«Se preferisce guardarlo da solo, le mando un messaggio con il link: a che numero o a che mail?»'
+  ]
+  s.linkDemo = `https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/demo/tessera/?n=bb&a=${enc(nome)}&c=${enc(comune)}#p/${s.mostra[0].p}`
+  s.messaggio = `Buongiorno, sono di Mirion, ci siamo sentiti per telefono. Come d'accordo le lascio il link per vedere Mirion con il nome di ${nome}: ${s.linkDemo}\nSono cinque minuti dal telefono, con una guida che spiega ogni schermata. Se le interessa passo io per dieci minuti, quando le è comodo. Grazie e buona giornata!`
   s.mappa = `https://www.google.com/maps/search/?api=1&query=${enc(dove(s))}`
   return s
 }
@@ -113,7 +138,9 @@ const giroMappe = g => {
 let ESITI = {}
 try { ESITI = JSON.parse(localStorage.getItem(MEMO)) ?? {} } catch {}
 const salva = () => { try { localStorage.setItem(MEMO, JSON.stringify(ESITI)) } catch {} }
-const ESITO = [['tessera', 'Tessera lasciata'], ['interessato', 'Interessato'], ['richiamare', 'Da richiamare'], ['no', 'Non interessa'], ['chiuso', 'Chiuso / non c\'era']]
+const ESITO = [['contattato', 'Contattato'], ['appuntamento', 'Appuntamento'], ['richiamare', 'Da richiamare'], ['messaggio', 'Link mandato'], ['interessato', 'Interessato'], ['tessera', 'Tessera lasciata'], ['no', 'Non interessa'], ['chiuso', 'Chiuso / non risponde']]
+const quandoApp = x => x?.esito === 'appuntamento' && x.app ? x.app : null
+const bello = t => { const d = new Date(t); return isNaN(d) ? t : d.toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }
 
 // ---------- disegno ----------
 const h = (tag, at = {}, ...figli) => {
@@ -130,11 +157,27 @@ const IC = {
   freccia: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   indietro: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   tablet: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/>',
-  cerca: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'
+  cerca: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  telefono: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  mondo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'
 }
 const ic = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = IC[n]; return s }
+const nomeBreve = s => s.nome
 const R = document.getElementById('radice')
 let FILTRO = ''
+
+// gli appuntamenti presi, in ordine di giorno e ora, con la strada che li fa tutti
+function appuntamenti () {
+  const oggi = new Date().toISOString().slice(0, 10)
+  const v = Object.entries(ESITI).filter(([k, x]) => PER_ID[k] && quandoApp(x) && x.app.slice(0, 10) >= oggi).sort((a, b) => a[1].app.localeCompare(b[1].app))
+  if (!v.length) return null
+  const tappe = v.map(([k]) => dove(PER_ID[k])).slice(0, 9)
+  const strada = `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${enc(tappe.at(-1))}` + (tappe.length > 1 ? `&waypoints=${enc(tappe.slice(0, -1).join('|'))}` : '')
+  return h('section', { class: 'giro app-presi' },
+    h('div', { class: 'giro-testa' }, h('div', {}, h('h2', {}, 'I tuoi appuntamenti'), h('p', { class: 'tenue' }, 'Quelli che hanno detto sì, in ordine. Si va solo qui.')),
+      h('div', { class: 'strade' }, h('a', { class: 'pillola forte', href: strada, target: '_blank', rel: 'noopener' }, ic('mappa'), 'Strada'))),
+    h('div', { class: 'righe' }, v.map(([k, x], i) => { const s = PER_ID[k]; return h('a', { class: 'riga', href: '#s/' + s.id }, h('span', { class: 'num' }, i + 1), h('span', { class: 'testo' }, h('b', {}, s.nome), h('small', {}, `${bello(x.app)} · ${s.comune}`)), ic('freccia')) })))
+}
 
 function elenco () {
   const f = FILTRO.trim().toLowerCase()
@@ -143,13 +186,14 @@ function elenco () {
     h('div', { class: 'capo' }, h('a', { class: 'torna', href: '../' }, ic('indietro'), 'Demo'), h('h1', {}, 'I giri di Sava'),
       h('p', { class: 'sotto' }, `52 strutture fra Ivrea e il Canavese, in 8 giri. Toccane una per la sua scheda: chi è, cosa dire, cosa mostrare, le obiezioni. ${fatte ? `Visitate: ${fatte}.` : ''}`)),
     h('div', { class: 'come' }, h('b', {}, 'Come si usa'),
-      h('ol', {}, h('li', {}, 'La sera prima apri il giro del giorno e leggi le schede: chi è, cosa dire, le obiezioni.'),
-        h('li', {}, 'In auto tocca «Strada»: Google Maps parte da dove sei e fa tutte le tappe.'),
-        h('li', {}, 'Davanti alla struttura apri la sua scheda; «Apri la sua demo» mostra Mirion col suo nome, sulla pagina giusta.'),
-        h('li', {}, 'Uscito, segna «Com\'è andata» e cosa usano già: resta su questo tablet.'))),
+      h('ol', {}, h('li', {}, 'Nei B&B non si bussa a caso: prima si chiama. Nella scheda c\'è la telefonata per chiedere dieci minuti e dove trovare il numero.'),
+        h('li', {}, 'Se dicono sì, segna «Appuntamento» con giorno e ora: gli appuntamenti vanno in cima, in ordine, con la strada.'),
+        h('li', {}, 'Se preferiscono guardarlo da soli, manda il messaggio col link della loro demo (solo dopo il sì al telefono).'),
+        h('li', {}, 'All\'appuntamento apri la scheda: cosa dire, «Apri la sua demo», le obiezioni. Poi segna com\'è andata: resta su questo tablet.'))),
+    appuntamenti(),
     h('label', { class: 'cerca' }, ic('cerca'), h('input', { type: 'search', placeholder: 'Cerca una struttura o un paese', value: FILTRO, oninput: e => { FILTRO = e.target.value; const p = e.target.selectionStart; disegna(); const n = R.querySelector('.cerca input'); n.focus(); n.setSelectionRange(p, p) } })),
     TUTTE.map(g => {
-      const sc = g.schede.filter(s => !f || (s.nome + ' ' + s.comune + ' ' + s.tipo).toLowerCase().includes(f))
+      const sc = g.schede.filter(s => !f || (s.nome + ' ' + s.comune + ' ' + s.tipo).toLowerCase().includes(f)).sort((a, b) => (quandoApp(ESITI[b.id]) ? 1 : 0) - (quandoApp(ESITI[a.id]) ? 1 : 0))
       if (!sc.length) return null
       return h('section', { class: 'giro' },
         h('div', { class: 'giro-testa' }, h('div', {}, h('h2', {}, `Giro ${g.n} · ${g.titolo}`), h('p', { class: 'tenue' }, `${g.come}, ${g.ore}. ${g.nota}`)),
@@ -157,7 +201,7 @@ function elenco () {
         h('div', { class: 'righe' }, sc.map(s => h('a', { class: 'riga' + (ESITI[s.id]?.esito ? ' fatta' : ''), href: '#s/' + s.id },
           h('span', { class: 'num' }, s.i + 1),
           h('span', { class: 'testo' }, h('b', {}, s.nome), h('small', {}, `${s.tipo} · ${s.comune}${s.online.length ? ' · ' + s.online.join(', ') : ''}`)),
-          ESITI[s.id]?.esito ? h('span', { class: 'esito' }, ESITO.find(x => x[0] === ESITI[s.id].esito)?.[1]) : (s.chiusa || s.forseChiusa ? h('span', { class: 'esito att' }, s.chiusa ? 'Chiusa ora' : 'Forse chiusa') : null),
+          ESITI[s.id]?.esito ? h('span', { class: 'esito' }, quandoApp(ESITI[s.id]) ? bello(ESITI[s.id].app) : ESITO.find(x => x[0] === ESITI[s.id].esito)?.[1]) : (s.chiusa || s.forseChiusa ? h('span', { class: 'esito att' }, s.chiusa ? 'Chiusa ora' : 'Forse chiusa') : null),
           ic('freccia')))))
     }),
     h('p', { class: 'piede' }, 'Dati presi dagli elenchi pubblici e da dove le strutture risultano online il 2-12-2026. Cosa usano davvero si chiede. «Com\'è andata» resta solo su questo tablet.'))
@@ -173,6 +217,19 @@ function pagina (s) {
       h('h1', {}, s.nome), h('p', { class: 'sotto' }, `${s.tipo} · ${s.indirizzo === s.comune ? s.comune : s.indirizzo + ', ' + s.comune}`),
       h('div', { class: 'strade' }, h('a', { class: 'pillola', href: s.mappa, target: '_blank', rel: 'noopener' }, ic('mappa'), 'Mappa'), h('a', { class: 'pillola forte', href: s.mostra[0].link }, ic('tablet'), 'Apri la sua demo'))),
     (s.chiusa || s.forseChiusa) ? h('p', { class: 'avviso' }, s.nota) : null,
+    h('section', { class: 'blocco chiama' }, h('h3', {}, 'Prima si chiama'),
+      h('p', { class: 'tenue' }, s.libera ?? 'Su appuntamento: è casa loro, senza reception. Si chiama, si chiedono dieci minuti e si va solo col sì.'),
+      h('div', { class: 'strade' },
+        h('a', { class: 'pillola', href: s.mappa, target: '_blank', rel: 'noopener' }, ic('telefono'), 'Il numero su Google Maps'),
+        s.sitoUrl ? h('a', { class: 'pillola', href: s.sitoUrl, target: '_blank', rel: 'noopener' }, ic('mondo'), 'Il suo sito') : null),
+      h('p', { class: 'tenue' }, 'Al telefono:'), s.telefonata.map(x => h('p', { class: 'frase' }, x)),
+      h('details', {}, h('summary', {}, 'Il messaggio da mandare dopo il sì'),
+        h('p', {}, 'Solo se al telefono vi dicono di mandarlo, al numero o alla mail che vi danno.'),
+        h('p', { class: 'frase messaggio' }, s.messaggio),
+        h('div', { class: 'strade', style: 'padding: 0 16px 14px' },
+          h('button', { type: 'button', class: 'pillola', onclick: ev => { navigator.clipboard?.writeText(s.messaggio).then(() => { ev.target.textContent = 'Copiato' }, () => {}) } }, 'Copia'),
+          h('a', { class: 'pillola', href: 'https://wa.me/?text=' + enc(s.messaggio), target: '_blank', rel: 'noopener' }, 'WhatsApp'),
+          h('a', { class: 'pillola', href: `mailto:?subject=${enc('Mirion per ' + nomeBreve(s))}&body=${enc(s.messaggio)}` }, 'Mail')))),
     h('div', { class: 'due' },
       h('div', {}, lista('Chi è', s.chi), lista('Cosa le serve', s.serve)),
       h('div', {}, h('section', { class: 'blocco' }, h('h3', {}, 'Cosa dire'), s.dire.map(x => h('p', { class: 'frase' }, x))), lista('Cosa chiedere', s.chiedi))),
@@ -182,7 +239,8 @@ function pagina (s) {
       h('div', { class: 'obiezioni' }, s.obiezioni.map(([d, r]) => h('details', {}, h('summary', {}, d), h('p', {}, r))))),
     h('section', { class: 'blocco' }, h('h3', {}, 'Com\'è andata'),
       h('div', { class: 'chips' }, ESITO.map(([k, t]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(e.esito === k), onclick: () => metti({ esito: e.esito === k ? null : k }) }, t))),
-      h('textarea', { class: 'nota-esito', rows: 3, placeholder: 'Cosa usano già (Smoobu, Chekin, solo Airbnb, carta), il codice della tessera lasciata, quando richiamare', onchange: ev => metti({ nota: ev.target.value }) }, e.nota ?? ''),
+      e.esito === 'appuntamento' ? h('label', { class: 'campo-app' }, h('span', { class: 'tenue' }, 'Giorno e ora dell\'appuntamento'), h('input', { type: 'datetime-local', value: e.app ?? '', onchange: ev => metti({ app: ev.target.value }) })) : null,
+      h('textarea', { class: 'nota-esito', rows: 3, placeholder: 'Con chi avete parlato, cosa usano già (Smoobu, Chekin, solo Airbnb, carta), quando richiamare, il codice della tessera lasciata', onchange: ev => metti({ nota: ev.target.value }) }, e.nota ?? ''),
       e.quando ? h('p', { class: 'tenue' }, `Segnato il ${e.quando.split('-').reverse().join('-')}. Da riportare nella colonna Sava dell'elenco.`) : null),
     s.i + 1 < s.g.schede.length ? h('a', { class: 'prossima', href: '#s/' + s.g.schede[s.i + 1].id }, 'Prossima: ' + s.g.schede[s.i + 1].nome, ic('freccia')) : null)
 }

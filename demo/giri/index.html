@@ -72,6 +72,12 @@ details p { margin: 0; padding: 0 16px 14px; color: var(--tenue); }
 .chip { border: 1px solid var(--bordo); background: var(--vetro); color: var(--testo); padding: 9px 14px; border-radius: 999px; font: 700 14px Nunito, system-ui, sans-serif; cursor: pointer; }
 .chip[aria-pressed="true"] { color: #fff; border-color: transparent; background: linear-gradient(90deg in oklch, var(--sf-1), var(--sf-3)); }
 .nota-esito { width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--bordo); background: var(--vetro); color: var(--testo); font: inherit; resize: vertical; }
+.campo-app { display: grid; gap: 4px; margin-top: 10px; }
+.campo-app input { padding: 10px 14px; border-radius: 14px; border: 1px solid var(--bordo); background: var(--vetro); color: var(--testo); font: inherit; color-scheme: dark; }
+.app-presi .riga { border-color: rgb(245 156 188 / .4); }
+.chiama .frase { margin-bottom: 8px; }
+.messaggio { margin: 0 16px 10px !important; white-space: pre-line; overflow-wrap: anywhere; }
+button.pillola { border: 0; color: var(--testo); cursor: pointer; }
 .prossima { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 24px; text-decoration: none; font: 700 16px Nunito, system-ui, sans-serif; color: var(--sf-3); }
 .piede { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid rgb(255 255 255 / .08); color: var(--tenue); font-size: 14px; }
 @media (max-width: 760px) { .due { grid-template-columns: 1fr; } }
