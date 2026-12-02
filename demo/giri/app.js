@@ -3,7 +3,7 @@
 // Una scheda per struttura: chi è e cosa le serve, cosa dire, cosa mostrare (la demo B&B col suo nome, sulla pagina giusta), le
 // obiezioni probabili con la risposta, la strada su Google Maps, e «Com'è andata» che resta solo su questo tablet.
 // Tutto si ricava da dati pubblici (dati.js): niente telefoni né nomi di persone. Le risposte seguono il «Copione di Sava» del cervello.
-import { GIRI } from './dati.js'
+import { GIRI } from './dati.js?v=2026-12-03a'
 
 const DEMO = '../tessera/'
 const NOMI = { B: 'Booking', A: 'Airbnb', E: 'Expedia', S: 'sito proprio', T: 'Tripadvisor', X: 'Trip.com' }
