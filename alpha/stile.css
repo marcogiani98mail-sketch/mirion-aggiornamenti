@@ -436,3 +436,122 @@ html.stile-mirion .torna-carta { background: #151829; }
 .macro-numero b { color: var(--ink); font-size: 15px; } .macro-numero.attenzione { border-color: color-mix(in srgb, var(--no) 60%, transparent); } .macro-numero.attenzione b { color: var(--no); }
 .in-macro > .pagina { min-height: 0; border-radius: 0; border: 0; box-shadow: none; padding: 12px 20px 24px; animation: none; background: transparent; }
 .in-macro .torna-carta { position: static; margin-left: auto; }
+
+/* ── B&B: la pagina Prenotazioni (bnb.js, 2-12-2026) ──────────────────────────────────────────── */
+.bnb-numeri { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
+.bnb-numero { display: grid; gap: 2px; padding: 12px 14px; border-radius: 18px; background: var(--vetro); border: 1px solid var(--bordo); }
+.bnb-numero .ic { color: var(--t); width: 18px; height: 18px; } .bnb-numero b { font-size: 24px; } .bnb-numero span { color: var(--sub); font-size: 13px; }
+.bnb-numero.attenzione { border-color: color-mix(in srgb, var(--no) 60%, transparent); background: var(--no-f); } .bnb-numero.attenzione .ic { color: var(--no); }
+.bnb-doppia { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; margin-top: 12px; border-radius: 18px; background: var(--no-f); border: 1px solid color-mix(in srgb, var(--no) 55%, transparent); }
+.bnb-doppia .icona-tonda { color: var(--no); } .bnb-doppia b { display: block; } .bnb-doppia small { color: var(--sub); }
+.bnb-resoconto { padding: 4px 12px; border-radius: 18px; background: var(--vetro); border: 1px solid var(--bordo); margin-bottom: 12px; }
+.bnb-scorre { overflow-x: auto; margin: 0 -4px; padding: 0 4px 6px; }
+.bnb-planning { --nome: 150px; --g: 46px; min-width: calc(var(--nome) + var(--giorni) * var(--g)); display: grid; gap: 6px; }
+.bnb-riga { display: grid; grid-template-columns: var(--nome) 1fr; align-items: stretch; }
+.bnb-testata { grid-template-columns: var(--nome) repeat(var(--giorni), 1fr); }
+.bnb-nome { display: grid; align-content: center; padding-right: 10px; min-width: 0; position: sticky; left: 0; z-index: 2; background: color-mix(in srgb, var(--fondo) 88%, transparent); backdrop-filter: blur(6px); }
+.bnb-nome b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bnb-nome small { color: var(--sub); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bnb-giorno { display: grid; justify-items: center; padding: 4px 0; border-radius: 12px; color: var(--sub); } .bnb-giorno small { font-size: 11px; text-transform: capitalize; } .bnb-giorno b { font-size: 15px; color: var(--ink); }
+.bnb-giorno.festa small { color: var(--t2); } .bnb-giorno.oggi { background: color-mix(in srgb, var(--t) 28%, transparent); }
+.bnb-strada { position: relative; display: grid; grid-template-columns: repeat(var(--giorni), 1fr); height: 46px; }
+.bnb-cella { border-left: 1px dashed rgba(255,255,255,.08); } .bnb-cella.oggi { background: color-mix(in srgb, var(--t) 10%, transparent); }
+.bnb-barra { position: absolute; top: 7px; bottom: 7px; left: calc(var(--da) / var(--giorni) * 100% + 2px); width: calc((var(--a) - var(--da)) / var(--giorni) * 100% - 4px); border-radius: 12px; display: flex; align-items: center; padding: 0 10px; color: #1a1020; font-weight: 800; font-size: 12.5px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,.25); animation: sale .4s both; }
+.bnb-barra.prima { border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
+.bnb-barra span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bnb-barra.doppia { outline: 3px solid var(--no); outline-offset: 1px; }
+.f-airbnb { background: #ff9ec7; } .f-booking { background: #8fb8ff; } .f-vrbo { background: #9ff0c2; } .f-mano { background: #ffcf8a; } .f-altro { background: #c58cff; }
+.f-blocco { background: repeating-linear-gradient(135deg, rgba(255,255,255,.18) 0 6px, rgba(255,255,255,.06) 6px 12px); color: var(--sub); box-shadow: none; }
+.bnb-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--sub); font-size: 12.5px; margin-top: 8px; } .bnb-legenda span { display: inline-flex; gap: 6px; align-items: center; }
+.bnb-legenda i { width: 14px; height: 10px; border-radius: 4px; display: inline-block; }
+.bnb-alloggio { border-radius: 20px; background: var(--vetro); border: 1px solid var(--bordo); overflow: hidden; margin-bottom: 10px; transition: border .2s, background .2s; }
+.bnb-alloggio.aperto { border-color: color-mix(in srgb, var(--t) 50%, transparent); background: var(--vetro2); }
+.bnb-alloggio-cima { width: 100%; display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.bnb-alloggio-cima .testo { flex: 1; min-width: 0; display: grid; gap: 2px; } .bnb-alloggio-cima small { color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bnb-alloggio-corpo { display: grid; gap: 10px; padding: 0 14px 14px; animation: sale .35s both; }
+.bnb-alloggio-corpo > .sopra { margin-top: 8px; }
+.bnb-campi { display: grid; grid-template-columns: 2fr 1fr 1.4fr 2fr; gap: 10px; } .bnb-campi .campo:last-child { grid-column: 1 / -1; }
+.bnb-come { color: var(--sub); font-size: 14px; } .bnb-come summary { cursor: pointer; font-weight: 700; color: var(--ink); } .bnb-come p { margin: 6px 0; }
+@media (max-width: 760px) {
+  .bnb-numeri { grid-template-columns: 1fr 1fr; }
+  .bnb-planning { --nome: 104px; --g: 40px; }
+  .bnb-campi { grid-template-columns: 1fr 1fr; } .bnb-campi .campo:first-child { grid-column: 1 / -1; }
+}
+.bnb-alloggio code.indirizzo { overflow-wrap: anywhere; flex: 1 1 220px; }
+.bnb-resoconto > summary { cursor: pointer; font-weight: 700; padding: 10px 2px; }
+.bnb-alloggio-corpo { grid-template-columns: minmax(0, 1fr); } .bnb-alloggio-corpo > * { min-width: 0; } .bnb-alloggio-corpo .voce-riga small { overflow-wrap: anywhere; }
+.bnb-campi > .campo { min-width: 0; }
+.pagina:has(.bnb-scorre) { min-width: 0; } .bnb-scorre { max-width: 100%; min-width: 0; }
+
+/* la pagina dell'ospite (ospite.html, pezzo 2 del B&B): una colonna, si legge bene sul telefono */
+.osp-colonna { max-width: 640px; margin: 0 auto; padding: 18px 14px 60px; display: grid; gap: 14px; }
+.osp-lingue { justify-content: flex-end; }
+.osp-testa { padding: 24px 22px; display: grid; gap: 10px; }
+.osp-testa h1 { font-size: 27px; } .osp-ciao { margin: 0; font-size: 16.5px; }
+.osp-soggiorno { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: var(--r2); background: var(--vetro2); }
+.osp-soggiorno .ic { width: 26px; height: 26px; color: var(--t); } .osp-soggiorno b { display: block; } .osp-soggiorno small { color: var(--sub); }
+.osp-gia { margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--att-f); color: var(--att); font-weight: 700; font-size: 14px; }
+.osp-ospite { padding: 20px 20px 22px; display: grid; gap: 14px; }
+.osp-ospite h2 { font-size: 19px; }
+.osp-cima { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.osp-campi { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.osp-doc { display: grid; gap: 12px; border-top: 1px solid var(--bordo); padding-top: 14px; }
+.osp-aggiungi { justify-self: start; }
+.osp-info summary { cursor: pointer; font-weight: 700; color: var(--t); }
+.osp-info a { color: var(--t); }
+.osp-spunta { display: flex; gap: 12px; align-items: flex-start; font-weight: 700; cursor: pointer; }
+.osp-spunta input { width: 22px; height: 22px; accent-color: var(--t); flex: none; margin: 1px 0 0; }
+.osp-errori { padding: 14px 16px; border-radius: var(--r2); background: var(--no-f); color: var(--no); }
+.osp-errori ul { margin: 6px 0 0; padding-left: 20px; }
+.osp-manda { width: 100%; padding: 15px; font-size: 16.5px; }
+.osp-piede { text-align: center; margin: 0; }
+.osp-fatto { padding: 34px 26px; text-align: center; display: grid; gap: 10px; justify-items: center; }
+.osp-fatto .logo .ic { width: 34px; height: 34px; color: var(--fondo); } .osp-fatto p { color: var(--sub); margin: 0 0 8px; }
+input[type="date"].casella { min-height: 48px; }
+@media (max-width: 560px) { .osp-campi { grid-template-columns: minmax(0,1fr); } .osp-testa h1 { font-size: 24px; } }
+
+/* le schedine nella pagina Prenotazioni */
+.bnb-schedina { border-bottom: 1px solid rgba(255,255,255,.07); }
+.bnb-schedina:last-child { border-bottom: 0; }
+.bnb-schedina > .voce-riga { border-bottom: 0; cursor: pointer; }
+.bnb-schedina-corpo { padding: 2px 4px 16px 54px; display: grid; gap: 10px; }
+.bnb-ospiti { display: grid; gap: 6px; }
+.bnb-ospiti div { padding: 9px 12px; border-radius: 12px; background: var(--vetro); font-size: 14px; }
+.bnb-ospiti b { display: block; } .bnb-ospiti small { color: var(--sub); }
+.bnb-codici { display: grid; gap: 10px; padding: 14px; border-radius: var(--r2); background: var(--att-f); }
+.bnb-codici .campo input { max-width: 200px; text-transform: uppercase; }
+.bnb-codici b { color: var(--att); }
+.bnb-link { display: grid; gap: 8px; padding: 12px; border-radius: var(--r2); background: var(--vetro); }
+@media (max-width: 760px) { .bnb-schedina-corpo { padding-left: 4px; } }
+.bnb-schedina-corpo { grid-template-columns: minmax(0, 1fr); } .bnb-schedina-corpo > * { min-width: 0; }
+.bnb-link code { overflow-wrap: anywhere; word-break: break-all; font-size: 12.5px; }
+a.bot { text-decoration: none; }
+.bnb-pill { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 760px) { .bnb-schedina > .voce-riga { flex-wrap: wrap; } .bnb-schedina > .voce-riga .testo { flex: 1 1 calc(100% - 60px); } .bnb-pill { flex-basis: 100%; justify-content: flex-start; padding-left: 50px; } }
+
+/* la pagina Incassi (pezzo 5 del B&B) */
+.inc-mese b { min-width: 130px; text-align: center; text-transform: capitalize; }
+.inc-campi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.inc-cifra { font-size: 18px; padding: 10px 0; }
+.inc-incasso { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.inc-stretto { flex: 0 1 220px; }
+.inc-tabella { display: grid; border-radius: var(--r2); overflow: hidden; border: 1px solid var(--bordo); margin: 6px 0 10px; }
+.inc-tr { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px 12px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px; }
+.inc-tr span:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.inc-th { background: var(--vetro2); font-weight: 800; font-size: 12.5px; color: var(--sub); border-top: 0; }
+.inc-tot { font-weight: 800; background: var(--vetro); }
+.inc-giorni .inc-tr { grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr)); }
+.inc-tr.vuota { color: var(--tenue); }
+.inc-regola { margin-top: 10px; } .inc-regola > summary { list-style: none; cursor: pointer; } .inc-regola > summary::-webkit-details-marker { display: none; }
+
+/* l'avvio guidato (pezzo 6 del B&B) */
+.bnb-avvio { margin: 4px 0 14px; padding: 16px 18px; border-radius: var(--r2); background: color-mix(in srgb, var(--t) 13%, transparent); border: 1px solid color-mix(in srgb, var(--t) 40%, transparent); display: grid; gap: 12px; }
+.bnb-avvio-cima { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; } .bnb-avvio-cima b { display: block; font-size: 17px; } .bnb-avvio-cima small { color: var(--sub); }
+.bnb-avvio-passi { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.bnb-avvio-passi li { display: flex; gap: 12px; align-items: center; padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,.06); }
+.bnb-avvio-passi li:last-child { border-bottom: 0; }
+.bnb-avvio-passi .testo { flex: 1; min-width: 0; } .bnb-avvio-passi .testo b { display: block; } .bnb-avvio-passi .testo small { color: var(--sub); }
+.bnb-avvio-passi li.fatto .testo b { color: var(--tenue); text-decoration: line-through; }
+.bnb-avvio-segno { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--t); display: grid; place-items: center; flex: none; }
+.bnb-avvio-passi li.fatto .bnb-avvio-segno { background: linear-gradient(135deg, var(--t), var(--t2)); border-color: transparent; color: var(--fondo); }
+.bnb-avvio-segno .ic { width: 14px; height: 14px; }
+@media (max-width: 760px) { .bnb-avvio-passi li { flex-wrap: wrap; } .bnb-avvio-passi .azioni { flex-basis: 100%; justify-content: flex-start; padding-left: 36px; } }
