@@ -4,6 +4,7 @@
 // incollano e partono verso il server: la pagina non le rilegge mai, il server dice solo se ci sono.
 import { applica, leggiScelta, salvaScelta, TEMI, icona, calcolaTema, coloreDaTonalita, tonalitaDi, TUO_DI_PARTENZA } from './kit/temi.js'
 import { chiedi, esc } from './schede/comune.js'
+import * as adesso from './schede/adesso.js'
 import * as prodotti from './schede/prodotti.js'
 import * as persone from './schede/persone.js'
 import * as estensioni from './schede/estensioni.js'
@@ -85,6 +86,7 @@ function disegnaColori () {
 // ── le schede ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Le schede rifatte hanno «apri»; le altre arrivano nell'ordine scritto in nuova/LEGGIMI.md.
 const SCHEDE = [
+  { id: 'adesso', nome: 'Adesso', icona: 'adesso', apri: adesso.apri }, // la prima pagina, come il banner «Adesso» di oggi
   { id: 'api', nome: 'API e uso', icona: 'api', apri: () => apriApi() },
   { id: 'prodotti', nome: 'Prodotti', icona: 'prodotti', apri: prodotti.apri },
   { id: 'persone', nome: 'Persone e accessi', icona: 'persone', apri: persone.apri },
@@ -113,11 +115,21 @@ async function leggiAccese () {
 const tutteLeSchede = () => schedeConEstensioni(SCHEDE, accese).map(s => s.apri ? s : { ...s, apri: PAGINE_ESTENSIONI[s.id] })
 let schedaAttiva = ''
 
-// le Mirion accese stanno tutte in un gruppo solo, «Le mie Mirion», che si apre e si chiude (Marco, 2-12: «mettili in una singola
-// raggruppazione»). Chiuso o aperto lo ricorda la pagina; se la scheda aperta è una Mirion, il gruppo si apre da solo.
-const CHIAVE_GRUPPO = 'mirion-nuova:gruppo-mirion'
-let gruppoAperto = (() => { try { return localStorage.getItem(CHIAVE_GRUPPO) === 'aperto' } catch { return false } })()
-const isMirion = id => Object.hasOwn(PAGINE_ESTENSIONI, id)
+// il menu a cartelle (Marco, 2-12: «mettili in una singola raggruppazione», poi «raggruppa anche le altre sezioni in cartelle in
+// modo intelligente»): «Adesso» resta sola in cima, il resto sta in cartelle per argomento che si aprono e si chiudono. Le Mirion
+// accese vanno tutte in «Le mie Mirion». Aperte o chiuse lo ricorda la pagina; la cartella della scheda aperta si apre da sola.
+const CARTELLE = [
+  { id: 'lavoro', nome: 'Il lavoro', icona: 'lavoro', schede: ['lavoro', 'calendario', 'diario', 'notizie', 'flussi'] },
+  { id: 'cervello', nome: 'Il Cervello', icona: 'cervello', schede: ['cervello', 'lavagne', 'importa'] },
+  { id: 'prodotti', nome: 'I prodotti', icona: 'prodotti', schede: ['prodotti', 'prove', 'anteprime', 'versioni'] },
+  { id: 'persone', nome: 'Persone e squadra', icona: 'persone', schede: ['persone', 'squadra'] },
+  { id: 'mirion', nome: 'Le mie Mirion', icona: 'gruppo', conta: true, schede: id => Object.hasOwn(PAGINE_ESTENSIONI, id) },
+  { id: 'regia', nome: 'Impostazioni', icona: 'ingranaggio', schede: ['estensioni', 'api', 'numeri'] }
+]
+const dentroCartella = (c, id) => typeof c.schede === 'function' ? c.schede(id) : c.schede.includes(id)
+const CHIAVE_CARTELLE = 'mirion-nuova:cartelle-aperte'
+let cartelleAperte = (() => { try { return new Set(JSON.parse(localStorage.getItem(CHIAVE_CARTELLE) ?? '[]')) } catch { return new Set() } })()
+const salvaCartelle = () => { try { localStorage.setItem(CHIAVE_CARTELLE, JSON.stringify([...cartelleAperte])) } catch { /* vale solo per questa visita */ } }
 
 const voce = (s, attiva) => s.apri
   ? `<a class="scheda" href="#${s.id}" ${s.id === attiva ? 'aria-current="page"' : ''}>${icona(s.icona)}<span class="nome">${esc(s.nome)}</span></a>`
@@ -126,29 +138,29 @@ const voce = (s, attiva) => s.apri
 function disegnaSchede (attiva) {
   schedaAttiva = attiva
   const tutte = tutteLeSchede()
-  const mirion = tutte.filter(s => isMirion(s.id))
-  const dentro = mirion.some(s => s.id === attiva)
-  const aperto = gruppoAperto || dentro
-  const gruppo = mirion.length ? `
-    <div class="gruppo-mirion${aperto ? ' aperto' : ''}${dentro ? ' dentro' : ''}">
-      <button class="scheda gruppo-testa" type="button" aria-expanded="${aperto}" aria-controls="gruppoMirion">${icona('gruppo')}<span class="nome">Le mie Mirion</span><span class="conta">${mirion.length}</span>${icona('giu', { classe: 'ic giu' })}</button>
-      <div class="gruppo-dentro" id="gruppoMirion" role="group" aria-label="Le mie Mirion"${aperto ? '' : ' hidden'}>${mirion.map(s => voce(s, attiva)).join('')}</div>
-    </div>` : ''
-  let messo = false
-  $('#schede').innerHTML = tutte.map(s => {
-    if (!isMirion(s.id)) return voce(s, attiva)
-    if (messo) return ''
-    messo = true
-    return gruppo
-  }).join('')
-  $('#schede .gruppo-testa')?.addEventListener('click', () => {
-    gruppoAperto = !($('#gruppoMirion')?.hidden === false)
-    try { localStorage.setItem(CHIAVE_GRUPPO, gruppoAperto ? 'aperto' : 'chiuso') } catch { /* vale solo per questa visita */ }
-    const g = $('#schede .gruppo-mirion'), d = $('#gruppoMirion')
-    d.hidden = !gruppoAperto
-    g.classList.toggle('aperto', gruppoAperto)
-    g.querySelector('.gruppo-testa').setAttribute('aria-expanded', String(gruppoAperto))
+  const sciolte = tutte.filter(s => !CARTELLE.some(c => dentroCartella(c, s.id)))
+  const cartelle = CARTELLE.map(c => {
+    const sue = typeof c.schede === 'function' ? tutte.filter(s => c.schede(s.id)) : c.schede.map(id => tutte.find(s => s.id === id)).filter(Boolean)
+    if (!sue.length) return ''
+    const dentro = sue.some(s => s.id === attiva)
+    const aperta = cartelleAperte.has(c.id) || dentro
+    return `
+    <div class="gruppo${aperta ? ' aperto' : ''}${dentro ? ' dentro' : ''}" data-cartella="${c.id}">
+      <button class="scheda gruppo-testa" type="button" aria-expanded="${aperta}" aria-controls="cartella-${c.id}">${icona(c.icona)}<span class="nome">${esc(c.nome)}</span>${c.conta ? `<span class="conta">${sue.length}</span>` : ''}${icona('giu', { classe: 'ic giu' })}</button>
+      <div class="gruppo-dentro" id="cartella-${c.id}" role="group" aria-label="${esc(c.nome)}"${aperta ? '' : ' hidden'}>${sue.map(s => voce(s, attiva)).join('')}</div>
+    </div>`
   })
+  $('#schede').innerHTML = sciolte.map(s => voce(s, attiva)).join('') + cartelle.join('')
+  for (const g of $('#schede').querySelectorAll('.gruppo')) {
+    g.querySelector('.gruppo-testa').addEventListener('click', () => {
+      const d = g.querySelector('.gruppo-dentro'), aperta = d.hidden
+      if (aperta) cartelleAperte.add(g.dataset.cartella); else cartelleAperte.delete(g.dataset.cartella)
+      salvaCartelle()
+      d.hidden = !aperta
+      g.classList.toggle('aperto', aperta)
+      g.querySelector('.gruppo-testa').setAttribute('aria-expanded', String(aperta))
+    })
+  }
 }
 
 let giro = 0 // se si cambia scheda mentre una sta ancora caricando, quella vecchia non scrive sopra la nuova

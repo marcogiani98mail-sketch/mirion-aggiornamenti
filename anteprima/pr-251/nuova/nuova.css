@@ -15,12 +15,12 @@ body { min-width: 0; }
 .scheda .nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .scheda .etichetta { font-size: 10.5px; padding: 1px 7px; }
 
-/* «Le mie Mirion»: tutte le Mirion accese in un gruppo solo, che si apre e si chiude */
-.gruppo-mirion { display: grid; gap: 4px; }
+/* il menu a cartelle: «Adesso» in cima, il resto in cartelle che si aprono e si chiudono (Le mie Mirion compresa) */
+.gruppo { display: grid; gap: 4px; }
 .gruppo-testa .conta { font-size: 11px; font-weight: 800; min-width: 22px; padding: 1px 7px; border-radius: 999px; text-align: center; background: var(--vetro-forte); color: var(--testo); border: 1px solid var(--bordo); }
 .gruppo-testa .giu { width: 16px; height: 16px; flex: none; transition: transform .28s ease; }
-.gruppo-mirion.aperto .gruppo-testa .giu { transform: rotate(180deg); }
-.gruppo-mirion.dentro .gruppo-testa { color: var(--testo); }
+.gruppo.aperto .gruppo-testa .giu { transform: rotate(180deg); }
+.gruppo.dentro .gruppo-testa { color: var(--testo); }
 .gruppo-dentro { display: grid; gap: 2px; margin-left: 20px; padding-left: 8px; border-left: 1px solid var(--bordo); animation: gruppo-scende .3s ease; }
 .gruppo-dentro[hidden] { display: none; }
 .gruppo-dentro .scheda { padding: 7px 10px; font-size: 14px; }
@@ -234,10 +234,10 @@ details.impostazioni[open] > summary { margin-bottom: 10px; }
 @media (max-width: 760px) {
   .testata { padding: 12px 16px; }
   .impianto { grid-template-columns: minmax(0, 1fr); padding: 0 16px 32px; gap: 14px; }
-  .schede { position: static; display: flex; overflow-x: auto; gap: 6px; padding-bottom: 6px; scrollbar-width: thin; }
+  .schede { position: static; display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; }
   .scheda { width: auto; flex: none; border-color: var(--bordo); border-radius: 999px; padding: 7px 12px; }
   .scheda .nome { overflow: visible; }
-  .gruppo-mirion, .gruppo-dentro { display: contents; }
+  .gruppo, .gruppo-dentro { display: contents; }
   .gruppo-dentro[hidden] { display: none; }
   .gruppo-dentro .scheda { font-size: inherit; padding: 7px 12px; border-style: dashed; }
   .gruppo-testa { border-color: var(--accento); }
@@ -367,4 +367,36 @@ details.impostazioni[open] > summary { margin-bottom: 10px; }
   .cal-brevi { display: none; }
   .cal-segni { display: flex; }
   .cal-ora { width: 70px; }
+}
+
+/* «Adesso»: la prima pagina. La cosa da fare adesso in grande, sotto la giornata e i prossimi giorni */
+.adesso { display: grid; gap: 14px; }
+.adesso > .avviso:empty { display: none; }
+.adesso-principale { padding: 22px 24px; display: grid; gap: 12px; }
+.adesso-testa { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.adesso-testa .sopra { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: var(--accento); text-transform: uppercase; letter-spacing: .06em; font-size: 12.5px; }
+.adesso-numeri { display: flex; gap: 8px; flex-wrap: wrap; }
+.adesso-conta { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--bordo); background: var(--vetro); color: var(--testo-2); text-decoration: none; font-size: 13px; font-weight: 700; }
+.adesso-conta b { color: var(--testo); font-size: 15px; }
+.adesso-conta.male b { color: var(--male); } .adesso-conta.attesa b { color: var(--attesa); }
+.adesso-conta:hover { border-color: var(--accento); }
+.adesso-dove { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--testo-2); font-size: 13.5px; }
+.adesso-cosa { margin: 0; font-size: clamp(21px, 2.6vw, 28px); line-height: 1.25; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.adesso-cosa.entra { animation: adesso-entra .45s cubic-bezier(.2, .8, .2, 1); }
+@keyframes adesso-entra { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.adesso-sotto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 14px; align-items: start; }
+.adesso-voci { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.adesso-voce { display: flex; gap: 12px; align-items: baseline; padding: 7px 10px; border-radius: 12px; background: var(--vetro); }
+.adesso-voce.fatta { opacity: .55; text-decoration: line-through; }
+.adesso-voce .ora { flex: none; min-width: 42px; font-weight: 800; color: var(--accento); font-size: 13px; }
+.adesso-voce .casella-testo { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.adesso-voce .dove { font-size: 12px; color: var(--testo-2); }
+.adesso-giorni { display: grid; gap: 12px; margin-top: 6px; }
+.adesso-giorno h3 { margin: 0; font-size: 13.5px; color: var(--testo-2); }
+@media (prefers-reduced-motion: reduce) { .adesso-cosa.entra { animation: none; } }
+@media (max-width: 760px) {
+  .adesso-principale { padding: 18px; }
+  .adesso-sotto { grid-template-columns: minmax(0, 1fr); }
+  .adesso-principale .tasti { display: grid; grid-template-columns: 1fr 1fr; }
+  .adesso-principale .tasti .tasto:first-child { grid-column: 1 / -1; }
 }
