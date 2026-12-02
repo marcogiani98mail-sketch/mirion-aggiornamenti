@@ -1,0 +1,102 @@
+/* L'aspetto unico del kit (ricostruzione, 30-11-2026). Lo usano la regia e i prodotti: Nunito, vetro trasparente, fondo prugna
+   col colore del tema, luci morbide che si muovono piano (ferme con «riduci movimento»), niente emoji, solo icone a tema,
+   tendine che scendono dalla casella toccata. Tutti i colori stanno nelle variabili qui sotto: temi.js le riscrive col tema
+   scelto (4 proposte + «La tua»); fuori da :root non si scrive nessun colore. */
+@font-face { font-family: Nunito; font-style: normal; font-weight: 200 1000; font-display: swap; src: url(caratteri/nunito-latin.woff2) format('woff2'); }
+
+:root {
+  /* il tema (Prugna; temi.js le cambia tutte insieme) */
+  --fondo: #2a1736; --fondo-alto: #351d44; --accento: #c58cff; --accento-2: #ff9ec7; --su-accento: #2a1736;
+  --testo: #f6eefc; --testo-2: #d6c2e4; --tenue: #aa94bb;
+  --vetro: rgba(246, 238, 252, .07); --vetro-forte: rgba(246, 238, 252, .12); --bordo: rgba(246, 238, 252, .14); --bordo-forte: rgba(246, 238, 252, .24);
+  --luce-1: rgba(197, 140, 255, .55); --luce-2: rgba(255, 158, 199, .42); --luce-3: rgba(226, 119, 207, .3);
+  --velo: rgba(10, 5, 15, .55);
+  --arcobaleno: linear-gradient(90deg, hsl(0 85% 72%), hsl(60 85% 72%), hsl(120 85% 72%), hsl(180 85% 72%), hsl(240 85% 72%), hsl(300 85% 72%), hsl(360 85% 72%));
+  /* gli stati: uguali in ogni tema */
+  --bene: #9ff0c2; --attesa: #ffd59a; --male: #ffb0b8; --spento: #8d8396;
+  --ombra: 0 24px 70px -20px rgba(0, 0, 0, .5); --ombra-su: 0 20px 50px rgba(0, 0, 0, .42);
+  /* le misure */
+  --raggio: 22px; --raggio-2: 14px; --sfoca: blur(22px) saturate(1.2);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { font: 15.5px/1.5 Nunito, system-ui, sans-serif; color: var(--testo); background: var(--fondo); -webkit-font-smoothing: antialiased; overflow-x: hidden; transition: background-color .5s; }
+button, input, textarea { font: inherit; color: inherit; }
+::selection { background: color-mix(in srgb, var(--accento) 40%, transparent); }
+:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -.01em; }
+
+/* ── le luci del tema: forti ma lente, come un respiro ── */
+.luci { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.luci::before, .luci::after, .luci i { content: ""; position: absolute; border-radius: 50%; filter: blur(70px); animation: deriva 28s ease-in-out infinite alternate; }
+.luci::before { width: 62vmax; height: 62vmax; left: -20vmax; top: -24vmax; background: radial-gradient(circle, var(--luce-1), transparent 66%); }
+.luci::after { width: 58vmax; height: 58vmax; right: -22vmax; bottom: -26vmax; background: radial-gradient(circle, var(--luce-2), transparent 66%); animation-duration: 34s; animation-delay: -9s; }
+.luci i { width: 40vmax; height: 40vmax; left: 34vw; top: 38vh; background: radial-gradient(circle, var(--luce-3), transparent 66%); animation-duration: 40s; animation-delay: -16s; }
+@keyframes deriva { from { transform: translate(0, 0) scale(1); } 50% { transform: translate(5vmax, 3vmax) scale(1.1); } to { transform: translate(-3vmax, 6vmax) scale(.96); } }
+
+/* ── icone: SVG in linea da temi.js, prendono il colore del testo ── */
+.ic { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; }
+
+/* ── carte di vetro ── */
+.carta { background: var(--vetro); border: 1px solid var(--bordo); border-radius: var(--raggio); padding: 18px 20px; backdrop-filter: var(--sfoca); -webkit-backdrop-filter: var(--sfoca); box-shadow: var(--ombra); animation: sale .55s cubic-bezier(.2, .8, .2, 1) both; }
+.carta h2 { font-size: 16.5px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+@keyframes sale { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
+.griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; align-items: start; }
+.griglia > :nth-child(2) { animation-delay: .05s; } .griglia > :nth-child(3) { animation-delay: .1s; } .griglia > :nth-child(n+4) { animation-delay: .15s; }
+
+/* ── tasti ── */
+.tasto { display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; padding: 8px 15px; border-radius: 999px; border: 0; font-weight: 800; font-size: 14px; text-decoration: none; color: var(--su-accento); background: linear-gradient(135deg, var(--accento), var(--accento-2)); transition: transform .2s, filter .2s; }
+.tasto:hover { filter: brightness(1.06); transform: translateY(-1px); } .tasto:active { transform: scale(.98); }
+.tasto, .tasti > a { display: inline-flex; align-items: center; gap: 7px; }
+.tasto.quieto, .tasti > a:not(.tasto) { padding: 7px 14px; border-radius: 999px; font-size: 14px; text-decoration: none; transition: border-color .2s, background .2s; color: var(--testo); background: var(--vetro-forte); border: 1px solid var(--bordo); font-weight: 700; }
+.tasto.quieto:hover, .tasti > a:not(.tasto):hover { background: var(--vetro-forte); border-color: var(--accento); filter: none; }
+.tasto:disabled { opacity: .55; cursor: default; transform: none; }
+.tasti { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ── chip ── */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--bordo); background: var(--vetro); color: var(--testo-2); font-weight: 700; font-size: 14px; text-decoration: none; transition: background .2s, color .2s, border-color .2s; }
+.chip:hover { background: var(--vetro-forte); color: var(--testo); }
+.chip[aria-pressed="true"], .chip[aria-current="page"] { background: linear-gradient(135deg, var(--accento), var(--accento-2)); color: var(--su-accento); border-color: transparent; }
+.chip[aria-expanded="true"] { background: var(--vetro-forte); color: var(--testo); border-color: var(--bordo-forte); }
+.chip .giu { transition: transform .25s; } .chip[aria-expanded="true"] .giu { transform: rotate(180deg); }
+
+/* ── etichette, puntini, numeri, barre ── */
+.etichetta { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; border: 1px solid var(--bordo); color: var(--testo-2); white-space: nowrap; }
+.etichetta.bene { color: var(--bene); border-color: color-mix(in srgb, var(--bene) 40%, transparent); }
+.etichetta.attesa { color: var(--attesa); border-color: color-mix(in srgb, var(--attesa) 40%, transparent); }
+.etichetta.male { color: var(--male); border-color: color-mix(in srgb, var(--male) 40%, transparent); }
+.punto { width: 9px; height: 9px; border-radius: 50%; background: var(--spento); flex: none; }
+.punto.acceso { background: var(--bene); box-shadow: 0 0 10px var(--bene); }
+.numeri { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.numeri > div { background: var(--vetro); border: 1px solid var(--bordo); border-radius: var(--raggio-2); padding: 8px 4px; text-align: center; min-width: 0; }
+.numeri b { display: block; font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
+.numeri span { font-size: 11.5px; color: var(--tenue); white-space: nowrap; }
+.barra { height: 7px; border-radius: 999px; background: var(--vetro-forte); margin: 6px 0 8px; overflow: hidden; }
+.barra span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accento), var(--accento-2)); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+.vuoto { color: var(--tenue); font-size: 13.5px; }
+
+/* ── tendina a tema: scende dalla casella toccata (mai un menu del sistema) ── */
+.tendina-su { position: relative; display: inline-flex; }
+.tendina { position: absolute; top: calc(100% + 8px); left: 0; z-index: 40; min-width: 220px; padding: 8px; display: grid; gap: 4px; border-radius: 18px; background: color-mix(in srgb, var(--fondo) 84%, var(--accento) 16%); border: 1px solid var(--bordo); box-shadow: var(--ombra-su); backdrop-filter: var(--sfoca); -webkit-backdrop-filter: var(--sfoca); transform-origin: top left; animation: scende .22s cubic-bezier(.2, .8, .2, 1) both; }
+.tendina[hidden] { display: none; }
+.tendina.destra { left: auto; right: 0; transform-origin: top right; }
+@keyframes scende { from { opacity: 0; transform: translateY(-6px) scaleY(.92); } to { opacity: 1; transform: none; } }
+.tendina .voce { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: transparent; border: 0; padding: 9px 12px; border-radius: 12px; cursor: pointer; font-weight: 700; color: var(--testo); }
+.tendina .voce:hover, .tendina .voce:focus-visible, .tendina .voce[aria-checked="true"] { background: var(--vetro-forte); }
+.tendina .voce .spunta { margin-left: auto; color: var(--accento); visibility: hidden; }
+.tendina .voce[aria-checked="true"] .spunta { visibility: visible; }
+.tendina .sopra { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--tenue); font-weight: 800; padding: 6px 12px 2px; margin: 0; }
+
+/* il campione di un tema e la tonalità di «La tua» (--pollice: il colore scelto sulla barra) */
+.campione { width: 22px; height: 22px; border-radius: 8px; flex: none; border: 1px solid var(--bordo-forte); }
+.tonalita { -webkit-appearance: none; appearance: none; width: calc(100% - 24px); margin: 6px 12px 10px; height: 14px; border-radius: 14px; outline: none; cursor: pointer; background: var(--arcobaleno); }
+.tonalita::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--pollice, var(--accento)); border: 3px solid var(--testo); box-shadow: var(--ombra-su); }
+.tonalita::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--pollice, var(--accento)); border: 3px solid var(--testo); }
+
+@media (prefers-reduced-motion: reduce) {
+  .luci::before, .luci::after, .luci i, .carta, .tendina { animation: none !important; }
+  * { transition-duration: 0s !important; }
+}
