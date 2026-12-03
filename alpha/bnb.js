@@ -7,6 +7,7 @@
 
 import { METODI, BOLLO_SOPRA, mese as conti, istat, resocontoCsv, istatCsv, tassaDi, contiDi, chiaveComune, tondo, prossimaRicevuta } from './bnb-soldi.js'
 import { LINGUE, TIPI, TESTI, daMandare, messaggio, mancaAlloggio, riepilogo } from './bnb-messaggi.js'
+import { rifaiPrimiPassi } from './bnb-avvio.js'
 
 const FONTE = { airbnb: ['Airbnb', 'airbnb'], booking: ['Booking', 'booking'], vrbo: ['Vrbo', 'vrbo'], smoobu: ['Smoobu', 'altro'], google: ['Google', 'altro'], altro: ['Altro', 'altro'], mano: ['Diretta', 'mano'] }
 const nomeFonte = f => (FONTE[f] ?? FONTE.altro)[0]
@@ -55,7 +56,7 @@ export function pPrenotazioni (x) {
   const doppie = DATI.bnb?.doppie ?? []
   const quando = DATI.bnb?.sincronizzato
   const collegati = alloggi.reduce((s, a) => s + (a.ical?.length ?? 0), 0)
-  if (collegati && !LEGGE && (!quando || Date.now() - Date.parse(quando) > AUTOMATICO)) setTimeout(() => leggiCalendari(x, { muto: true }), 0)
+  if (collegati && !LEGGE && !x.assist && (!quando || Date.now() - Date.parse(quando) > AUTOMATICO)) setTimeout(() => leggiCalendari(x, { muto: true }), 0)
 
   const perId = Object.fromEntries(tutte.map(a => [a.id, a]))
   const fine = piu(oggi, GIORNI)
@@ -100,7 +101,7 @@ export function pPrenotazioni (x) {
 
   return [
     testa('Prenotazioni', `Tutti i portali in un calendario solo · letto ${fa(quando)}`,
-      el('button', { class: 'quieto', type: 'button', disabled: LEGGE || !collegati, onclick: () => leggiCalendari(x) }, ic('arrows-clockwise'), LEGGE ? 'Leggo i calendari…' : 'Aggiorna adesso')),
+      x.assist ? null : el('button', { class: 'quieto', type: 'button', disabled: LEGGE || !collegati, onclick: () => leggiCalendari(x) }, ic('arrows-clockwise'), LEGGE ? 'Leggo i calendari…' : 'Aggiorna adesso')),
     avvioGuidato(x),
     doppie.map(d => {
       const a = perId[d.a], b = perId[d.b]
@@ -719,7 +720,9 @@ function avvioGuidato (x) {
   return el('div', { class: 'bnb-avvio' },
     el('div', { class: 'bnb-avvio-cima' },
       el('div', {}, el('b', { testo: fatti === passi.length ? 'Mirion è pronto per il tuo B&B' : 'Per partire' }), el('small', { testo: fatti === passi.length ? 'Hai fatto tutti i passi. Se ti serve una mano, scrivi a Marco.' : `${fatti} passi su ${passi.length}. Mirion li spunta da solo quando li fai.` })),
-      el('button', { class: 'quieto', type: 'button', onclick: () => segna('chiuso', new Date().toISOString()) }, fatti === passi.length ? ic('check') : ic('x'), fatti === passi.length ? 'Chiudi' : 'Nascondi')),
+      el('div', { class: 'riga' },
+        fatti < passi.length ? el('button', { class: 'quieto', type: 'button', onclick: () => rifaiPrimiPassi(x) }, ic('sparkle'), 'Procedura guidata') : null,
+        el('button', { class: 'quieto', type: 'button', onclick: () => segna('chiuso', new Date().toISOString()) }, fatti === passi.length ? ic('check') : ic('x'), fatti === passi.length ? 'Chiudi' : 'Nascondi'))),
     el('div', { class: 'barretta' }, el('i', { style: { width: Math.round(fatti / passi.length * 100) + '%' } })),
     el('ol', { class: 'bnb-avvio-passi' }, passi.map(p => el('li', { class: p.fatto ? 'fatto' : '' },
       el('span', { class: 'bnb-avvio-segno' }, p.fatto ? ic('check') : null),

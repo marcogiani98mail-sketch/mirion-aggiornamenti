@@ -589,3 +589,19 @@ a.bot { text-decoration: none; }
 :root[data-tema="sito"] :is(.bot, .chip[aria-pressed="true"], .interruttore[aria-checked="true"], .progresso i) {
   background: linear-gradient(90deg, var(--t), var(--rosa) 50%, var(--t2)); color: #1a0f1c; border-color: transparent; }
 :root[data-tema="sito"] .sopra { letter-spacing: .14em; }
+
+/* «Prima di cominciare»: la procedura guidata del primo ingresso B&B (3-12-2026) e l'assistenza di Marco */
+.app.app-sola { grid-template-columns: minmax(0, 760px); justify-content: center; }
+.primi-passi { display: grid; gap: 16px; }
+.pp-testa { display: grid; gap: 6px; } .pp-testa h1 { margin: 0; }
+.pp-grande { font-size: 19px; font-weight: 700; margin: 0; }
+.pp-lista { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.pp-campi { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; } .pp-campi.uno { grid-template-columns: 1fr; } .pp-campi > .campo { min-width: 0; }
+.pp-alloggio { display: grid; gap: 10px; padding: 14px 16px; border-radius: var(--r2); background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+.pp-alloggio-cima { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pp-spunta { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+.pp-piede { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.primi-passi .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.assistenza { display: grid; gap: 10px; } .assistenza.aperta { padding: 12px 14px; border-radius: var(--r2); background: color-mix(in srgb, var(--t) 13%, transparent); }
+.striscia-assistenza { background: color-mix(in srgb, var(--t) 22%, var(--fondo)); }
+@media (max-width: 700px) { .app.app-sola { padding: 12px; } .pp-piede .bot { flex: 1; justify-content: center; } }
