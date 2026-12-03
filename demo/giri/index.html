@@ -104,11 +104,26 @@ button.pillola { border: 0; color: var(--testo); cursor: pointer; }
 .prossima { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 24px; text-decoration: none; font: 700 16px Nunito, system-ui, sans-serif; color: var(--sf-3); }
 .piede { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid rgb(255 255 255 / .08); color: var(--tenue); font-size: 14px; }
 @media (max-width: 760px) { .due { grid-template-columns: 1fr; } }
+
+.nota-ig { display: block; color: var(--att) !important; }
+.campo-ig { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--bordo); background: var(--vetro); color: var(--testo); font: inherit; font-size: 14px; min-width: 0; width: 220px; }
+.campo-ig.corto { width: 150px; }
+.form-ig { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 14px; }
+.form-ig input, .form-ig select { flex: 1 1 140px; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--bordo); background: var(--vetro); color: var(--testo); font: inherit; color-scheme: dark; }
+h3 + .form-ig { padding: 0; margin-bottom: 10px; }
+.form-ig select { flex: 0 0 auto; }
+.filtri { margin: 14px 0 6px; }
+.filtri .passo { font-size: 14px; padding: 7px 12px; }
+.lista-cerca { margin: 0; padding: 0 16px 14px 34px; color: var(--tenue); }
+.riepilogo { white-space: pre-wrap; margin: 0 0 12px; padding: 14px; border-radius: 16px; background: var(--vetro); border: 1px solid var(--bordo); color: var(--testo); font: 14px/1.5 ui-monospace, monospace; }
+.riga.fatta { opacity: .55; }
+.pillola.grande + .pillola.grande { margin-top: 10px; }
+.aggiungi-ig, .come + .passi, details + details { margin-top: 14px; }
 </style>
 </head>
 <body>
 <div class="luci" aria-hidden="true"><i></i><i></i></div>
 <div id="radice"></div>
-<script type="module" src="app.js?v=2026-12-03f"></script>
+<script type="module" src="app.js?v=2026-12-03h"></script>
 </body>
 </html>

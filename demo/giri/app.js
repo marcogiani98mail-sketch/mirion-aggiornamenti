@@ -3,7 +3,8 @@
 // Una scheda per struttura: chi è e cosa le serve, cosa dire, cosa mostrare (la demo B&B col suo nome, sulla pagina giusta), le
 // obiezioni probabili con la risposta, la strada su Google Maps, e «Com'è andata» che resta solo su questo tablet.
 // Tutto si ricava da dati pubblici (dati.js): niente telefoni né nomi di persone. Le risposte seguono il «Copione di Sava» del cervello.
-import { GIRI } from './dati.js?v=2026-12-03f'
+import { GIRI } from './dati.js?v=2026-12-03h'
+import { instagram } from './instagram.js?v=2026-12-03h'
 
 const DEMO = '../tessera/'
 const NOMI = { B: 'Booking', A: 'Airbnb', E: 'Expedia', S: 'sito proprio', T: 'Tripadvisor', X: 'Trip.com' }
@@ -175,6 +176,7 @@ const IC = {
   tablet: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/>',
   cerca: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   telefono: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  cuore: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10Z"/>',
   mondo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'
 }
 const ic = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = IC[n]; return s }
@@ -300,6 +302,7 @@ function elenco () {
         h('li', {}, 'Cosa portare: in ogni struttura (o nella cassetta) una tessera B&B e un pieghevole; nelle case vacanza anche il biglietto per chi pulisce. Le quantità sono in cima a ogni giro. ', h('a', { href: PIANO, target: '_blank', rel: 'noopener' }, 'Il piano volantinaggio')),
         h('li', {}, 'All\'appuntamento apri la scheda: cosa dire, «Apri la sua demo», le obiezioni. Poi segna com\'è andata: resta su questo tablet.'))),
     h('a', { class: 'pillola forte grande', href: '#chiamate' }, ic('telefono'), 'Le chiamate: chiamo, segno, calcolo il giro, vado, chiudo'),
+    h('a', { class: 'pillola grande', href: '#instagram' }, ic('cuore'), 'Instagram: seguo, commento, segno, lo dico a Marco'),
     appuntamenti(),
     h('label', { class: 'cerca' }, ic('cerca'), h('input', { type: 'search', placeholder: 'Cerca una struttura o un paese', value: FILTRO, oninput: e => { FILTRO = e.target.value; const p = e.target.selectionStart; disegna(); const n = R.querySelector('.cerca input'); n.focus(); n.setSelectionRange(p, p) } })),
     TUTTE.map(g => {
@@ -362,7 +365,7 @@ function pagina (s) {
 function disegna () {
   const m = location.hash.match(/^#s\/(.+)$/)
   const s = m && PER_ID[m[1]]
-  R.replaceChildren(s ? pagina(s) : location.hash === '#chiamate' ? chiamate() : elenco())
+  R.replaceChildren(s ? pagina(s) : location.hash === '#chiamate' ? chiamate() : location.hash === '#instagram' ? instagram({ h, ic, schedeBB: TUTTE.flatMap(g => g.schede), ridisegna: disegna }) : elenco())
 }
 addEventListener('hashchange', () => { disegna(); scrollTo(0, 0) })
 disegna()

@@ -1,7 +1,7 @@
 // I calendari inventati della prova (B&B Il Glicine): al posto dei link veri di Airbnb e Booking, che nella prova non si leggono.
 // Ogni link con «esempio» nel nome dà un calendario come quelli dei portali, con le date contate da oggi. Nella Camera Lavanda c'è
 // apposta una doppia prenotazione (Airbnb e Booking si accavallano), per vedere l'avviso.
-import { piuGiorni } from './bnb.mjs?v=mx7gmr2u'
+import { piuGiorni } from './bnb.mjs?v=mx7noios'
 
 const oggi = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date())
 const ev = (uid, a, p, titolo, descr = '') => ['BEGIN:VEVENT', `DTSTART;VALUE=DATE:${a.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${p.replace(/-/g, '')}`, `UID:${uid}`, `SUMMARY:${titolo}`, ...(descr ? [`DESCRIPTION:${descr}`] : []), 'END:VEVENT']
