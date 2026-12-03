@@ -102,12 +102,12 @@ export default {
           { t: 'Giovedì mattina', scelta: true }, { t: 'Venerdì mattina' }, { t: 'Mi chiamate voi' }
         ], bottone: 'Conferma il giorno', avviso: 'Il signor Bianco ha scelto giovedì: è in agenda di Paolo.' }
       ] },
-    { id: 'agenti', nome: 'Agenti e automatismi', icona: 'robot', titolo: 'Mirion lavora mentre voi siete in cantiere', sotto: 'Gli agenti fanno le carte da soli e vi lasciano solo le decisioni.',
-      spiega: ['Un agente è un aiutante dell\'IA che lavora da solo: risponde alle richieste semplici, sistema l\'agenda, prepara fatture e solleciti. Le cose importanti le lascia a voi da approvare.', 'Decidete voi cosa può fare da solo.'],
+    { id: 'agenti', nome: 'Agenti e automatismi', icona: 'robot', titolo: 'Mirion lavora mentre voi siete in cantiere', sotto: 'Gli agenti preparano le carte; ai clienti parte solo quello che approvate.',
+      spiega: ['Un agente è un aiutante dell\'IA che lavora mentre siete in cantiere: legge le richieste, propone l\'agenda, prepara risposte, fatture e solleciti. Da solo fa solo le cose dentro Mirion; quello che arriva ai clienti aspetta il vostro «Approva».', 'Decidete voi cosa può fare da solo.'],
       blocchi: [
-        { tipo: 'agente', id: 'segretaria', titolo: 'La segreteria', stato: 'Ha lavorato oggi', fa: 'Mentre siete in cantiere legge le richieste, risponde a quelle semplici e vi prepara il resto.', voci: [
-          { t: 'Ha risposto a 2 clienti che chiedevano gli orari', s: 'Risposte già mandate', pill: 'Fatto', pc: 'ok' },
-          { id: 'a2', t: 'Ha fissato la manutenzione di Costa per giovedì alle 9', s: 'Era l\'unico buco libero di Paolo. Da confermare' },
+        { tipo: 'agente', id: 'segretaria', titolo: 'La segreteria', stato: 'Ha lavorato oggi', fa: 'Mentre siete in cantiere legge le richieste e vi prepara le risposte: ai clienti parte niente finché non approvate.', voci: [
+          { id: 'a1', t: 'Ha preparato le risposte a 2 clienti che chiedevano gli orari', s: 'Pronte da mandare', az: ['Approva', 'Risposte mandate.', 'check', 'Mandate'] },
+          { id: 'a2', t: 'Propone la manutenzione di Costa giovedì alle 9', s: 'È l\'unico buco libero di Paolo. Approvate e il messaggio parte' },
           { id: 'a3', t: 'Ha preparato 3 fatture dai rapportini della settimana', s: 'Pronte per il programma delle fatture' }
         ] },
         { tipo: 'auto', id: 'auto-imp', titolo: 'Altri automatismi', voci: [
@@ -139,7 +139,7 @@ export default {
     { pagina: 'cantieri', t: 'I cantieri sotto controllo', d: 'Ore, materiali e foto di ogni cantiere, e se sta guadagnando quanto previsto.', fai: 'Toccate «Scrivi il rapportino».', come: 'Si aggiorna dal telefono, anche con un vocale.' },
     { pagina: 'fatture', t: 'Fatture e solleciti', d: 'La fattura parte dal preventivo, chi non paga riceve un messaggio gentile.', fai: 'Toccate «Scrivi i solleciti».', come: 'Il vostro programma delle fatture resta quello.' },
     { pagina: 'manutenzioni', t: 'Le manutenzioni che tornano ogni anno', d: 'Un mese prima Mirion scrive al cliente e propone il giorno.', fai: 'Toccate «Conferma il giorno».', come: 'Lavoro che torna da solo.' },
-    { pagina: 'agenti', t: 'La segreteria che lavora da sola', d: 'Un agente risponde, fissa e prepara mentre siete in cantiere.', fai: 'Toccate «Approva».', come: 'Decidete voi cosa può fare da solo.' },
+    { pagina: 'agenti', t: 'La segreteria mentre siete in cantiere', d: 'Un agente prepara risposte, appuntamenti e fatture; ai clienti parte solo quello che approvate.', fai: 'Toccate «Approva».', come: 'Ai clienti parte solo quello che approvate.' },
     { pagina: 'agenti', sel: '#auto-imp', t: 'Gli automatismi', d: 'Solleciti, preventivi senza risposta, materiali, conformità.', fai: 'Spegnete quelli che non vi servono.', come: 'Ognuno si accende o si spegne.' },
     { pagina: 'collegamenti', t: 'Collegato a quello che usate già', d: 'WhatsApp, mail, calendario, fatture, banca, fornitori.', come: 'L\'installazione la facciamo noi, insieme a voi.' }
   ]

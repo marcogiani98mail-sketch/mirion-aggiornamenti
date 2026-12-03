@@ -221,7 +221,7 @@ function striscia (lato) {
 function porta () {
   document.body.classList.remove('lato-clienti')
   return h('div', {}, striscia(''), h('div', { class: 'porta' }, h('section', { class: 'card' },
-    h('div', { class: 'riga', style: { gap: '14px', marginBottom: '6px' } }, tema().logo ? logo('logo grande') : null, h('p', { class: 'sopra' }, tema().logo ? `Mirion Alpha · proposta per ${tema().agenzia}` : 'Mirion Alpha · per agenzie immobiliari')),
+    h('div', { class: 'riga', style: { gap: '14px', marginBottom: '6px' } }, tema().logo ? logo('logo grande') : null, h('p', { class: 'sopra' }, tema().logo ? `Mirion · proposta per ${tema().agenzia}` : 'Mirion · per agenzie immobiliari')),
     h('h1', {}, 'Il gestionale dell\'agenzia e l\'area dei vostri clienti, nella stessa app'),
     PER ? h('a', { class: 'novita', href: '#g/portali' }, h('span', { class: 'tondo' }, ic('portale')), h('div', {}, h('b', {}, 'Quello che ci avete chiesto: tutti i portali in uno'), h('span', {}, 'Richieste e costi di ogni portale, annunci che vanno e annunci fermi, messaggi automatici ai contatti e annunci controllati prima di pubblicarli.')), h('span', { class: 'vai' }, 'Apri Portali', ic('arrow-right'))) : null,
     h('p', { class: 'sotto' }, 'Immobili, richieste da portali e social, visite, trattative fino al rogito, affitti brevi e contenuti video in un posto solo. I clienti cercano casa, prenotano la visita e seguono la pratica dal telefono; voi lo vedete subito. Si può toccare tutto.'),
@@ -253,7 +253,7 @@ function gestionale (pag, arg) {
   document.body.classList.remove('lato-clienti')
   const nuove = S.richieste.filter(r => r.stato === 'nuova').length
   const barra = h('nav', { class: 'barra card', 'aria-label': 'Sezioni' },
-    h('div', { class: 'chi' }, logo(), h('div', {}, h('b', {}, tema().agenzia), h('small', {}, ruolo().vede ? `${agente(ruolo().chi).nome} · ${ruolo().nome.toLowerCase()}` : 'Mirion Alpha · agenzia'))),
+    h('div', { class: 'chi' }, logo(), h('div', {}, h('b', {}, tema().agenzia), h('small', {}, ruolo().vede ? `${agente(ruolo().chi).nome} · ${ruolo().nome.toLowerCase()}` : 'Mirion · agenzia'))),
     VOCI.filter(([id]) => puoVedere(id)).map(([id, nome, i]) => h('a', { href: '#g/' + id, 'aria-current': (pag === id || (pag === 'immobile' && id === 'immobili')) ? 'page' : null }, ic(i), h('span', {}, nome), id === 'richieste' && nuove ? h('span', { class: 'pill t', style: { marginLeft: 'auto', padding: '1px 8px' } }, nuove) : null)))
   const P = { voi: pVoi, oggi: pOggi, richieste: pRichieste, immobili: pImmobili, immobile: pImmobile, agenda: pAgenda, clienti: pClienti, trattative: pTrattative, brevi: pBrevi, social: pSocial, portali: pPortali, squadra: pSquadra, conti: pConti, collegamenti: pCollegamenti, scelte: pScelte }
   return h('div', {}, striscia('g'), h('div', { class: 'app' }, barra, h('section', { class: 'pagina card' }, spiegazione(puoVedere(pag) && P[pag] ? pag : 'oggi'), (puoVedere(pag) && P[pag] ? P[pag] : pOggi)(arg))))
@@ -567,7 +567,7 @@ function pPortali () {
 
 function pSquadra () {
   return h('div', {},
-    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'Squadra'), h('p', {}, 'Ognuno vede il suo lavoro; la titolare vede tutto. Ruoli come in Mirion Alpha: titolare, responsabile, collaboratore.'))),
+    h('div', { class: 'testa' }, h('div', {}, h('h1', {}, 'Squadra'), h('p', {}, 'Ognuno vede il suo lavoro; la titolare vede tutto. Tre ruoli: titolare, responsabile, collaboratore.'))),
     h('div', { class: 'agenti' }, D.AGENTI.map(a => {
       const vis = S.visite.filter(v => v.agente === a.id).length; const immo = S.immobili.filter(i => i.agente === a.id && i.stato !== 'venduto').length
       const tr = S.trattative.filter(t => imm(t.immobile)?.agente === a.id && !t.unita).reduce((s, t) => s + t.offerta * t.provvigione / 100, 0)

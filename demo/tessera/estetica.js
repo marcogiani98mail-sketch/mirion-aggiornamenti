@@ -94,12 +94,12 @@ export default {
           { tipo: 'ia', bottoneBlocco: true, titoloBlocco: 'I post della settimana', sotto: 'Dai lavori fatti e dai posti liberi.', bottone: 'Idee per 3 post', titolo: 'Tre post pronti', testo: '1. Lunedì · Prima e dopo del colore di Franca (con il suo permesso): «Dal castano spento al cioccolato luminoso, in due ore con Elena.»\n2. Mercoledì · Video di 15 secondi della manicure semipermanente: «Il rosso di dicembre è arrivato.» Con il link per prenotare.\n3. Venerdì · «Ultimi posti per le feste»: i giorni liberi prima di Natale, presi dall\'agenda.' }
         ] }
       ] },
-    { id: 'agenti', nome: 'Agenti e automatismi', icona: 'robot', titolo: 'Mirion lavora mentre voi avete le mani occupate', sotto: 'Gli agenti rispondono, spostano e riempiono i buchi. Le decisioni restano vostre.',
-      spiega: ['Un agente è un aiutante dell\'IA che lavora da solo: risponde ai messaggi di WhatsApp e Instagram, sposta gli appuntamenti, riempie i buchi. Quello che non sa, lo lascia a voi.', 'Decidete voi cosa può fare da solo.'],
+    { id: 'agenti', nome: 'Agenti e automatismi', icona: 'robot', titolo: 'Mirion lavora mentre voi avete le mani occupate', sotto: 'Gli agenti preparano risposte e spostamenti; alle clienti parte solo quello che approvate.',
+      spiega: ['Un agente è un aiutante dell\'IA che lavora mentre avete le mani occupate: legge i messaggi di WhatsApp e Instagram, prepara le risposte, propone come spostare gli appuntamenti e riempire i buchi. Quello che arriva alle clienti aspetta il vostro «Approva».', 'Decidete voi cosa può fare da solo.'],
       blocchi: [
-        { tipo: 'agente', id: 'reception', titolo: 'La reception', stato: 'Ha lavorato oggi', fa: 'Mentre lavorate risponde ai messaggi, sposta gli appuntamenti e riempie i buchi.', voci: [
-          { t: 'Ha risposto a 5 messaggi su orari e servizi', s: 'Instagram e WhatsApp · risposte già mandate', pill: 'Fatto', pc: 'ok' },
-          { t: 'Ha spostato Franca a venerdì alle 9:30', s: 'Lei ha chiesto di spostare: era libero', pill: 'Fatto', pc: 'ok' },
+        { tipo: 'agente', id: 'reception', titolo: 'La reception', stato: 'Ha lavorato oggi', fa: 'Mentre lavorate legge i messaggi e vi prepara risposte e spostamenti: alle clienti parte solo quello che approvate.', voci: [
+          { id: 'a1', t: 'Ha preparato 5 risposte su orari e servizi', s: 'Instagram e WhatsApp · pronte da mandare', az: ['Approva', 'Risposte mandate.', 'check', 'Mandate'] },
+          { id: 'a2', t: 'Propone di spostare Franca a venerdì alle 9:30', s: 'Lei ha chiesto di spostare: è libero. Approvate e glielo scrive', az: ['Approva', 'Spostata: Franca è avvisata.', 'check', 'Spostata'] },
           { id: 'a3', t: 'Una sposa chiede trucco e acconciatura per il 14 giugno', s: 'Ha preparato la risposta con la prova trucco: da approvare' }
         ] },
         { tipo: 'auto', id: 'auto-sal', titolo: 'Altri automatismi', voci: [
@@ -129,7 +129,7 @@ export default {
     { pagina: 'clienti', t: 'Le clienti da richiamare', d: 'Chi non torna da più del solito, con il messaggio pronto e un posto libero.', fai: 'Toccate «Scrivi i messaggi».', come: 'Solo preferenze di lavoro, niente dati sanitari.' },
     { pagina: 'magazzino', t: 'Prodotti e magazzino', d: 'Si scala da solo con i servizi, e l\'ordine è pronto prima che finisca.', fai: 'Toccate «Ordina».', come: 'L\'ordine lo approvate voi.' },
     { pagina: 'social', t: 'Recensioni e Instagram', d: 'Le risposte alle recensioni e le idee per i post, dai lavori della settimana.', fai: 'Toccate «Idee per 3 post».', come: 'Pubblicate voi.' },
-    { pagina: 'agenti', t: 'La reception che lavora da sola', d: 'Un agente risponde e sposta gli appuntamenti mentre avete le mani occupate.', fai: 'Toccate «Approva».', come: 'Decidete voi cosa può fare da solo.' },
+    { pagina: 'agenti', t: 'La reception mentre lavorate', d: 'Un agente prepara risposte e spostamenti mentre avete le mani occupate; parte solo quello che approvate.', fai: 'Toccate «Approva».', come: 'Ai clienti parte solo quello che approvate.' },
     { pagina: 'collegamenti', t: 'Collegato a quello che usate già', d: 'WhatsApp, Instagram, Google, calendario, cassa.', come: 'L\'installazione la facciamo noi, insieme a voi.' }
   ]
 }

@@ -220,7 +220,7 @@ function striscia () {
 }
 function porta () {
   return h('div', {}, striscia(), h('div', { class: 'porta' }, h('section', { class: 'card' },
-    h('p', { class: 'sopra' }, 'Mirion Alpha · ' + N.sopra),
+    h('p', { class: 'sopra' }, 'Mirion · ' + N.sopra),
     h('h1', {}, N.titolo),
     h('p', { class: 'sotto' }, N.sotto),
     h('div', { class: 'lati' },
@@ -239,7 +239,7 @@ function spiegazione (p) {
 function app (id) {
   const p = N.pagine.find(x => x.id === id) ?? N.pagine[0]
   const barra = h('nav', { class: 'barra card', 'aria-label': 'Sezioni' },
-    h('div', { class: 'chi' }, h('div', { class: 'logo', 'aria-hidden': 'true' }, ic(N.icona)), h('div', {}, h('b', {}, N.attivita), h('small', {}, 'Mirion Alpha · ' + N.breve))),
+    h('div', { class: 'chi' }, h('div', { class: 'logo', 'aria-hidden': 'true' }, ic(N.icona)), h('div', {}, h('b', {}, N.attivita), h('small', {}, 'Mirion · ' + N.breve))),
     N.pagine.map(x => h('a', { href: '#p/' + x.id, 'aria-current': x.id === p.id ? 'page' : null }, ic(x.icona), h('span', {}, x.nome))),
     h('a', { href: '#lista', class: 'giu' }, ic('check-square'), h('span', {}, 'La vostra lista')))
   return h('div', {}, striscia(), h('div', { class: 'app' }, barra, h('section', { class: 'pagina card' }, spiegazione(p),
@@ -376,7 +376,7 @@ function pLista () {
         h('span', { class: 'tondo' }, ic(p.icona ?? 'squares-four')), h('div', { class: 't' }, h('b', {}, p.t), h('small', {}, SC.voci[p.t]?.c?.trim() || p.d)), h('span', { class: 'pill' }, 'Rivedi'))))
         : h('p', { class: 'piccolo' }, k === null ? 'Avete guardato tutto.' : 'Ancora niente: si segna dalla guida, con la V o la X.')) }
   return h('div', {}, striscia(), h('div', { class: 'app' }, h('nav', { class: 'barra card', 'aria-label': 'Sezioni' },
-    h('div', { class: 'chi' }, h('div', { class: 'logo', 'aria-hidden': 'true' }, ic(N.icona)), h('div', {}, h('b', {}, N.attivita), h('small', {}, 'Mirion Alpha · ' + N.breve))),
+    h('div', { class: 'chi' }, h('div', { class: 'logo', 'aria-hidden': 'true' }, ic(N.icona)), h('div', {}, h('b', {}, N.attivita), h('small', {}, 'Mirion · ' + N.breve))),
     N.pagine.map(x => h('a', { href: '#p/' + x.id }, ic(x.icona), h('span', {}, x.nome))),
     h('a', { href: '#lista', class: 'giu', 'aria-current': 'page' }, ic('check-square'), h('span', {}, 'La vostra lista'))),
   h('section', { class: 'pagina card' },
@@ -446,7 +446,7 @@ function ingresso (errore) {
   casella.addEventListener('keydown', e => { if (e.key === 'Enter') prova() })
   return h('div', { class: 'porta ingresso-tessera' }, h('section', { class: 'card' },
     h('div', { class: 'logo', 'aria-hidden': 'true' }, ic('tessera')),
-    h('p', { class: 'sopra' }, 'Mirion Alpha'),
+    h('p', { class: 'sopra' }, 'Mirion'),
     h('h1', {}, 'Attiva la vostra demo'),
     h('p', { class: 'sotto' }, 'Scrivete il codice che trovate sulla tessera del volantino: si apre la demo di Mirion fatta per il vostro lavoro, con una guida passo passo.'),
     h('div', { class: 'riga', style: { marginTop: '18px', gap: '10px' } }, casella, h('button', { class: 'bot', type: 'button', onclick: prova }, 'Apri la demo', ic('arrow-right'))),

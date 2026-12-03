@@ -84,12 +84,12 @@ export default {
         { tipo: 'numeri', voci: [['14.600 €', 'Incassato a novembre', true], ['60 €', 'Caparre da incassare'], ['41', 'Uscite e corsi'], ['38 €', 'Incasso medio per cliente']] },
         { tipo: 'barre', titolo: 'Incassi di novembre per tipo', voci: [['Lezioni di sci', 46, '6.700 €'], ['Ciaspolate', 22, '3.200 €'], ['Scialpinismo', 18, '2.600 €'], ['Uscite aziendali', 14, '2.100 €']], ia: { bottone: 'Dove guadagno?', titolo: 'Novembre, conto per conto', testo: 'Le lezioni di sci sono quasi metà degli incassi, ma le uscite aziendali rendono di più per giornata (175 € a persona per guida, contro 95).\n\nLe ciaspolate al tramonto sono sempre piene: un secondo turno il sabato vale circa 600 € al mese.\n\nRiepilogo per il commercialista pronto: 63 ricevute, 2 fatture, incassi dal POS e dai link di pagamento.' } }
       ] },
-    { id: 'agenti', nome: 'Agenti e automatismi', icona: 'robot', titolo: 'Mirion lavora mentre voi siete in quota', sotto: 'Gli agenti rispondono, prenotano e chiedono la caparra. Le decisioni restano vostre.',
-      spiega: ['Un agente è un aiutante dell\'IA che lavora da solo: risponde a WhatsApp, mail e Instagram in ogni lingua, propone le date libere e manda il link della caparra. Quello che non sa, lo lascia a voi.', 'Decidete voi cosa può fare da solo.'],
+    { id: 'agenti', nome: 'Agenti e automatismi', icona: 'robot', titolo: 'Mirion lavora mentre voi siete in quota', sotto: 'Gli agenti preparano risposte, prenotazioni e caparre; ai clienti parte solo quello che approvate.',
+      spiega: ['Un agente è un aiutante dell\'IA che lavora mentre siete in montagna: legge WhatsApp, mail e Instagram in ogni lingua, prepara le risposte con le date libere e il link della caparra. Quello che arriva ai clienti aspetta il vostro «Approva»; quello che non sa, lo lascia a voi.', 'Decidete voi cosa può fare da solo.'],
       blocchi: [
-        { tipo: 'agente', id: 'segreteria', titolo: 'La segreteria mentre siete in montagna', stato: 'Ha lavorato oggi', fa: 'Dalle 7 alle 21 risponde alle richieste, prenota le lezioni e chiede le caparre.', voci: [
-          { t: 'Ha prenotato 4 lezioni private', s: 'Due in tedesco, una in inglese', pill: 'Fatto', pc: 'ok' },
-          { t: 'Ha risposto a 11 domande su livelli, prezzi e attrezzatura', s: 'Risposte già mandate', pill: 'Fatto', pc: 'ok' },
+        { tipo: 'agente', id: 'segreteria', titolo: 'La segreteria mentre siete in montagna', stato: 'Ha lavorato oggi', fa: 'Dalle 7 alle 21 legge le richieste e vi prepara risposte, lezioni e caparre: ai clienti parte solo quello che approvate.', voci: [
+          { id: 'a1', t: 'Ha preparato 4 lezioni private', s: 'Due in tedesco, una in inglese. Approvate e partono le conferme', az: ['Approva', 'Lezioni confermate ai clienti.', 'check', 'Confermate'] },
+          { id: 'a2', t: 'Ha preparato 11 risposte su livelli, prezzi e attrezzatura', s: 'Pronte da mandare', az: ['Approva', 'Risposte mandate.', 'check', 'Mandate'] },
           { id: 'a3', t: 'Una scuola chiede 3 giorni di ciaspolate per 40 ragazzi', s: 'Ha preparato il preventivo: da approvare' }
         ] },
         { tipo: 'auto', id: 'auto-guide', titolo: 'Altri automatismi', voci: [
@@ -122,7 +122,7 @@ export default {
     { pagina: 'clienti', sel: '#firme', t: 'Liberatorie e attrezzatura', d: 'Si firmano dal telefono; l\'attrezzatura da revisionare non si dimentica.', fai: 'Toccate «Manda».', come: 'La firma resta salvata con l\'uscita.' },
     { pagina: 'meteo', sel: '#rischio', t: 'Meteo e annullamenti', d: 'Se un\'uscita è a rischio, Mirion propone la data nuova e avvisa tutti.', fai: 'Toccate «Sposta».', come: 'Nella lingua di ogni cliente.' },
     { pagina: 'conti', t: 'Dove guadagnate', d: 'Incassi, guide, uscite che rendono di più, riepilogo per il commercialista.', fai: 'Toccate «Dove guadagno?».', come: 'Mirion legge e basta.' },
-    { pagina: 'agenti', t: 'La segreteria mentre siete in quota', d: 'Un agente risponde, prenota e chiede la caparra mentre voi siete in montagna.', fai: 'Toccate «Approva».', come: 'Decidete voi cosa può fare da solo.' },
+    { pagina: 'agenti', t: 'La segreteria mentre siete in quota', d: 'Un agente prepara risposte, prenotazioni e caparre mentre siete in montagna; parte solo quello che approvate.', fai: 'Toccate «Approva».', come: 'Ai clienti parte solo quello che approvate.' },
     { pagina: 'agenti', sel: '#auto-guide', t: 'Gli automatismi', d: 'Liberatorie, meteo, caparre, recensioni.', fai: 'Spegnete quelli che non vi servono.', come: 'Ognuno si accende o si spegne.' },
     { pagina: 'collegamenti', t: 'Sopra quello che usate già', d: 'Tenete calendario e programmi: Mirion si attacca sopra e aggiunge il resto.', come: 'L\'installazione la facciamo noi, insieme a voi.' }
   ]

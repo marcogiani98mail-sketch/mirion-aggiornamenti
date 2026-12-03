@@ -109,12 +109,12 @@ export default {
         { tipo: 'numeri', voci: [['19.800 €', 'Incassato a novembre', true], ['640 €', 'Quote da pagare'], ['36', 'Abbonamenti venduti'], ['47 €', 'Incasso medio per iscritto']] },
         { tipo: 'barre', titolo: 'Abbonamenti venduti a novembre', voci: [['Mensile', 14, '14'], ['Trimestrale', 11, '11'], ['Annuale', 7, '7'], ['Pacchetto trainer', 4, '4']], ia: { bottone: 'Dove guadagno?', titolo: 'Novembre, conto per conto', testo: 'Gli annuali sono solo 7 ma valgono il 38% degli incassi nuovi: conviene proporre l\'annuale a chi rinnova il secondo trimestrale.\n\nIl pacchetto con il trainer ha il rinnovo più alto (91%): chi segue una scheda su Mirion Fit resta di più.\n\nQuote da pagare: 640 € su 14 persone, quasi tutte di novembre. Il promemoria automatico è spento: accenderlo.' } }
       ] },
-    { id: 'agenti', nome: 'Agenti e automatismi', icona: 'robot', titolo: 'Mirion lavora mentre voi siete in sala', sotto: 'Gli agenti rispondono, prenotano le prove e ricordano i rinnovi. Le decisioni restano vostre.',
-      spiega: ['Un agente è un aiutante dell\'IA che lavora da solo: risponde a WhatsApp e Instagram anche di notte, prenota le lezioni di prova, prepara i rinnovi. Quello che non sa, lo lascia a voi.', 'Decidete voi cosa può fare da solo.'],
+    { id: 'agenti', nome: 'Agenti e automatismi', icona: 'robot', titolo: 'Mirion lavora mentre voi siete in sala', sotto: 'Gli agenti preparano risposte, prove e rinnovi; agli iscritti parte solo quello che approvate.',
+      spiega: ['Un agente è un aiutante dell\'IA che lavora anche di notte: legge WhatsApp e Instagram, prepara le risposte, le lezioni di prova e i rinnovi. Quello che arriva agli iscritti aspetta il vostro «Approva».', 'Decidete voi cosa può fare da solo.'],
       blocchi: [
-        { tipo: 'agente', id: 'reception', titolo: 'La reception di notte', stato: 'Ha lavorato stanotte', fa: 'Dalla chiusura alla mattina risponde ai messaggi, prenota le prove e i corsi.', voci: [
-          { t: 'Ha prenotato 3 lezioni di prova', s: 'Due arrivano da Mirion Fit, una da Instagram', pill: 'Fatto', pc: 'ok' },
-          { t: 'Ha risposto a 6 domande su orari, prezzi e corsi', s: 'Risposte già mandate', pill: 'Fatto', pc: 'ok' },
+        { tipo: 'agente', id: 'reception', titolo: 'La reception di notte', stato: 'Ha lavorato stanotte', fa: 'Dalla chiusura alla mattina legge i messaggi e vi prepara risposte, prove e corsi: parte solo quello che approvate.', voci: [
+          { id: 'a1', t: 'Ha preparato 3 lezioni di prova', s: 'Due arrivano da Mirion Fit, una da Instagram. Approvate e partono le conferme', az: ['Approva', 'Prove confermate.', 'check', 'Confermate'] },
+          { id: 'a2', t: 'Ha preparato 6 risposte su orari, prezzi e corsi', s: 'Pronte da mandare', az: ['Approva', 'Risposte mandate.', 'check', 'Mandate'] },
           { id: 'a3', t: 'Un\'azienda chiede 15 abbonamenti per i dipendenti', s: 'Ha preparato la proposta convenzione: da approvare' }
         ] },
         { tipo: 'auto', id: 'auto-pal', titolo: 'Altri automatismi', voci: [
@@ -148,7 +148,7 @@ export default {
     { pagina: 'promozione', sel: '#promo', t: 'La promozione di Fit', d: 'Il vostro QR al banco: i vostri iscritti scaricano Fit e hanno Premium gratis per 3 mesi.', fai: 'Toccate «Stampa».', come: 'Vale per i primi 1000 che scaricano Fit.' },
     { pagina: 'promozione', t: 'La vostra palestra consigliata da Fit', d: 'Chi usa Fit da solo nella zona vede la vostra palestra e prenota la prova.', fai: 'Toccate «Prenota la prova gratis».', come: 'La richiesta arriva fra i vostri iscritti.' },
     { pagina: 'conti', t: 'Dove guadagnate', d: 'Incassi, quote da pagare e abbonamenti che rendono di più.', fai: 'Toccate «Dove guadagno?».', come: 'Mirion legge e basta.' },
-    { pagina: 'agenti', t: 'La reception di notte', d: 'Un agente risponde e prenota le prove anche a mezzanotte.', fai: 'Toccate «Approva».', come: 'Decidete voi cosa può fare da solo.' },
+    { pagina: 'agenti', t: 'La reception di notte', d: 'Un agente prepara risposte e prove anche a mezzanotte; parte solo quello che approvate.', fai: 'Toccate «Approva».', come: 'Ai clienti parte solo quello che approvate.' },
     { pagina: 'agenti', sel: '#auto-pal', t: 'Gli automatismi', d: 'Rinnovi, certificati, quote, chi non viene più.', fai: 'Spegnete quelli che non vi servono.', come: 'Ognuno si accende o si spegne.' },
     { pagina: 'collegamenti', t: 'Collegato a quello che usate già', d: 'Mirion Fit, WhatsApp, Google, Instagram, tornello, cassa.', come: 'L\'installazione la facciamo noi, insieme a voi.' }
   ]

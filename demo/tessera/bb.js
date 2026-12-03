@@ -34,8 +34,8 @@ export default {
           ] }
         ] }
       ] },
-    { id: 'prenotazioni', nome: 'Prenotazioni', icona: 'calendar-dots', titolo: 'Tutte le prenotazioni, da ogni portale', sotto: 'Booking, Airbnb, sito e telefono nello stesso calendario. Niente più doppie prenotazioni.',
-      spiega: ['Un calendario solo per tutte le camere e tutti i portali: quando una camera si prenota su Booking, si chiude da sola anche su Airbnb e sul sito.', 'Mirion legge i calendari che avete già: i link iCal di Airbnb e Booking, oppure il channel manager (Smoobu, Krossbooking, Octorate). Le tariffe restano dove le gestite oggi.'],
+    { id: 'prenotazioni', nome: 'Prenotazioni', icona: 'calendar-dots', titolo: 'Tutte le prenotazioni, da ogni portale', sotto: 'Booking, Airbnb, sito e telefono nello stesso calendario. Le date in conflitto le vedete subito.',
+      spiega: ['Un calendario solo per tutte le camere e tutti i portali: vedete in un colpo d\'occhio cosa è preso, dove, e se due portali hanno la stessa data. Mirion non cambia i calendari dei portali: a chiudere le date ci pensano il channel manager o i link iCal tra i portali, come oggi.', 'Mirion legge i calendari che avete già: i link iCal di Airbnb e Booking, oppure il channel manager (Smoobu, Krossbooking, Octorate). Le tariffe restano dove le gestite oggi.'],
       blocchi: [
         { tipo: 'numeri', voci: [['31', 'Prenotazioni del mese'], ['14', 'Da Booking'], ['9', 'Da Airbnb'], ['8', 'Dirette, senza commissioni', true]] },
         { tipo: 'settimana', titolo: 'I prossimi giorni', giorni: [
@@ -141,13 +141,13 @@ export default {
         { tipo: 'numeri', voci: [['4.920 €', 'Incassato a novembre', true], ['810 €', 'Commissioni dei portali'], ['1.340 €', 'Da incassare'], ['38%', 'Prenotazioni dirette']] },
         { tipo: 'barre', titolo: 'Incassi per canale', ia: { bottone: 'Cosa mi conviene?', titolo: 'Il mese in breve', testo: 'Le prenotazioni dirette sono il 38% e non pagano commissioni: con lo stesso numero da Booking avreste pagato circa 330 € in più.\n\nGli ospiti che tornano sono 7: l\'invito a tornare di sei mesi fa ne ha riportati 3.\n\nConsiglio: tenere acceso l\'invito a tornare e mettere il tasto «Prenota direttamente» nel messaggio di conferma.' }, voci: [['Prenotazioni dirette', 1870, '1.870 €'], ['Booking', 1840, '1.840 €'], ['Airbnb', 1210, '1.210 €']] }
       ] },
-    { id: 'agenti', nome: 'Agenti e automatismi', icona: 'robot', titolo: 'Mirion lavora anche quando voi non ci siete', sotto: 'Gli agenti fanno da soli le cose ripetitive e vi lasciano solo quelle da decidere.',
-      spiega: ['Un agente è un aiutante dell\'IA che lavora da solo, per esempio di notte: legge i messaggi, prepara le risposte, controlla i calendari. Le cose importanti le lascia a voi da approvare.', 'Decidete voi cosa può fare da solo e cosa no.'],
+    { id: 'agenti', nome: 'Agenti e automatismi', icona: 'robot', titolo: 'Mirion lavora anche quando voi non ci siete', sotto: 'Gli agenti preparano le cose ripetitive; voi approvate con un tocco quello che parte.',
+      spiega: ['Un agente è un aiutante dell\'IA che lavora per esempio di notte: legge i messaggi, prepara le risposte, controlla i calendari. Da solo fa solo le cose dentro Mirion; quello che arriva agli ospiti aspetta il vostro «Approva».', 'Decidete voi cosa vi prepara e cosa no.'],
       blocchi: [
-        { tipo: 'agente', id: 'portiere', titolo: 'Il portiere di notte', stato: 'Ha lavorato stanotte', fa: 'Dalle 22 alle 8 risponde agli ospiti, tiene allineati i calendari e vi prepara la mattina.', voci: [
-          { id: 'a1', t: 'Ha risposto a 3 domande sul parcheggio e sulla colazione', s: 'Risposte già mandate: erano nelle informazioni della casa', pill: 'Fatto', pc: 'ok' },
+        { tipo: 'agente', id: 'portiere', titolo: 'Il portiere di notte', stato: 'Ha lavorato stanotte', fa: 'Dalle 22 alle 8 legge i messaggi e i calendari e vi prepara le risposte. Agli ospiti non parte niente finché non approvate voi.', voci: [
+          { id: 'a1', t: 'Ha preparato 3 risposte su parcheggio e colazione', s: 'Pronte da mandare: erano nelle informazioni della casa', az: ['Approva', 'Risposte mandate agli ospiti.', 'check', 'Mandate'] },
           { id: 'a2', t: 'Una richiesta per Capodanno: 2 persone, 3 notti', s: 'Ha preparato la risposta con la camera libera e il link per l\'acconto' },
-          { id: 'a3', t: 'Airbnb e Booking avevano la Lavanda libera insieme il 28', s: 'Ha chiuso Airbnb per evitare il doppio. Da confermare', az: ['Conferma', 'Calendari allineati.', 'check', 'Confermato'] }
+          { id: 'a3', t: 'Airbnb e Booking avevano la Lavanda libera insieme il 28', s: 'Ve lo segnala: chiudete la data su Airbnb o nel channel manager', az: ['Ho visto', 'Segnato come visto.', 'check', 'Visto'] }
         ] },
         { tipo: 'auto', id: 'auto-casa', titolo: 'Altri automatismi', voci: [
           { k: 'prezzi', i: 'grafico', t: 'Avviso sulle date vuote', quando: 'una camera è libera fra 7 giorni', fa: 'vi propone di scrivere a chi aveva chiesto quelle date' },
@@ -174,7 +174,7 @@ export default {
   guida: [
     { pagina: 'oggi', t: 'La giornata in una pagina', d: 'Arrivi, partenze, pulizie e messaggi di oggi, appena aprite Mirion.', fai: 'Toccate «Cosa faccio prima?».', come: 'I numeri arrivano da soli dai portali.' },
     { pagina: 'oggi', sel: '#propone', t: 'Mirion propone, voi approvate', d: 'Le cose da fare per prime, già pronte: un messaggio, una schedina, una recensione.', fai: 'Toccate «Manda».', come: 'Niente parte senza di voi, a meno che lo decidiate.' },
-    { pagina: 'prenotazioni', t: 'Un calendario per tutti i portali', d: 'Booking, Airbnb, sito e telefono insieme: niente doppie prenotazioni.', come: 'Colleghiamo i calendari che avete già.' },
+    { pagina: 'prenotazioni', t: 'Un calendario per tutti i portali', d: 'Booking, Airbnb, sito e telefono insieme: le date in conflitto le vedete subito.', come: 'Colleghiamo i calendari che avete già.' },
     { pagina: 'prenotazioni', sel: '#richieste', t: 'Le richieste con la risposta pronta', d: 'Chi chiede disponibilità riceve la risposta giusta, nella sua lingua.', fai: 'Toccate «Prepara le risposte».', come: 'L\'IA conosce camere, regole e disponibilità.' },
     { pagina: 'ospiti', t: 'Gli ospiti in ogni lingua', d: 'Tutti i messaggi in una casella, con la traduzione e la risposta già scritta.', fai: 'Toccate «Traducimi il messaggio».', come: 'La risposta la mandate voi.' },
     { pagina: 'ospiti', sel: '#auto-ospiti', t: 'Messaggi che partono da soli', d: 'Conferma, codice della cassetta, check-out, recensione, invito a tornare.', fai: 'Spegnete quelli che non vi servono.', come: 'I testi li approvate voi una volta sola.' },
@@ -185,7 +185,7 @@ export default {
     { pagina: 'servizi', sel: '#conti-host', t: 'Un conto per ogni host', d: 'Pulizie e check-in del mese contati da soli, host per host.', fai: 'Toccate «Prepara i conti».', come: 'Ogni host vede solo i suoi alloggi.' },
     { pagina: 'recensioni', t: 'Le recensioni, tutte insieme', d: 'Voto medio, cosa piace e cosa no, e la risposta già scritta.', fai: 'Toccate «Scrivi le risposte».', come: 'Le pubblicate voi.' },
     { pagina: 'conti', t: 'Quanto rende ogni portale', d: 'Incassi e commissioni per canale, dalla banca in sola lettura.', fai: 'Toccate «Cosa mi conviene?».', come: 'Mirion non può spostare soldi.' },
-    { pagina: 'agenti', t: 'Il portiere di notte', d: 'Un agente che lavora mentre dormite e vi lascia solo le decisioni.', fai: 'Toccate «Conferma».', come: 'Decidete voi cosa può fare da solo.' },
+    { pagina: 'agenti', t: 'Il portiere di notte', d: 'Un agente che di notte prepara il lavoro: le risposte agli ospiti partono solo quando approvate voi.', fai: 'Toccate «Approva».', come: 'Ai clienti parte solo quello che approvate.' },
     { pagina: 'collegamenti', t: 'Sopra quello che usate già', d: 'Airbnb, Booking, il channel manager, il check-in online, WhatsApp, mail, banca: tenete tutto, Mirion si mette sopra.', come: 'L\'installazione la facciamo noi, insieme a voi.' }
   ]
 }

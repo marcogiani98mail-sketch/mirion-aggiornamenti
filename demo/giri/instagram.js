@@ -33,23 +33,55 @@ export const FASI = [
 ]
 const NOME_STATO = { seguito: 'Seguito', like: 'Ha messo like', commento: 'Ha commentato', segue: 'Ci segue', contatto: 'In contatto', fermo: 'Fermo' }
 const COSA = {
-  seguire: ['Cerca il profilo (tocca «Cerca»): se è proprio quell\'attività, scrivi il nome del profilo e premi «Seguito».',
-    'Appena seguito: 2 o 3 like ai post recenti, non di più. Niente messaggi adesso.',
-    'Al massimo 20 profili nuovi al giorno: di più Instagram lo prende per un robot.'],
-  seguito: ['Fra 2 e 3 giorni: un commento vero a un loro post (una domanda o un complimento preciso, mai «guarda il nostro profilo»).',
-    'Se mette like o commenta da noi, segnalo: passa al passo 3.',
-    'Dopo 10 giorni senza niente: «Fermo». Non si toglie il follow, si smette solo di cercarlo.'],
-  interazione: ['Ha commentato da noi: rispondi entro la giornata, col suo nome, e metti like al commento.',
+  seguire: ['Cerca il profilo (tocca «Cerca»): se è proprio quell\'attività, scrivi il nome del profilo.',
+    'Giorno 1, tutto insieme: segui, metti like a 2 o 3 post recenti e lascia UN commento vero (vedi «Il metodo» qui sopra). Poi premi «Seguito».',
+    'Al massimo 15-20 profili nuovi al giorno: di più Instagram lo prende per un robot.'],
+  seguito: ['Ogni riga ti dice la prossima mossa, in base ai giorni passati dal primo commento.',
+    'Giorni 2-3: rispondi alle sue storie con una reazione o una frase breve. Giorni 4-5: se non ha risposto, un altro commento vero su un post diverso.',
+    'Se risponde, mette like o ci segue, segnalo coi tasti: passa ai passi 3 e 4, dove c\'è il direct gentile. Dopo 10 giorni senza niente: «Fermo», il follow resta.'],
+  interazione: ['Ha risposto o commentato da noi: rispondi entro la giornata, col suo nome. Poi, ai giorni 4-5, il direct gentile (testo nel passo 4).',
     'Ha messo like: un like a un suo post recente, e un commento la volta dopo.',
     'Se il commento è una domanda su B&B, palestra o altro che facciamo: «In contatto» e dillo a Marco.'],
-  segue: ['Un messaggio di benvenuto breve, scritto a mano, solo a chi ci segue: grazie, chi siamo, e una domanda sul suo lavoro. Niente link, prezzi o offerte.',
-    'Guarda le sue storie per qualche giorno e rispondi a una con una reazione o una frase.',
-    'Se pubblica qualcosa della zona che c\'entra con noi: «Da dire a Marco», può diventare una storia condivisa.'],
+  segue: ['Giorni 4-5: un direct gentile, scritto a mano, solo a chi ci segue o ha risposto (il testo è qui sotto). Niente link, prezzi o offerte nel primo messaggio.',
+    'Poi premi «Ho mandato il direct»: dopo una settimana la riga ti ricorda il passo dopo.',
+    'Settimana dopo: se c\'è interesse, il link della demo del suo settore, e «In contatto» con una nota per Marco.'],
   contatto: ['Ha risposto, ha chiesto, ha mostrato interesse: da qui lo dici a Marco, e il passo dopo lo decide lui.',
     'Scrivi in nota cosa chiede e premi «Da dire a Marco». Per i B&B c\'è anche la sua scheda dei giri (chi è, cosa dire, la demo col nome). Niente telefonate per ora: le chiamate vengono dopo.',
     'Prezzi e date le dà Marco: su Instagram mai.']
 }
-const BENVENUTO = n => `Ciao${n ? ' ' + n : ''}, grazie per il follow! Siamo Marco e Sava di Mirion, facciamo software qui in Canavese. Com'è la stagione da voi?`
+// il metodo dei commenti veri (Marco, 3-12 sera: «rendila più chiara… commento e poi? cosa dovrei fare come seconda azione»)
+const METODO = [
+  ['Giorno 1', 'Segui, metti 2 o 3 like e scrivi il commento vero.'],
+  ['Giorni 2-3', 'Rispondi alle sue storie: una reazione o una frase breve.'],
+  ['Giorni 4-5', 'Se ha risposto o ci segue: un direct gentile («Ciao, ci occupiamo di software per chi gestisce strutture, se ti va ti mostro una cosa»). Se non ha risposto: un altro commento vero.'],
+  ['Settimana dopo', 'Se c\'è interesse, gli mandi il link della demo del suo settore e lo dici a Marco.'],
+  ['Giorno 10', 'Se non è successo niente: «Fermo». Il follow resta, si smette di cercarlo.']
+]
+const COMMENTO = [
+  ['Com\'è fatto', 'Un dettaglio vero di quella foto, poi al massimo una domanda. Niente link, niente Mirion, mai «bel post».'],
+  ['Palestra', '«Che bella la zona pesi rifatta! Le schede ai clienti le date ancora su carta o con un\'app?»'],
+  ['Affitti brevi', '«Casa splendida, quella vista sul lago vende da sola. Quanti alloggi seguite in tutto?»'],
+  ['B&B', '«La colazione con i prodotti del Canavese è un tocco che gli ospiti ricordano. Bravi!»'],
+  ['Idraulico', '«Lavoro pulitissimo, quel collettore è una bellezza. Quanto ci avete messo?»']
+]
+function metodo (h, aperto) {
+  return h('details', { class: 'metodo', open: aperto || null }, h('summary', {}, 'Il metodo, passo per passo, con gli esempi di commento'),
+    h('div', { class: 'metodo-corpo' },
+      h('ol', { class: 'metodo-passi' }, METODO.map(([q, t]) => h('li', {}, h('b', {}, q + ':'), ' ', t))),
+      h('h3', { style: 'margin-top: 14px' }, 'Il commento vero'),
+      COMMENTO.map(([q, t]) => h('p', { class: 'frase' }, h('b', {}, q + ': '), t))))
+}
+// la prossima mossa per chi abbiamo seguito, dai giorni passati dal primo commento
+const mossa = (h, g) => g >= 10 ? h('span', { class: 'esito att' }, 'Giorno 10: fermalo')
+  : g >= 4 ? h('span', { class: 'esito att' }, 'Giorni 4-5: un altro commento')
+  : g >= 2 ? h('span', { class: 'esito att' }, 'Giorni 2-3: rispondi alle storie')
+  : h('span', { class: 'esito' }, 'Giorno 1 fatto: aspetta')
+// per chi ha risposto o ci segue: direct gentile, poi dopo una settimana il link della demo
+const mossaDopo = (h, x) => !x.benvenuto ? h('span', { class: 'esito att' }, 'Ora: il direct gentile')
+  : giorniDa(typeof x.benvenuto === 'string' ? x.benvenuto : null) >= 7 ? h('span', { class: 'esito att' }, 'Ora: se c\'è interesse, il link della demo')
+  : h('span', { class: 'esito' }, 'Direct mandato: aspetta')
+
+const BENVENUTO = n => `Ciao${n ? ' ' + n : ''}, grazie! Siamo Marco e Sava, ci occupiamo di software per chi gestisce strutture e piccole attività qui in Canavese. Se ti va ti mostro una cosa.`
 
 // tutti i contatti: i B&B dei giri (con la loro scheda) + i settori + quelli aggiunti da Sava
 function contatti (schedeBB) {
@@ -90,7 +122,7 @@ export function instagram ({ h, ic, schedeBB, ridisegna }) {
   const nota = c => h('input', { class: 'campo-ig', placeholder: 'Nota: cosa ha scritto, cosa chiede', value: di(c).nota ?? '', onchange: ev => metti(c.id, { nota: ev.target.value.trim() }, ridisegna) })
   const perMarco = c => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!!di(c).marco), onclick: () => metti(c.id, { marco: !di(c).marco }, ridisegna) }, 'Da dire a Marco')
   const indietro = c => h('button', { type: 'button', class: 'chip annulla', onclick: () => { const x = { ...di(c) }; delete x.stato; delete x.quando; STATO.c[c.id] = x; salva(); ridisegna() } }, 'Rimetti da seguire')
-  const box = f => h('div', { class: 'come' }, h('b', {}, 'Cosa fare qui'), h('ol', {}, COSA[f].map(t => h('li', {}, t))))
+  const box = f => [metodo(h, f === 'seguire' || f === 'seguito'), h('div', { class: 'come' }, h('b', {}, 'Cosa fare qui'), h('ol', {}, COSA[f].map(t => h('li', {}, t))))]
 
   let corpo
   if (PASSO === 'seguire') {
@@ -109,7 +141,7 @@ export function instagram ({ h, ic, schedeBB, ridisegna }) {
     const v = per('seguito').sort((a, b) => (di(a).quando ?? '').localeCompare(di(b).quando ?? ''))
     corpo = [box('seguito'),
       v.length ? h('div', { class: 'righe' }, v.map(c => riga(c, profilo(c),
-        giorniDa(di(c).quando) >= 2 ? h('span', { class: 'esito att' }, giorniDa(di(c).quando) >= 10 ? 'Da fermare' : 'Commenta ora') : h('span', { class: 'esito' }, 'Aspetta'),
+        mossa(h, giorniDa(di(c).quando)),
         bt('Ha messo like', () => metti(c.id, { stato: 'like' }, ridisegna)),
         bt('Ha commentato', () => metti(c.id, { stato: 'commento' }, ridisegna)),
         bt('Ci segue', () => metti(c.id, { stato: 'segue' }, ridisegna), true),
@@ -120,6 +152,7 @@ export function instagram ({ h, ic, schedeBB, ridisegna }) {
     corpo = [box('interazione'),
       v.length ? h('div', { class: 'righe' }, v.map(c => riga(c, profilo(c),
         h('span', { class: 'esito' }, NOME_STATO[di(c).stato]),
+        mossaDopo(h, di(c)),
         di(c).stato === 'like' ? bt('Ha commentato', () => metti(c.id, { stato: 'commento' }, ridisegna)) : null,
         bt('Ci segue', () => metti(c.id, { stato: 'segue' }, ridisegna), true),
         bt('In contatto', () => metti(c.id, { stato: 'contatto' }, ridisegna)),
@@ -128,10 +161,11 @@ export function instagram ({ h, ic, schedeBB, ridisegna }) {
   } else if (PASSO === 'segue') {
     const v = per('segue')
     corpo = [box('segue'),
-      h('details', {}, h('summary', {}, 'Il messaggio di benvenuto, da scrivere a mano'), h('p', { class: 'frase messaggio' }, BENVENUTO('')),
+      h('details', {}, h('summary', {}, 'Il direct gentile, da scrivere a mano'), h('p', { class: 'frase messaggio' }, BENVENUTO('')),
         h('p', {}, 'Cambialo un po\' ogni volta e mettici il suo nome. Uno per persona, mai a tante insieme, mai a chi non ci segue.')),
       v.length ? h('div', { class: 'righe' }, v.map(c => riga(c, profilo(c),
-        h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!!di(c).benvenuto), onclick: () => metti(c.id, { benvenuto: !di(c).benvenuto }, ridisegna) }, di(c).benvenuto ? 'Benvenuto mandato' : 'Ho mandato il benvenuto'),
+        mossaDopo(h, di(c)),
+        h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!!di(c).benvenuto), onclick: () => metti(c.id, { benvenuto: di(c).benvenuto ? null : oggi() }, ridisegna) }, di(c).benvenuto ? 'Direct mandato' : 'Ho mandato il direct'),
         bt('In contatto', () => metti(c.id, { stato: 'contatto' }, ridisegna), true),
         nota(c), perMarco(c)))) : h('p', { class: 'vuoto' }, 'Ancora nessuno ci segue dalla lista. Arriva: ci vogliono due o tre settimane.')]
   } else if (PASSO === 'contatto') {
