@@ -78,6 +78,22 @@ details p { margin: 0; padding: 0 16px 14px; color: var(--tenue); }
 .chiama .frase { margin-bottom: 8px; }
 .porta { margin: 6px 0 0; font-size: .9em; font-weight: 600; }
 .porta a { color: inherit; text-decoration: underline; }
+.pillola.grande { margin-top: 16px; padding: 14px 20px; font-size: 16px; white-space: normal; }
+.contatori { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }
+.contatore { display: grid; gap: 2px; padding: 12px; border-radius: 18px; border: 1px solid rgb(255 255 255 / .08); background: var(--vetro); color: var(--testo); font: inherit; text-align: left; cursor: pointer; }
+.contatore b { font: 800 26px Nunito, system-ui, sans-serif; }
+.contatore small { color: var(--tenue); font-size: 13px; }
+.passi { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 12px; }
+.passo { padding: 9px 15px; border-radius: 999px; border: 1px solid var(--bordo); background: none; color: var(--tenue); font: 700 15px Nunito, system-ui, sans-serif; cursor: pointer; }
+.passo[aria-selected="true"] { color: #fff; border-color: transparent; background: linear-gradient(90deg in oklch, var(--sf-1), var(--sf-2) 55%, var(--sf-3)); }
+.chiamata { flex-wrap: wrap; }
+.chiamata .testo { flex: 1 1 220px; text-decoration: none; }
+.azioni { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.azioni .chip { text-decoration: none; }
+.chip.si { color: #fff; background: linear-gradient(90deg in oklch, var(--sf-1), var(--sf-3)); border-color: transparent; }
+.azioni input { padding: 8px 10px; border-radius: 12px; border: 1px solid var(--bordo); background: var(--vetro); color: var(--testo); font: inherit; color-scheme: dark; }
+.vuoto { margin: 12px 0; padding: 16px; border-radius: 16px; background: var(--vetro); color: var(--tenue); }
+@media (max-width: 560px) { .contatori { grid-template-columns: repeat(2, 1fr); } }
 .messaggio { margin: 0 16px 10px !important; white-space: pre-line; overflow-wrap: anywhere; }
 button.pillola { border: 0; color: var(--testo); cursor: pointer; }
 .prossima { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 24px; text-decoration: none; font: 700 16px Nunito, system-ui, sans-serif; color: var(--sf-3); }
@@ -88,6 +104,6 @@ button.pillola { border: 0; color: var(--testo); cursor: pointer; }
 <body>
 <div class="luci" aria-hidden="true"><i></i><i></i></div>
 <div id="radice"></div>
-<script type="module" src="app.js?v=2026-12-03d"></script>
+<script type="module" src="app.js?v=2026-12-03e"></script>
 </body>
 </html>

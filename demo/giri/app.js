@@ -3,7 +3,7 @@
 // Una scheda per struttura: chi è e cosa le serve, cosa dire, cosa mostrare (la demo B&B col suo nome, sulla pagina giusta), le
 // obiezioni probabili con la risposta, la strada su Google Maps, e «Com'è andata» che resta solo su questo tablet.
 // Tutto si ricava da dati pubblici (dati.js): niente telefoni né nomi di persone. Le risposte seguono il «Copione di Sava» del cervello.
-import { GIRI } from './dati.js?v=2026-12-03d'
+import { GIRI } from './dati.js?v=2026-12-03e'
 
 const DEMO = '../tessera/'
 const NOMI = { B: 'Booking', A: 'Airbnb', E: 'Expedia', S: 'sito proprio', T: 'Tripadvisor', X: 'Trip.com' }
@@ -102,6 +102,15 @@ function scheda (g, v, i) {
   ob.push(['«Non ho tempo adesso»', 'Vi lascio il volantino con la tessera: la guardate stasera dal telefono, cinque minuti con la guida. Il posto nella prova Alpha ve lo teniamo qualche giorno: se vi interessa ci chiamate voi.'])
   s.obiezioni = ob
 
+  // Marco 3-12: «metti anche consigli sui biglietti per le camere»: cosa suggerire all'host per il biglietto da mettere in camera
+  const lingue = s.ivrea || portali.length >= 2 || s.grande ? 'italiano, inglese, tedesco e francese' : 'italiano e inglese'
+  s.camere = [
+    `Un biglietto per ogni camera, sul comodino o sulla scrivania: benvenuto, rete wifi e password, orari di colazione e check-out, il numero da chiamare. In ${lingue}.`,
+    'Un QR che apre la guida della struttura sul telefono dell\'ospite: come si arriva, parcheggio, dove mangiare in paese, cosa vedere nel Canavese. Meno domande via messaggio.',
+    s.grande || portali.length ? `In fondo, una riga gentile per la recensione ${portali.length ? 'su ' + portali[0] : 'su Google'}, con il QR: si lascia a fine soggiorno, non all'arrivo.` : 'In fondo, una riga gentile per la recensione su Google, con il QR: per chi ha poche recensioni è il modo più semplice di averne.',
+    s.casa ? 'Per una casa intera: anche le regole della casa (rifiuti, riscaldamento, chiavi alla partenza) e il numero di chi pulisce per le urgenze, senza i nomi degli ospiti.' : 'Carta spessa e niente prezzi sopra: il biglietto resta in camera per mesi.',
+    'Al proprietario: «Se vi interessa, nella prova Alpha vi aiutiamo a scrivere i testi del biglietto nelle lingue dei vostri ospiti.»'
+  ]
   s.chi = chi; s.serve = serve
   s.sitoUrl = SITI[nome] ?? null
   s.libera = LIBERE[nome] ?? null
@@ -186,6 +195,74 @@ function appuntamenti () {
     h('div', { class: 'righe' }, v.map(([k, x], i) => { const s = PER_ID[k]; return h('a', { class: 'riga', href: '#s/' + s.id }, h('span', { class: 'num' }, i + 1), h('span', { class: 'testo' }, h('b', {}, s.nome), h('small', {}, `${bello(x.app)} · ${s.comune}`)), ic('freccia')) })))
 }
 
+// ---------- Le chiamate: il lavoro di Sava a passaggi (Marco, 3-12) ----------
+// 1 chiamo e segno com'è andata · 2 con i sì calcolo il giro · 3 alla visita faccio vedere e lascio il biglietto · 4 chiudo
+const PASSI = [['chiama', '1 · Chiamo'], ['giro', '2 · Il giro'], ['visita', '3 · Alla visita'], ['chiuse', '4 · Chiuse']]
+const giorni = d => d ? Math.floor((Date.now() - new Date(d)) / 864e5) : 99
+const statoDi = id => {
+  const x = ESITI[id] ?? {}
+  if (['interessato', 'tessera', 'no'].includes(x.esito)) return 'chiusa'
+  if (x.esito === 'appuntamento') return 'si'
+  if (x.esito === 'cassetta' || x.esito === 'chiuso' || x.esito === 'richiamare') return giorni(x.quando) >= 2 ? 'dachiamare' : 'attesa'
+  if (x.esito === 'messaggio' || x.esito === 'contattato') return 'attesa'
+  return 'dachiamare'
+}
+let PASSO = 'chiama'
+function segna (id, o) { ESITI[id] = { ...(ESITI[id] ?? {}), ...o, quando: new Date().toISOString().slice(0, 10) }; salva(); disegna() }
+function chiamate () {
+  const tutte = TUTTE.flatMap(g => g.schede)
+  const per = st => tutte.filter(s => statoDi(s.id) === st)
+  const conta = { dachiamare: per('dachiamare').length, si: per('si').length, attesa: per('attesa').length, chiusa: per('chiusa').length }
+  const riga = (s, ...dopo) => h('div', { class: 'riga chiamata' },
+    h('a', { class: 'testo', href: '#s/' + s.id }, h('b', {}, s.nome), h('small', {}, `Giro ${s.g.n} · ${s.tipo} · ${s.comune}${ESITI[s.id]?.esito ? ' · ' + (ESITO.find(x => x[0] === ESITI[s.id].esito)?.[1] ?? '') : ''}`)),
+    h('div', { class: 'azioni' }, ...dopo))
+  const bt = (t, f, forte) => h('button', { type: 'button', class: 'chip' + (forte ? ' si' : ''), onclick: f }, t)
+  let corpo
+  if (PASSO === 'chiama') {
+    const v = per('dachiamare')
+    corpo = [h('p', { class: 'tenue' }, 'Una telefonata alla volta, con le quattro frasi della scheda: «possiamo venire a lasciarvi il nostro biglietto?». Tocca com\'è andata e passi alla prossima. Chi non risponde torna qui fra due giorni.'),
+      v.length ? h('div', { class: 'righe' }, v.slice(0, 40).map(s => riga(s,
+        h('a', { class: 'chip', href: s.mappa, target: '_blank', rel: 'noopener' }, 'Numero'),
+        bt('Sì, passo', () => { segna(s.id, { esito: 'appuntamento' }); PASSO = 'chiama' }, true),
+        bt('Non risponde', () => segna(s.id, { esito: 'chiuso' })),
+        bt('Richiamare', () => segna(s.id, { esito: 'richiamare' })),
+        bt('No', () => segna(s.id, { esito: 'no' }))))) : h('p', { class: 'vuoto' }, 'Nessuno da chiamare adesso. Guarda il giro.')]
+  } else if (PASSO === 'giro') {
+    const si = per('si').sort((a, b) => (ESITI[a.id].app ?? '9').localeCompare(ESITI[b.id].app ?? '9'))
+    const comuni = new Set(si.map(s => s.comune))
+    const cassette = tutte.filter(s => comuni.has(s.comune) && ['chiuso', 'richiamare'].includes(ESITI[s.id]?.esito) && statoDi(s.id) !== 'si')
+    const tappe = [...si, ...cassette].map(dove).slice(0, 9)
+    const strada = tappe.length ? `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${enc(tappe.at(-1))}` + (tappe.length > 1 ? `&waypoints=${enc(tappe.slice(0, -1).join('|'))}` : '') : null
+    corpo = [h('p', { class: 'tenue' }, 'Il giro si calcola su chi ha detto sì, in ordine di ora. Metti giorno e ora a ciascuno; chi non ha risposto nello stesso paese entra nella strada per lasciare il volantino in cassetta.'),
+      si.length ? [h('div', { class: 'strade' }, h('a', { class: 'pillola forte', href: strada, target: '_blank', rel: 'noopener' }, ic('mappa'), `Calcola il giro su Maps (${tappe.length} tappe)`), h('span', { class: 'tenue' }, `Da portare: ${si.length + cassette.length + 2} tessere e ${si.length + cassette.length + 2} pieghevoli.`)),
+        h('div', { class: 'righe' }, si.map(s => riga(s, h('input', { type: 'datetime-local', value: ESITI[s.id].app ?? '', onchange: ev => segna(s.id, { esito: 'appuntamento', app: ev.target.value }) })))),
+        cassette.length ? [h('h3', { style: 'margin-top: 18px' }, 'Sulla strada, in cassetta'), h('div', { class: 'righe' }, cassette.map(s => riga(s, bt('Lasciato in cassetta', () => segna(s.id, { esito: 'cassetta' })))))] : null]
+        : h('p', { class: 'vuoto' }, 'Ancora nessun sì. Si parte dalle chiamate.')]
+  } else if (PASSO === 'visita') {
+    const si = per('si').sort((a, b) => (ESITI[a.id].app ?? '9').localeCompare(ESITI[b.id].app ?? '9'))
+    corpo = [h('p', { class: 'tenue' }, 'Sul posto: è un invito, non una vendita. Lasci tessera e pieghevole; se hanno dieci minuti apri la loro demo col nome della struttura. Poi chiudi la visita con un tocco.'),
+      si.length ? h('div', { class: 'righe' }, si.map(s => riga(s,
+        ESITI[s.id].app ? h('span', { class: 'esito' }, bello(ESITI[s.id].app)) : null,
+        h('a', { class: 'chip', href: s.mostra[0].link }, 'Apri la sua demo'),
+        bt('Interessato', () => segna(s.id, { esito: 'interessato' }), true),
+        bt('Biglietto lasciato', () => segna(s.id, { esito: 'tessera' })),
+        bt('Non interessa', () => segna(s.id, { esito: 'no' }))))) : h('p', { class: 'vuoto' }, 'Nessuna visita in programma.')]
+  } else {
+    const v = per('chiusa'), att = per('attesa')
+    const nomi = { interessato: 'Interessati: da richiamare entro 48 ore', tessera: 'Biglietto lasciato', no: 'Non interessa' }
+    corpo = [h('p', { class: 'tenue' }, 'Com\'è finita. Gli interessati vanno passati a Marco e richiamati entro 48 ore. Tocca una struttura per la nota.'),
+      ['interessato', 'tessera', 'no'].map(k => { const w = v.filter(s => ESITI[s.id].esito === k); return w.length ? [h('h3', { style: 'margin-top: 18px' }, `${nomi[k]} (${w.length})`), h('div', { class: 'righe' }, w.map(s => riga(s, bt('Riapri', () => segna(s.id, { esito: null })))))] : null }),
+      att.length ? [h('h3', { style: 'margin-top: 18px' }, `In attesa (${att.length})`), h('div', { class: 'righe' }, att.map(s => riga(s)))] : null,
+      !v.length && !att.length ? h('p', { class: 'vuoto' }, 'Ancora niente di chiuso.') : null]
+  }
+  return h('main', { class: 'card' },
+    h('div', { class: 'capo' }, h('a', { class: 'torna', href: '#' }, ic('indietro'), 'I giri'), h('h1', {}, 'Le chiamate'),
+      h('p', { class: 'sotto' }, 'Chiamo, segno, con i sì calcolo il giro, vado, chiudo. Resta solo su questo tablet.')),
+    h('div', { class: 'contatori' }, [['Da chiamare', conta.dachiamare, 'chiama'], ['Hanno detto sì', conta.si, 'giro'], ['In attesa', conta.attesa, 'chiuse'], ['Chiuse', conta.chiusa, 'chiuse']].map(([t, n, p]) => h('button', { type: 'button', class: 'contatore', onclick: () => { PASSO = p; disegna() } }, h('b', {}, n), h('small', {}, t)))),
+    h('div', { class: 'passi', role: 'tablist' }, PASSI.map(([k, t]) => h('button', { type: 'button', role: 'tab', class: 'passo', 'aria-selected': String(PASSO === k), onclick: () => { PASSO = k; disegna() } }, t))),
+    corpo)
+}
+
 function elenco () {
   const f = FILTRO.trim().toLowerCase()
   const fatte = Object.values(ESITI).filter(x => x?.esito).length
@@ -199,6 +276,7 @@ function elenco () {
         h('li', {}, 'Se preferiscono guardarlo da soli, manda il messaggio col link della loro demo (solo dopo il sì al telefono).'),
         h('li', {}, 'Cosa portare: in ogni struttura (o nella cassetta) una tessera B&B e un pieghevole; nelle case vacanza anche il biglietto per chi pulisce. Le quantità sono in cima a ogni giro. ', h('a', { href: PIANO, target: '_blank', rel: 'noopener' }, 'Il piano volantinaggio')),
         h('li', {}, 'All\'appuntamento apri la scheda: cosa dire, «Apri la sua demo», le obiezioni. Poi segna com\'è andata: resta su questo tablet.'))),
+    h('a', { class: 'pillola forte grande', href: '#chiamate' }, ic('telefono'), 'Le chiamate: chiamo, segno, calcolo il giro, vado, chiudo'),
     appuntamenti(),
     h('label', { class: 'cerca' }, ic('cerca'), h('input', { type: 'search', placeholder: 'Cerca una struttura o un paese', value: FILTRO, oninput: e => { FILTRO = e.target.value; const p = e.target.selectionStart; disegna(); const n = R.querySelector('.cerca input'); n.focus(); n.setSelectionRange(p, p) } })),
     TUTTE.map(g => {
@@ -245,6 +323,9 @@ function pagina (s) {
       h('div', {}, h('section', { class: 'blocco' }, h('h3', {}, 'Cosa dire'), s.dire.map(x => h('p', { class: 'frase' }, x))), lista('Cosa chiedere', s.chiedi))),
     h('section', { class: 'blocco' }, h('h3', {}, 'Cosa mostrare sul tablet, in quest\'ordine'),
       h('div', { class: 'mostra' }, s.mostra.map((m, i) => h('a', { class: 'scheda-pag', href: m.link }, h('span', { class: 'num' }, i + 1), h('span', { class: 'testo' }, h('b', {}, m.nome), h('small', {}, m.perche)), ic('freccia'))))),
+    h('section', { class: 'blocco' }, h('h3', {}, 'Consiglio da lasciare: il biglietto per le camere'),
+      h('p', { class: 'tenue' }, 'Un regalo utile da proporre alla visita, anche a chi non prende Mirion: apre il discorso sugli ospiti.'),
+      h('ul', {}, s.camere.map(x => h('li', {}, x)))),
     h('section', { class: 'blocco' }, h('h3', {}, 'Se vi dicono…'),
       h('div', { class: 'obiezioni' }, s.obiezioni.map(([d, r]) => h('details', {}, h('summary', {}, d), h('p', {}, r))))),
     h('section', { class: 'blocco' }, h('h3', {}, 'Com\'è andata'),
@@ -258,7 +339,7 @@ function pagina (s) {
 function disegna () {
   const m = location.hash.match(/^#s\/(.+)$/)
   const s = m && PER_ID[m[1]]
-  R.replaceChildren(s ? pagina(s) : elenco())
+  R.replaceChildren(s ? pagina(s) : location.hash === '#chiamate' ? chiamate() : elenco())
 }
 addEventListener('hashchange', () => { disegna(); scrollTo(0, 0) })
 disegna()
