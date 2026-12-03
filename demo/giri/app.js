@@ -3,7 +3,7 @@
 // Una scheda per struttura: chi è e cosa le serve, cosa dire, cosa mostrare (la demo B&B col suo nome, sulla pagina giusta), le
 // obiezioni probabili con la risposta, la strada su Google Maps, e «Com'è andata» che resta solo su questo tablet.
 // Tutto si ricava da dati pubblici (dati.js): niente telefoni né nomi di persone. Le risposte seguono il «Copione di Sava» del cervello.
-import { GIRI } from './dati.js?v=2026-12-03e'
+import { GIRI } from './dati.js?v=2026-12-03f'
 
 const DEMO = '../tessera/'
 const NOMI = { B: 'Booking', A: 'Airbnb', E: 'Expedia', S: 'sito proprio', T: 'Tripadvisor', X: 'Trip.com' }
@@ -208,15 +208,26 @@ const statoDi = id => {
   return 'dachiamare'
 }
 let PASSO = 'chiama'
-function segna (id, o) { ESITI[id] = { ...(ESITI[id] ?? {}), ...o, quando: new Date().toISOString().slice(0, 10) }; salva(); disegna() }
+// Marco 3-12: «non mettere b&b troppo lontani»: i paesi verso la Valle d'Aosta e verso Torino restano fuori dalle chiamate e dal giro,
+// a meno di chiederli con «Mostra anche i lontani»
+const LONTANI = new Set(['Settimo Vittone', 'Quincinetto', 'Grosso', 'Front', 'Ciriè', 'Villareggia'])
+let ANCHE_LONTANI = false
+// «annulla»: l'ultimo tocco si può sempre disfare, e ogni esito si può togliere
+let ULTIMO = null
+function segna (id, o) { ULTIMO = { id, prima: ESITI[id] ? { ...ESITI[id] } : null }; ESITI[id] = { ...(ESITI[id] ?? {}), ...o, quando: new Date().toISOString().slice(0, 10) }; if (!ESITI[id].esito) delete ESITI[id]; salva(); disegna() }
+function annullaUltimo () { if (!ULTIMO) return; if (ULTIMO.prima) ESITI[ULTIMO.id] = ULTIMO.prima; else delete ESITI[ULTIMO.id]; ULTIMO = null; salva(); disegna() }
+const giornoBello = d => { const x = new Date(d + 'T12:00'); if (isNaN(x)) return d; const t = x.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1) }
+const stradaDi = tappe => `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${enc(tappe.at(-1))}` + (tappe.length > 1 ? `&waypoints=${enc(tappe.slice(0, -1).join('|'))}` : '')
 function chiamate () {
-  const tutte = TUTTE.flatMap(g => g.schede)
+  const tutte = TUTTE.flatMap(g => g.schede).filter(s => ANCHE_LONTANI || !LONTANI.has(s.comune) || ESITI[s.id]?.esito)
+  const lontani = TUTTE.flatMap(g => g.schede).filter(s => LONTANI.has(s.comune)).length
   const per = st => tutte.filter(s => statoDi(s.id) === st)
   const conta = { dachiamare: per('dachiamare').length, si: per('si').length, attesa: per('attesa').length, chiusa: per('chiusa').length }
   const riga = (s, ...dopo) => h('div', { class: 'riga chiamata' },
     h('a', { class: 'testo', href: '#s/' + s.id }, h('b', {}, s.nome), h('small', {}, `Giro ${s.g.n} · ${s.tipo} · ${s.comune}${ESITI[s.id]?.esito ? ' · ' + (ESITO.find(x => x[0] === ESITI[s.id].esito)?.[1] ?? '') : ''}`)),
     h('div', { class: 'azioni' }, ...dopo))
   const bt = (t, f, forte) => h('button', { type: 'button', class: 'chip' + (forte ? ' si' : ''), onclick: f }, t)
+  const togli = s => h('button', { type: 'button', class: 'chip annulla', title: 'Togli l\'esito', onclick: () => segna(s.id, { esito: null, app: null }) }, 'Annulla')
   let corpo
   if (PASSO === 'chiama') {
     const v = per('dachiamare')
@@ -226,18 +237,27 @@ function chiamate () {
         bt('Sì, passo', () => { segna(s.id, { esito: 'appuntamento' }); PASSO = 'chiama' }, true),
         bt('Non risponde', () => segna(s.id, { esito: 'chiuso' })),
         bt('Richiamare', () => segna(s.id, { esito: 'richiamare' })),
-        bt('No', () => segna(s.id, { esito: 'no' }))))) : h('p', { class: 'vuoto' }, 'Nessuno da chiamare adesso. Guarda il giro.')]
+        bt('No', () => segna(s.id, { esito: 'no' })),
+        ESITI[s.id]?.esito ? togli(s) : null))) : h('p', { class: 'vuoto' }, 'Nessuno da chiamare adesso. Guarda il giro.')]
   } else if (PASSO === 'giro') {
     const si = per('si').sort((a, b) => (ESITI[a.id].app ?? '9').localeCompare(ESITI[b.id].app ?? '9'))
-    const comuni = new Set(si.map(s => s.comune))
-    const cassette = tutte.filter(s => comuni.has(s.comune) && ['chiuso', 'richiamare'].includes(ESITI[s.id]?.esito) && statoDi(s.id) !== 'si')
-    const tappe = [...si, ...cassette].map(dove).slice(0, 9)
-    const strada = tappe.length ? `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${enc(tappe.at(-1))}` + (tappe.length > 1 ? `&waypoints=${enc(tappe.slice(0, -1).join('|'))}` : '') : null
-    corpo = [h('p', { class: 'tenue' }, 'Il giro si calcola su chi ha detto sì, in ordine di ora. Metti giorno e ora a ciascuno; chi non ha risposto nello stesso paese entra nella strada per lasciare il volantino in cassetta.'),
-      si.length ? [h('div', { class: 'strade' }, h('a', { class: 'pillola forte', href: strada, target: '_blank', rel: 'noopener' }, ic('mappa'), `Calcola il giro su Maps (${tappe.length} tappe)`), h('span', { class: 'tenue' }, `Da portare: ${si.length + cassette.length + 2} tessere e ${si.length + cassette.length + 2} pieghevoli.`)),
-        h('div', { class: 'righe' }, si.map(s => riga(s, h('input', { type: 'datetime-local', value: ESITI[s.id].app ?? '', onchange: ev => segna(s.id, { esito: 'appuntamento', app: ev.target.value }) })))),
-        cassette.length ? [h('h3', { style: 'margin-top: 18px' }, 'Sulla strada, in cassetta'), h('div', { class: 'righe' }, cassette.map(s => riga(s, bt('Lasciato in cassetta', () => segna(s.id, { esito: 'cassetta' })))))] : null]
-        : h('p', { class: 'vuoto' }, 'Ancora nessun sì. Si parte dalle chiamate.')]
+    const giorni_ = [...new Set(si.map(s => ESITI[s.id].app?.slice(0, 10) ?? ''))]
+    const giornata = d => {
+      const v = si.filter(s => (ESITI[s.id].app?.slice(0, 10) ?? '') === d)
+      if (!d) return [h('h3', { style: 'margin-top: 18px' }, `Senza giorno (${v.length})`), h('p', { class: 'tenue' }, 'Metti giorno e ora: entrano nel giro di quel giorno, in ordine di ora.'), h('div', { class: 'righe' }, v.map(s => riga(s, h('input', { type: 'datetime-local', value: '', onchange: ev => segna(s.id, { esito: 'appuntamento', app: ev.target.value }) }), togli(s))))]
+      const comuni = new Set(v.map(s => s.comune))
+      const cassette = tutte.filter(s => comuni.has(s.comune) && ['chiuso', 'richiamare'].includes(ESITI[s.id]?.esito))
+      // la strada in ordine di ora; chi è da lasciare in cassetta entra subito dopo l'appuntamento nello stesso paese
+      const ordine = v.flatMap(s => [s, ...cassette.filter(c => c.comune === s.comune && !v.slice(0, v.indexOf(s)).some(x => x.comune === c.comune))])
+      const tappe = ordine.map(dove).slice(0, 9)
+      return [h('div', { class: 'giorno' }, h('h3', {}, giornoBello(d)),
+        h('div', { class: 'strade' }, h('a', { class: 'pillola forte', href: stradaDi(tappe), target: '_blank', rel: 'noopener' }, ic('mappa'), `Il giro su Maps, in ordine di ora (${tappe.length} ${tappe.length === 1 ? 'tappa' : 'tappe'})`), h('span', { class: 'tenue' }, `Da portare: ${ordine.length + 2} biglietti.`)),
+        h('div', { class: 'righe' }, ordine.map(s => v.includes(s)
+          ? riga(s, h('span', { class: 'esito' }, ESITI[s.id].app.slice(11, 16)), h('input', { type: 'datetime-local', value: ESITI[s.id].app, onchange: ev => segna(s.id, { esito: 'appuntamento', app: ev.target.value }) }), togli(s))
+          : riga(s, h('span', { class: 'esito att' }, 'In cassetta'), bt('Lasciato', () => segna(s.id, { esito: 'cassetta' }))))))]
+    }
+    corpo = [h('p', { class: 'tenue' }, 'Un giro per ogni giorno, con chi ha detto sì in ordine di ora. Chi non ha risposto nello stesso paese entra nella strada per il biglietto in cassetta. I paesi lontani restano fuori.'),
+      si.length ? giorni_.filter(Boolean).concat(giorni_.includes('') ? [''] : []).map(giornata) : h('p', { class: 'vuoto' }, 'Ancora nessun sì. Si parte dalle chiamate.')]
   } else if (PASSO === 'visita') {
     const si = per('si').sort((a, b) => (ESITI[a.id].app ?? '9').localeCompare(ESITI[b.id].app ?? '9'))
     corpo = [h('p', { class: 'tenue' }, 'Sul posto: è un invito, non una vendita. Lasci tessera e pieghevole; se hanno dieci minuti apri la loro demo col nome della struttura. Poi chiudi la visita con un tocco.'),
@@ -246,12 +266,13 @@ function chiamate () {
         h('a', { class: 'chip', href: s.mostra[0].link }, 'Apri la sua demo'),
         bt('Interessato', () => segna(s.id, { esito: 'interessato' }), true),
         bt('Biglietto lasciato', () => segna(s.id, { esito: 'tessera' })),
-        bt('Non interessa', () => segna(s.id, { esito: 'no' }))))) : h('p', { class: 'vuoto' }, 'Nessuna visita in programma.')]
+        bt('Non interessa', () => segna(s.id, { esito: 'no' })),
+        togli(s)))) : h('p', { class: 'vuoto' }, 'Nessuna visita in programma.')]
   } else {
     const v = per('chiusa'), att = per('attesa')
     const nomi = { interessato: 'Interessati: da richiamare entro 48 ore', tessera: 'Biglietto lasciato', no: 'Non interessa' }
     corpo = [h('p', { class: 'tenue' }, 'Com\'è finita. Gli interessati vanno passati a Marco e richiamati entro 48 ore. Tocca una struttura per la nota.'),
-      ['interessato', 'tessera', 'no'].map(k => { const w = v.filter(s => ESITI[s.id].esito === k); return w.length ? [h('h3', { style: 'margin-top: 18px' }, `${nomi[k]} (${w.length})`), h('div', { class: 'righe' }, w.map(s => riga(s, bt('Riapri', () => segna(s.id, { esito: null })))))] : null }),
+      ['interessato', 'tessera', 'no'].map(k => { const w = v.filter(s => ESITI[s.id].esito === k); return w.length ? [h('h3', { style: 'margin-top: 18px' }, `${nomi[k]} (${w.length})`), h('div', { class: 'righe' }, w.map(s => riga(s, togli(s))))] : null }),
       att.length ? [h('h3', { style: 'margin-top: 18px' }, `In attesa (${att.length})`), h('div', { class: 'righe' }, att.map(s => riga(s)))] : null,
       !v.length && !att.length ? h('p', { class: 'vuoto' }, 'Ancora niente di chiuso.') : null]
   }
@@ -259,6 +280,8 @@ function chiamate () {
     h('div', { class: 'capo' }, h('a', { class: 'torna', href: '#' }, ic('indietro'), 'I giri'), h('h1', {}, 'Le chiamate'),
       h('p', { class: 'sotto' }, 'Chiamo, segno, con i sì calcolo il giro, vado, chiudo. Resta solo su questo tablet.')),
     h('div', { class: 'contatori' }, [['Da chiamare', conta.dachiamare, 'chiama'], ['Hanno detto sì', conta.si, 'giro'], ['In attesa', conta.attesa, 'chiuse'], ['Chiuse', conta.chiusa, 'chiuse']].map(([t, n, p]) => h('button', { type: 'button', class: 'contatore', onclick: () => { PASSO = p; disegna() } }, h('b', {}, n), h('small', {}, t)))),
+    ULTIMO ? h('div', { class: 'annulla-barra' }, h('span', {}, `Segnato: ${PER_ID[ULTIMO.id]?.nome ?? ''}`), h('button', { type: 'button', class: 'chip', onclick: annullaUltimo }, 'Annulla')) : null,
+    h('label', { class: 'lontani' }, h('input', { type: 'checkbox', checked: ANCHE_LONTANI || null, onchange: ev => { ANCHE_LONTANI = ev.target.checked; disegna() } }), ` Mostra anche i lontani (${lontani}: verso la Valle d'Aosta e verso Torino)`),
     h('div', { class: 'passi', role: 'tablist' }, PASSI.map(([k, t]) => h('button', { type: 'button', role: 'tab', class: 'passo', 'aria-selected': String(PASSO === k), onclick: () => { PASSO = k; disegna() } }, t))),
     corpo)
 }
@@ -288,7 +311,7 @@ function elenco () {
         h('div', { class: 'righe' }, sc.map(s => h('a', { class: 'riga' + (ESITI[s.id]?.esito ? ' fatta' : ''), href: '#s/' + s.id },
           h('span', { class: 'num' }, s.i + 1),
           h('span', { class: 'testo' }, h('b', {}, s.nome), h('small', {}, `${s.tipo} · ${s.comune}${s.online.length ? ' · ' + s.online.join(', ') : ''}`)),
-          ESITI[s.id]?.esito ? h('span', { class: 'esito' }, quandoApp(ESITI[s.id]) ? bello(ESITI[s.id].app) : ESITO.find(x => x[0] === ESITI[s.id].esito)?.[1]) : (s.chiusa || s.forseChiusa ? h('span', { class: 'esito att' }, s.chiusa ? 'Chiusa ora' : 'Forse chiusa') : null),
+          LONTANI.has(s.comune) && !ESITI[s.id]?.esito ? h('span', { class: 'esito att' }, 'Lontano') : ESITI[s.id]?.esito ? h('span', { class: 'esito' }, quandoApp(ESITI[s.id]) ? bello(ESITI[s.id].app) : ESITO.find(x => x[0] === ESITI[s.id].esito)?.[1]) : (s.chiusa || s.forseChiusa ? h('span', { class: 'esito att' }, s.chiusa ? 'Chiusa ora' : 'Forse chiusa') : null),
           ic('freccia')))))
     }),
     h('p', { class: 'piede' }, 'Dati presi dagli elenchi pubblici e da dove le strutture risultano online il 2-12-2026. Cosa usano davvero si chiede. «Com\'è andata» resta solo su questo tablet.'))
@@ -329,7 +352,7 @@ function pagina (s) {
     h('section', { class: 'blocco' }, h('h3', {}, 'Se vi dicono…'),
       h('div', { class: 'obiezioni' }, s.obiezioni.map(([d, r]) => h('details', {}, h('summary', {}, d), h('p', {}, r))))),
     h('section', { class: 'blocco' }, h('h3', {}, 'Com\'è andata'),
-      h('div', { class: 'chips' }, ESITO.map(([k, t]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(e.esito === k), onclick: () => metti({ esito: e.esito === k ? null : k }) }, t))),
+      h('div', { class: 'chips' }, ESITO.map(([k, t]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(e.esito === k), onclick: () => metti({ esito: e.esito === k ? null : k }) }, t)), e.esito ? h('button', { type: 'button', class: 'chip annulla', onclick: () => metti({ esito: null, app: null }) }, 'Annulla') : null),
       e.esito === 'appuntamento' ? h('label', { class: 'campo-app' }, h('span', { class: 'tenue' }, 'Giorno e ora dell\'appuntamento'), h('input', { type: 'datetime-local', value: e.app ?? '', onchange: ev => metti({ app: ev.target.value }) })) : null,
       h('textarea', { class: 'nota-esito', rows: 3, placeholder: 'Con chi avete parlato, cosa usano già (Smoobu, Chekin, solo Airbnb, carta), quando richiamare, il codice della tessera lasciata', onchange: ev => metti({ nota: ev.target.value }) }, e.nota ?? ''),
       e.quando ? h('p', { class: 'tenue' }, `Segnato il ${e.quando.split('-').reverse().join('-')}. Da riportare nella colonna Sava dell'elenco.`) : null),
