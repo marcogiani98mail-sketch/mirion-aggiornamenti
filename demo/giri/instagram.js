@@ -1,14 +1,27 @@
 // Instagram a passaggi (Marco, 3-12-2026: «a chi mette like, a chi commenta e tutto quello che può servire per monitorare le cose
 // prima che la persona ci segua e anche quando ci segue cosa fare»; «lui fa tutto il lavoro organico, lo comunica a me e io faccio
 // storie, post e reel»). Sava segue, mette like, commenta, segna qui com'è andata; «Per Marco» raccoglie cosa dire a Marco.
-// Resta solo su questo tablet. Niente parte da solo: i messaggi li manda Sava, a mano, uno per volta.
+// Con l'accesso di Sava è uguale su computer e tablet. Niente parte da solo: i messaggi li manda Sava, a mano, uno per volta.
 import { SETTORI, CERCA } from './contatti-ig.js?v=2026-12-03h'
+import { registra, cambiato, barra } from './sincro.js?v=2026-12-03s'
 
 const MEMO = 'mirion-demo:instagram'
 const enc = encodeURIComponent
 let STATO = { c: {}, nuovi: [], idee: [] }
 try { STATO = { ...STATO, ...(JSON.parse(localStorage.getItem(MEMO)) ?? {}) } } catch {}
-const salva = () => { try { localStorage.setItem(MEMO, JSON.stringify(STATO)) } catch {} }
+const scrivi = () => { try { localStorage.setItem(MEMO, JSON.stringify(STATO)) } catch {} }
+const salva = () => { scrivi(); cambiato() }
+// 3-12: ogni profilo, ogni contatto aggiunto e ogni idea va per conto suo fra computer e tablet (sincro.js). Le idee prendono un nome
+// fisso (dalla data e dal testo): la stessa idea già presente su due dispositivi resta una sola.
+const firma = t => { let x = 5381; for (const c of t) x = ((x * 33) ^ c.charCodeAt(0)) >>> 0; return x.toString(36) }
+const conId = (lista, pre) => lista.map((x, i) => ({ ...x, id: x.id ?? pre + firma((x.quando ?? '') + '|' + (x.tipo ?? '') + '|' + (x.testo ?? x.nome ?? '')), o: x.o ?? ((Date.parse((x.quando ?? '') + 'T12:00') || 0) + (lista.length - i)) }))
+const ordina = l => l.sort((a, b) => (b.o ?? 0) - (a.o ?? 0))
+STATO.idee = conId(STATO.idee ?? [], 'i'); STATO.nuovi = conId(STATO.nuovi ?? [], 'n')
+const perId = l => Object.fromEntries(l.map(x => [x.id, x]))
+const mettiIn = (chiave, id, v) => { const l = STATO[chiave].filter(x => x.id !== id); if (v != null) l.push({ ...v, id }); STATO[chiave] = ordina(l) }
+registra('c', { leggi: () => STATO.c, metti: (id, v) => { if (v == null) delete STATO.c[id]; else STATO.c[id] = v }, salva: scrivi, daCopia: d => d['mirion-demo:instagram']?.c ?? {} })
+registra('n', { leggi: () => perId(STATO.nuovi), metti: (id, v) => mettiIn('nuovi', id, v), salva: scrivi, daCopia: d => perId(conId(d['mirion-demo:instagram']?.nuovi ?? [], 'n')) })
+registra('i', { leggi: () => perId(STATO.idee), metti: (id, v) => mettiIn('idee', id, v), salva: scrivi, daCopia: d => perId(conId(d['mirion-demo:instagram']?.idee ?? [], 'i')) })
 const oggi = () => new Date().toISOString().slice(0, 10)
 const giorniDa = d => d ? Math.floor((Date.now() - new Date(d + 'T12:00')) / 864e5) : 0
 const id = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -133,7 +146,8 @@ export function instagram ({ h, ic, schedeBB, ridisegna }) {
   const tot = Object.values(STATO.c).filter(x => x.stato).length
   return h('main', { class: 'card' },
     h('div', { class: 'capo' }, h('a', { class: 'torna', href: '#' }, ic('indietro'), 'I giri'), h('h1', {}, 'Instagram'),
-      h('p', { class: 'sotto' }, 'Sava segue, commenta e segna. Marco fa storie, post e reel. Resta solo su questo tablet.')),
+      h('p', { class: 'sotto' }, 'Sava segue, commenta e segna. Marco fa storie, post e reel.')),
+    barra(h),
     h('div', { class: 'contatori' }, [['Da seguire', n.seguire, 'seguire'], ['Seguiti', n.seguito, 'seguito'], ['Like e commenti', n.interazione, 'interazione'], ['Ci seguono', n.segue, 'segue'], ['In contatto', n.contatto, 'contatto'], ['Per Marco', marco.length + STATO.idee.filter(i => !i.fatta).length, 'marco']]
       .map(([t, k, p]) => h('button', { type: 'button', class: 'contatore', onclick: () => { PASSO = p; ridisegna() } }, h('b', {}, k), h('small', {}, t)))),
     ULTIMO ? h('div', { class: 'annulla-barra' }, h('span', {}, `Segnato: ${tutti.find(c => c.id === ULTIMO.cid)?.nome ?? ''}`), h('button', { type: 'button', class: 'chip', onclick: () => { if (ULTIMO.prima) STATO.c[ULTIMO.cid] = ULTIMO.prima; else delete STATO.c[ULTIMO.cid]; ULTIMO = null; salva(); ridisegna() } }, 'Annulla')) : null,
@@ -151,7 +165,7 @@ function aggiungi (h, ridisegna) {
       const nome = String(f.get('nome') ?? '').trim()
       if (!nome) return
       const cid = 'nuovo-' + Date.now()
-      STATO.nuovi.unshift({ id: cid, nome, comune: String(f.get('comune') ?? '').trim(), settore: String(f.get('settore') ?? '').trim() || 'Altro' })
+      STATO.nuovi.unshift({ id: cid, o: Date.now(), nome, comune: String(f.get('comune') ?? '').trim(), settore: String(f.get('settore') ?? '').trim() || 'Altro' })
       const st = String(f.get('stato') ?? '')
       STATO.c[cid] = { ig: nome.startsWith('@') ? nome.slice(1) : undefined, ...(st ? { stato: st, quando: oggi(), storia: [[oggi(), st]] } : {}) }
       salva(); ridisegna()
@@ -185,7 +199,7 @@ function perMarcoVista ({ h, tutti, marco, n, ridisegna, bt }) {
     marco.length ? h('div', { class: 'righe' }, marco.map(c => h('div', { class: 'riga chiamata' }, h('div', { class: 'testo' }, h('b', {}, c.nome), h('small', {}, `${c.settore} · ${NOME_STATO[di(c).stato] ?? 'da seguire'}${di(c).nota ? ' · ' + di(c).nota : ''}`)),
       h('div', { class: 'azioni' }, bt('Detto', () => metti(c.id, { marco: false }, ridisegna)))))) : h('p', { class: 'vuoto' }, 'Niente da dire per ora. Si segna dai passi 3, 4 e 5.'),
     h('h3', { style: 'margin-top: 18px' }, 'Idee per storie, post e reel'),
-    h('form', { class: 'form-ig', onsubmit: ev => { ev.preventDefault(); const f = new FormData(ev.target); const t = String(f.get('t') ?? '').trim(); if (!t) return; idee.unshift({ testo: t, tipo: String(f.get('tipo')), quando: oggi() }); salva(); ridisegna() } },
+    h('form', { class: 'form-ig', onsubmit: ev => { ev.preventDefault(); const f = new FormData(ev.target); const t = String(f.get('t') ?? '').trim(); if (!t) return; idee.unshift({ id: 'i' + Date.now().toString(36), o: Date.now(), testo: t, tipo: String(f.get('tipo')), quando: oggi() }); salva(); ridisegna() } },
       h('select', { name: 'tipo' }, ['Storia', 'Post', 'Reel', 'Risposta'].map(t => h('option', {}, t))),
       h('input', { name: 't', placeholder: 'Es. tre host hanno chiesto della tassa di soggiorno: un post che la spiega' }),
       h('button', { type: 'submit', class: 'chip si' }, 'Aggiungi')),

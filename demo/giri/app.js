@@ -1,10 +1,11 @@
 // I giri di Sava nella demo del tablet (Marco, 2-12-2026 notte: «in base alla location preparagli nella demo principale qualcosa che
 // possa usare per consultare una volta che è lì o studiarsi prima … aiutarlo nel giro così da ottimizzare la probabilità di successo»).
 // Una scheda per struttura: chi è e cosa le serve, cosa dire, cosa mostrare (la demo B&B col suo nome, sulla pagina giusta), le
-// obiezioni probabili con la risposta, la strada su Google Maps, e «Com'è andata» che resta solo su questo tablet.
+// obiezioni probabili con la risposta, la strada su Google Maps, e «Com'è andata» che con l'accesso di Sava resta uguale su computer e tablet.
 // Tutto si ricava da dati pubblici (dati.js): niente telefoni né nomi di persone. Le risposte seguono il «Copione di Sava» del cervello.
 import { GIRI } from './dati.js?v=2026-12-03h'
-import { instagram } from './instagram.js?v=2026-12-03h'
+import { instagram } from './instagram.js?v=2026-12-03s'
+import { registra, cambiato, barra, avvia, quandoCambia } from './sincro.js?v=2026-12-03s'
 
 const DEMO = '../tessera/'
 const NOMI = { B: 'Booking', A: 'Airbnb', E: 'Expedia', S: 'sito proprio', T: 'Tripadvisor', X: 'Trip.com' }
@@ -151,10 +152,18 @@ const giroMappe = g => {
   return parti.map(x => `https://www.google.com/maps/dir/?api=1&travelmode=${g.come === 'a piedi' ? 'walking' : 'driving'}&destination=${enc(x.at(-1))}` + (x.length > 1 ? `&waypoints=${enc(x.slice(0, -1).join('|'))}` : ''))
 }
 
-// ---------- «Com'è andata»: resta solo su questo tablet ----------
+// ---------- «Com'è andata»: salvato qui e, con l'accesso di Sava, uguale su tutti i suoi dispositivi ----------
 let ESITI = {}
 try { ESITI = JSON.parse(localStorage.getItem(MEMO)) ?? {} } catch {}
-const salva = () => { try { localStorage.setItem(MEMO, JSON.stringify(ESITI)) } catch {} }
+const scrivi = () => { try { localStorage.setItem(MEMO, JSON.stringify(ESITI)) } catch {} }
+const salva = () => { scrivi(); cambiato() }
+// 3-12: con l'accesso di Sava le stesse cose arrivano anche sugli altri suoi dispositivi (sincro.js), una struttura per volta
+registra('g', {
+  leggi: () => ESITI,
+  metti: (id, v) => { if (v == null) delete ESITI[id]; else ESITI[id] = v },
+  salva: scrivi,
+  daCopia: d => d['mirion-demo:giri'] ?? {}
+})
 const ESITO = [['contattato', 'Contattato'], ['appuntamento', 'Appuntamento'], ['richiamare', 'Da richiamare'], ['messaggio', 'Link mandato'], ['interessato', 'Interessato'], ['cassetta', 'Volantino in cassetta'], ['tessera', 'Tessera lasciata'], ['no', 'Non interessa'], ['chiuso', 'Chiuso / non risponde']]
 const quandoApp = x => x?.esito === 'appuntamento' && x.app ? x.app : null
 const bello = t => { const d = new Date(t); return isNaN(d) ? t : d.toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }
@@ -280,7 +289,7 @@ function chiamate () {
   }
   return h('main', { class: 'card' },
     h('div', { class: 'capo' }, h('a', { class: 'torna', href: '#' }, ic('indietro'), 'I giri'), h('h1', {}, 'Le chiamate'),
-      h('p', { class: 'sotto' }, 'Chiamo, segno, con i sì calcolo il giro, vado, chiudo. Resta solo su questo tablet.')),
+      h('p', { class: 'sotto' }, 'Chiamo, segno, con i sì calcolo il giro, vado, chiudo. Con l\'accesso di Sava è uguale su computer e tablet.')),
     h('div', { class: 'contatori' }, [['Da chiamare', conta.dachiamare, 'chiama'], ['Hanno detto sì', conta.si, 'giro'], ['In attesa', conta.attesa, 'chiuse'], ['Chiuse', conta.chiusa, 'chiuse']].map(([t, n, p]) => h('button', { type: 'button', class: 'contatore', onclick: () => { PASSO = p; disegna() } }, h('b', {}, n), h('small', {}, t)))),
     ULTIMO ? h('div', { class: 'annulla-barra' }, h('span', {}, `Segnato: ${PER_ID[ULTIMO.id]?.nome ?? ''}`), h('button', { type: 'button', class: 'chip', onclick: annullaUltimo }, 'Annulla')) : null,
     h('label', { class: 'lontani' }, h('input', { type: 'checkbox', checked: ANCHE_LONTANI || null, onchange: ev => { ANCHE_LONTANI = ev.target.checked; disegna() } }), ` Mostra anche i lontani (${lontani}: verso la Valle d'Aosta e verso Torino)`),
@@ -294,6 +303,7 @@ function elenco () {
   return h('main', { class: 'card' },
     h('div', { class: 'capo' }, h('a', { class: 'torna', href: '../' }, ic('indietro'), 'Demo'), h('h1', {}, 'I giri di Sava'),
       h('p', { class: 'sotto' }, `52 strutture fra Ivrea e il Canavese, in 8 giri. Toccane una per la sua scheda: chi è, cosa dire, cosa mostrare, le obiezioni. ${fatte ? `Visitate: ${fatte}.` : ''}`)),
+    barra(h),
     h('p', { class: 'avviso' }, 'Adesso si punta su Instagram, e va fatto bene. Le chiamate e i giri vengono dopo, quando lo dice Marco: intanto le schede servono per studiare le strutture.'),
     h('a', { class: 'pillola forte grande', href: '#instagram' }, ic('cuore'), 'Instagram, per primo: seguo, commento, segno, lo dico a Marco'),
     h('a', { class: 'pillola grande', href: '#chiamate' }, ic('telefono'), 'Le chiamate (vengono dopo)'),
@@ -303,7 +313,7 @@ function elenco () {
         h('li', {}, 'Se dicono sì, segna «Appuntamento» con giorno e ora: gli appuntamenti vanno in cima, in ordine, con la strada.'),
         h('li', {}, 'Se preferiscono guardarlo da soli, manda il messaggio col link della loro demo (solo dopo il sì al telefono).'),
         h('li', {}, 'Cosa portare: in ogni struttura (o nella cassetta) una tessera B&B e un pieghevole; nelle case vacanza anche il biglietto per chi pulisce. Le quantità sono in cima a ogni giro. ', h('a', { href: PIANO, target: '_blank', rel: 'noopener' }, 'Il piano volantinaggio')),
-        h('li', {}, 'All\'appuntamento apri la scheda: cosa dire, «Apri la sua demo», le obiezioni. Poi segna com\'è andata: resta su questo tablet.'))),
+        h('li', {}, 'All\'appuntamento apri la scheda: cosa dire, «Apri la sua demo», le obiezioni. Poi segna com\'è andata: con l\'accesso arriva anche sul computer.'))),
     appuntamenti(),
     h('label', { class: 'cerca' }, ic('cerca'), h('input', { type: 'search', placeholder: 'Cerca una struttura o un paese', value: FILTRO, oninput: e => { FILTRO = e.target.value; const p = e.target.selectionStart; disegna(); const n = R.querySelector('.cerca input'); n.focus(); n.setSelectionRange(p, p) } })),
     TUTTE.map(g => {
@@ -318,7 +328,7 @@ function elenco () {
           LONTANI.has(s.comune) && !ESITI[s.id]?.esito ? h('span', { class: 'esito att' }, 'Lontano') : ESITI[s.id]?.esito ? h('span', { class: 'esito' }, quandoApp(ESITI[s.id]) ? bello(ESITI[s.id].app) : ESITO.find(x => x[0] === ESITI[s.id].esito)?.[1]) : (s.chiusa || s.forseChiusa ? h('span', { class: 'esito att' }, s.chiusa ? 'Chiusa ora' : 'Forse chiusa') : null),
           ic('freccia')))))
     }),
-    h('p', { class: 'piede' }, 'Dati presi dagli elenchi pubblici e da dove le strutture risultano online il 2-12-2026. Cosa usano davvero si chiede. «Com\'è andata» resta solo su questo tablet.'))
+    h('p', { class: 'piede' }, 'Dati presi dagli elenchi pubblici e da dove le strutture risultano online il 2-12-2026. Cosa usano davvero si chiede. «Com\'è andata» è salvato qui e, con l\'accesso di Sava, anche sugli altri suoi dispositivi.'))
 }
 
 function pagina (s) {
@@ -369,4 +379,6 @@ function disegna () {
   R.replaceChildren(s ? pagina(s) : location.hash === '#chiamate' ? chiamate() : location.hash === '#instagram' ? instagram({ h, ic, schedeBB: TUTTE.flatMap(g => g.schede), ridisegna: disegna }) : elenco())
 }
 addEventListener('hashchange', () => { disegna(); scrollTo(0, 0) })
+quandoCambia(disegna)
 disegna()
+avvia()
