@@ -10,7 +10,7 @@
 // Fino al 31-12 non si incassa niente: la prenotazione non costa e non impegna; il modulo da firmare lo manda Sava.
 // Il contatore conta solo prenotazioni vere: un posto si libera solo se Marco annulla la prenotazione dalla casella Alpha.
 
-export const SCADENZA_SCONTO = '2026-12-31' // ultimo giorno con l'avvio Beta a metà
+export const SCADENZA_SCONTO = '2026-12-31' // ultimo giorno con l'avvio Beta gratis
 export const FINE_ALPHA = '2027-03-31'
 export const POSTI_ALPHA = 2
 export const POSTI_BETA = 10
@@ -37,7 +37,8 @@ const tondo = n => Math.round(n)
 export function prezzi (settore, oggi = new Date()) {
   const s = SETTORI[settore]
   const entro = oggi.toISOString().slice(0, 10) <= SCADENZA_SCONTO
-  const scontoAvvio = entro ? 0.5 : 0.3
+  // deciso da Marco il 2-12-2026: avvio gratis per chi prenota entro il 31-12, poi avvio pieno
+  const scontoAvvio = entro ? 1 : 0
   return Object.fromEntries(Object.keys(PACCHETTI).map(k => [k, {
     nome: PACCHETTI[k],
     canone: s.canone[k],
