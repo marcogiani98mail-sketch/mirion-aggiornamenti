@@ -58,6 +58,32 @@ export const SETTORI = [
     ['Da Chocho\'s B&B tecnologico', 'Torinese, da verificare', 'ecobnb.com'],
     ['La Ca D\'Amelio', 'Torinese, da verificare', 'agriturismo.it']
   ] },
+  // 3-12 sera, Marco: «si vai mettigliela nella demo» (ricerca del thread sui gestori di affitti brevi)
+  { k: 'gestori', nome: 'Chi gestisce affitti brevi per altri', perche: 'Mirion B&B per chi ha tanti alloggi: obblighi di ogni alloggio e resoconto ai proprietari in un posto.', voci: [
+    ['Affitti e Affini (Luca Spitale)', 'Ivrea', 'affittieaffini.it'],
+    ['Uno Case Immobiliare (sezione affitti brevi)', 'Ivrea', 'uno-case.it'],
+    ['Check in Check out facile (copre anche Ivrea, Chivasso, Settimo)', 'Torino e provincia, rete', 'checkincheckoutfacile.com'],
+    ['YourHostHelper', 'Venaria Reale', 'yourhosthelper.com'],
+    ['Hostplace (copre Venaria, Collegno, Rivoli)', 'Torino, rete con sede a Vicenza', 'hostplace.it'],
+    ['Happyhostorino (Giada Ruscica, oltre 120 alloggi)', 'Torino', 'happyhostorino.com'],
+    ['Turin Loft & Apartment', 'Torino', 'turinloft.it'],
+    ['GR Property Management (GR Amministrazione)', 'Torino', 'gr-amministrazione.it'],
+    ['Grand Maison', 'Torino', 'grandmaison.it'],
+    ['Maison Métropole', 'Torino (anche Robassomero)', 'maisonmetropole.com'],
+    ['Affitti Brevi Italia – Torino 1', 'Torino', 'affittibreviitalia.it'],
+    ['SystemaCasa', 'Torino', 'systemacasa.com'],
+    ['Dedalo House – Affitti Brevi (Dayana e Denis)', 'Torino', 'Airbnb co-host'],
+    ['Simone (co-host da 9 anni)', 'Torino', 'Airbnb co-host'],
+    ['yHome', 'Torino, da verificare', 'realdigitale.it'],
+    ['Affitti Brevi Torino Sweet Home', 'Torino, da verificare', 'realdigitale.it'],
+    ['Torino Sweet Home', 'Torino, da verificare', 'realdigitale.it'],
+    ['Affitti al Volo', 'Torino, da verificare', 'realdigitale.it'],
+    // Catene nazionali: hanno già il loro software, si seguono solo per vedere cosa promettono.
+    ['Wonderful Italy (catena)', 'Torino', 'realdigitale.it'],
+    ['Cleanbnb (catena)', 'Torino', 'realdigitale.it'],
+    ['Turidea (catena)', 'Torino', 'turidea.net'],
+    ['Atriums Apartments (catena)', 'Torino', 'atriumsapartments.com']
+  ] },
   { k: 'ristoranti', nome: 'Ristoranti e trattorie', perche: 'Prenotazioni, recensioni e turni in un posto.', voci: [
     ['Trattoria Monferrato', 'Ivrea', 'OpenTable'],
     ['La Gusteria', 'Ivrea', 'turismotorino.org'],
