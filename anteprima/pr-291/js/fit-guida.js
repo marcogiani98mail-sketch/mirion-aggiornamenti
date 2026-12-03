@@ -307,13 +307,14 @@ Object.assign(MOVIMENTI, {
   },
   'es:curl-cavo': { ...MOVIMENTI['es:curl'], attrezzo: undefined, cavo: [104, 197], maniglie: true, muscoli: 'Lavorano i bicipiti, tesi per tutto il movimento' },
   'es:estensioni-tricipiti': {
-    a: { anca: [98, 101], busto: 0, piedi: PIEDI, mani: { g: [104, 16], ang: 4 } }, b: { anca: [98, 101], busto: 0, piedi: PIEDI, mani: { g: [104, 16], ang: 196 } },
+    // (3-12, Marco «si bagga»): il gomito resta fermo in alto e l'avambraccio scende DIETRO la testa (prima girava davanti al viso)
+    a: { anca: [98, 101], busto: 0, piedi: PIEDI, gomiti: [[102.6, 15.4]], mani: { g: [102.6, 15.4], ang: 4 } }, b: { anca: [98, 101], busto: 0, piedi: PIEDI, gomiti: [[102.6, 15.4]], mani: { g: [102.6, 15.4], ang: -158 } },
     attrezzo: 'goblet', lati: { braccio: -1 },
     ritmo: RITMO_SCENDI('Giù dietro la nuca', 'Gomiti in alto', 'Distendi', 'Braccia tese'), spinta: 'torna', lavora: ['braccio'], muscoli: 'Lavorano i tricipiti',
   },
   'es:dip-panca': {
     a: { anca: [84, 136], busto: -4, piedi: [[160, 193]], mani: [66, 128] }, b: { anca: [86, 164], busto: -8, piedi: [[160, 193]], mani: [66, 128] },
-    scena: [['piano', 22, 130, 54, 8], ['gamba', 26, 138, 5, 61], ['gamba', 68, 138, 5, 61]], lati: { braccio: -1, gamba: -1 },
+    scena: [['piano', 22, 130, 54, 8], ['gamba', 26, 138, 5, 61], ['gamba', 68, 138, 5, 61]], lati: { braccio: 1, gamba: -1 }, // (3-12, Marco «braccia al contrario»): i gomiti piegano indietro, verso la panca
     ritmo: RITMO_SCENDI('Scendi piegando i gomiti', 'Gomiti a 90 gradi', 'Spingi su', 'Spalle basse'), spinta: 'torna', lavora: ['braccio'], muscoli: 'Lavorano i tricipiti',
   },
   'es:mountain-climber': {
