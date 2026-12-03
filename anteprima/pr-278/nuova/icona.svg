@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Mirion nuova">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#6b4fc4"/>
+  <path d="M15 46V20l17 17 17-17v26" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32" cy="15" r="4" fill="#ffffff"/>
+</svg>
