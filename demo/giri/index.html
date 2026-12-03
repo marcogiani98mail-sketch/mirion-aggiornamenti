@@ -10,50 +10,57 @@
 <link rel="icon" href="../icona-demo.png">
 <link rel="apple-touch-icon" href="../icona-demo.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600&display=swap">
+<!-- stile Mirion del sito (Marco, 3-12 21:33: «tutto con lo stile Mirion del sito», tranne Mirion Fit): i colori di
+     mirionsoftware.com (posti.css) e i suoi caratteri, Bricolage Grotesque e Inter (licenza OFL), copiati in caratteri/ -->
 <style>
-:root { --fondo: #1c1226; --prugna: #2a1838; --testo: #f5eefb; --tenue: #c9b8d9; --sf-1: #9468f0; --sf-2: #c97fdc; --sf-3: #f59cbc; --vetro: rgb(255 255 255 / .07); --bordo: rgb(255 255 255 / .12); --att: #ffcf8a; }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 700; font-display: swap; src: url(caratteri/bricolage-grotesque-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 800; font-display: swap; src: url(caratteri/bricolage-grotesque-latin-800-normal.woff2) format('woff2'); }
+@font-face { font-family: Inter; font-weight: 400; font-display: swap; src: url(caratteri/inter-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: Inter; font-weight: 600; font-display: swap; src: url(caratteri/inter-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: Inter; font-weight: 700; font-display: swap; src: url(caratteri/inter-latin-700-normal.woff2) format('woff2'); }
+</style>
+<style>
+:root { --fondo: #0f0a11; --prugna: #1b151d; --testo: #f4eef6; --tenue: #c9bfcd; --piano: #9a8f9e; --sf-1: #ebacff; --sf-2: #d06ad8; --sf-3: #ffa364; --su: #1a0f1c; --vetro: color-mix(in srgb, #211b23 80%, transparent); --bordo: #3d3440; --att: #ffd59a; --viola: #b666ce; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 html { background: var(--fondo); }
-body { min-height: 100dvh; padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); background: radial-gradient(120% 90% at 50% 0%, var(--prugna), var(--fondo) 70%) fixed; color: var(--testo); font: 400 16px/1.5 "Nunito Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+body { min-height: 100dvh; padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); background: radial-gradient(900px 600px at 85% -10%, color-mix(in srgb, var(--viola) 34%, transparent), transparent 70%), radial-gradient(700px 500px at 105% 40%, color-mix(in srgb, var(--sf-3) 10%, transparent), transparent 70%), radial-gradient(900px 600px at -10% 80%, color-mix(in srgb, #48a0f4 12%, transparent), transparent 70%), var(--fondo); color: var(--testo); font: 400 16px/1.6 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 .luci { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
-.luci i { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(70px); opacity: .28; }
+.luci i { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(70px); opacity: .12; }
 .luci i:nth-child(1) { background: var(--sf-1); left: -18vmax; top: -22vmax; animation: va 22s ease-in-out infinite alternate; }
 .luci i:nth-child(2) { background: var(--sf-3); right: -24vmax; bottom: -26vmax; animation: va 26s ease-in-out infinite alternate-reverse; }
 @keyframes va { to { transform: translate3d(6vmax, 4vmax, 0) scale(1.12); } }
 @keyframes entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .luci i, .card { animation: none !important; } }
 #radice { position: relative; z-index: 1; display: grid; place-items: start center; }
-.card { width: min(980px, 100%); padding: clamp(20px, 4vw, 40px); background: linear-gradient(180deg, rgb(255 255 255 / .09), rgb(255 255 255 / .03)); border: 1px solid var(--bordo); border-radius: 30px; backdrop-filter: blur(24px) saturate(1.2); -webkit-backdrop-filter: blur(24px) saturate(1.2); box-shadow: 0 30px 80px rgb(0 0 0 / .35); animation: entra .7s cubic-bezier(.2, .8, .2, 1) both; }
+.card { width: min(980px, 100%); padding: clamp(20px, 4vw, 40px); background: color-mix(in srgb, var(--prugna) 74%, transparent); border: 1px solid var(--bordo); border-radius: 20px; backdrop-filter: blur(24px) saturate(1.2); -webkit-backdrop-filter: blur(24px) saturate(1.2); box-shadow: 0 30px 80px rgb(0 0 0 / .35); animation: entra .7s cubic-bezier(.2, .8, .2, 1) both; }
 svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-h1 { margin: 6px 0 0; font: 800 clamp(26px, 3.4vw, 34px)/1.15 Nunito, system-ui, sans-serif; }
-h2 { margin: 0; font: 800 19px/1.25 Nunito, system-ui, sans-serif; }
-h3 { margin: 0 0 8px; font: 800 13px Nunito, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--sf-3); }
+h1 { margin: 6px 0 0; font: 800 clamp(26px, 3.4vw, 34px)/1.15 "Bricolage Grotesque", system-ui, sans-serif; }
+h2 { margin: 0; font: 800 19px/1.25 "Bricolage Grotesque", system-ui, sans-serif; }
+h3 { margin: 0 0 8px; font: 800 13px "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--piano); }
 .sotto { margin: 6px 0 0; color: var(--tenue); }
 .tenue { margin: 2px 0 0; color: var(--tenue); font-size: 14px; }
 a { color: inherit; }
-.torna { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font: 700 15px Nunito, system-ui, sans-serif; color: var(--tenue); }
+.torna { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font: 700 15px "Bricolage Grotesque", system-ui, sans-serif; color: var(--tenue); }
 .strade { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.pillola { display: inline-flex; align-items: center; gap: 7px; padding: 9px 15px; border-radius: 999px; background: rgb(255 255 255 / .1); text-decoration: none; font: 700 15px Nunito, system-ui, sans-serif; white-space: nowrap; }
-.pillola.forte { color: #fff; background: linear-gradient(90deg in oklch, var(--sf-1), var(--sf-2) 55%, var(--sf-3)); }
-.come { margin-top: 18px; padding: 14px 18px; border-radius: 18px; background: var(--vetro); border: 1px solid rgb(255 255 255 / .08); }
+.pillola { display: inline-flex; align-items: center; gap: 7px; padding: 9px 15px; border-radius: 999px; background: #2a222c; text-decoration: none; font: 700 15px "Bricolage Grotesque", system-ui, sans-serif; white-space: nowrap; }
+.pillola.forte { color: var(--su); background: linear-gradient(90deg, var(--sf-1), var(--sf-3)); }
+.come { margin-top: 18px; padding: 14px 18px; border-radius: 18px; background: var(--vetro); border: 1px solid var(--bordo); }
 .come ol { margin: 6px 0 0; padding-left: 20px; color: var(--tenue); display: grid; gap: 4px; }
-.cerca { display: flex; align-items: center; gap: 10px; margin: 20px 0 6px; padding: 12px 16px; border-radius: 18px; background: var(--vetro); border: 1px solid rgb(255 255 255 / .08); color: var(--tenue); }
+.cerca { display: flex; align-items: center; gap: 10px; margin: 20px 0 6px; padding: 12px 16px; border-radius: 18px; background: var(--vetro); border: 1px solid var(--bordo); color: var(--tenue); }
 .cerca input { flex: 1; min-width: 0; border: 0; background: none; color: var(--testo); font: inherit; outline: none; }
 .giro { margin-top: 22px; }
 .giro-testa { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
 .giro-testa .strade { margin-top: 0; }
 .righe { display: grid; gap: 6px; margin-top: 10px; }
-.riga, .scheda-pag { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--vetro); border: 1px solid rgb(255 255 255 / .06); text-decoration: none; transition: background .3s; -webkit-tap-highlight-color: transparent; }
-.riga:hover, .scheda-pag:hover { background: rgb(255 255 255 / .12); }
+.riga, .scheda-pag { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--vetro); border: 1px solid var(--bordo); text-decoration: none; transition: background .3s; -webkit-tap-highlight-color: transparent; }
+.riga:hover, .scheda-pag:hover { background: #2a222c; }
 .riga.fatta { opacity: .7; }
-.num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 800 14px Nunito, system-ui, sans-serif; color: #fff; background: linear-gradient(135deg, var(--sf-1), var(--sf-3)); }
+.num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 800 14px "Bricolage Grotesque", system-ui, sans-serif; color: var(--su); background: linear-gradient(135deg, var(--sf-1), var(--sf-3)); }
 .testo { flex: 1; min-width: 0; display: grid; }
-.testo b { font: 700 16px Nunito, system-ui, sans-serif; }
+.testo b { font: 700 16px "Bricolage Grotesque", system-ui, sans-serif; }
 .testo small { color: var(--tenue); font-size: 14px; }
-.esito { flex: none; font: 700 13px Nunito, system-ui, sans-serif; padding: 4px 10px; border-radius: 999px; background: rgb(159 240 194 / .16); color: #9ff0c2; }
+.esito { flex: none; font: 700 13px "Bricolage Grotesque", system-ui, sans-serif; padding: 4px 10px; border-radius: 999px; background: rgb(159 240 194 / .16); color: #9ff0c2; }
 .esito.att { background: rgb(255 207 138 / .16); color: var(--att); }
 .sincro { margin: 16px 0 0; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--bordo); background: var(--vetro); display: grid; gap: 10px; }
 .sincro.dentro { border-color: rgb(140 220 170 / .35); }
@@ -70,15 +77,15 @@ a { color: inherit; }
 .frase { margin: 0 0 10px; padding: 12px 14px; border-radius: 16px; background: var(--vetro); border-left: 3px solid var(--sf-2); }
 .mostra { display: grid; gap: 8px; }
 .obiezioni { display: grid; gap: 8px; }
-details { border-radius: 16px; background: var(--vetro); border: 1px solid rgb(255 255 255 / .06); }
-summary { cursor: pointer; padding: 12px 16px; font: 700 16px Nunito, system-ui, sans-serif; list-style: none; }
+details { border-radius: 16px; background: var(--vetro); border: 1px solid var(--bordo); }
+summary { cursor: pointer; padding: 12px 16px; font: 700 16px "Bricolage Grotesque", system-ui, sans-serif; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary::after { content: '+'; float: right; color: var(--tenue); }
 details[open] summary::after { content: '−'; }
 details p { margin: 0; padding: 0 16px 14px; color: var(--tenue); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { border: 1px solid var(--bordo); background: var(--vetro); color: var(--testo); padding: 9px 14px; border-radius: 999px; font: 700 14px Nunito, system-ui, sans-serif; cursor: pointer; }
-.chip[aria-pressed="true"] { color: #fff; border-color: transparent; background: linear-gradient(90deg in oklch, var(--sf-1), var(--sf-3)); }
+.chip { border: 1px solid var(--bordo); background: var(--vetro); color: var(--testo); padding: 9px 14px; border-radius: 999px; font: 700 14px "Bricolage Grotesque", system-ui, sans-serif; cursor: pointer; }
+.chip[aria-pressed="true"] { color: var(--su); border-color: transparent; background: linear-gradient(90deg, var(--sf-1), var(--sf-3)); }
 .nota-esito { width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--bordo); background: var(--vetro); color: var(--testo); font: inherit; resize: vertical; }
 .campo-app { display: grid; gap: 4px; margin-top: 10px; }
 .campo-app input { padding: 10px 14px; border-radius: 14px; border: 1px solid var(--bordo); background: var(--vetro); color: var(--testo); font: inherit; color-scheme: dark; }
@@ -88,29 +95,29 @@ details p { margin: 0; padding: 0 16px 14px; color: var(--tenue); }
 .porta a { color: inherit; text-decoration: underline; }
 .pillola.grande { margin-top: 16px; padding: 14px 20px; font-size: 16px; white-space: normal; }
 .contatori { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }
-.contatore { display: grid; gap: 2px; padding: 12px; border-radius: 18px; border: 1px solid rgb(255 255 255 / .08); background: var(--vetro); color: var(--testo); font: inherit; text-align: left; cursor: pointer; }
-.contatore b { font: 800 26px Nunito, system-ui, sans-serif; }
+.contatore { display: grid; gap: 2px; padding: 12px; border-radius: 18px; border: 1px solid var(--bordo); background: var(--vetro); color: var(--testo); font: inherit; text-align: left; cursor: pointer; }
+.contatore b { font: 800 26px "Bricolage Grotesque", system-ui, sans-serif; }
 .contatore small { color: var(--tenue); font-size: 13px; }
 .passi { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 12px; }
-.passo { padding: 9px 15px; border-radius: 999px; border: 1px solid var(--bordo); background: none; color: var(--tenue); font: 700 15px Nunito, system-ui, sans-serif; cursor: pointer; }
-.passo[aria-selected="true"] { color: #fff; border-color: transparent; background: linear-gradient(90deg in oklch, var(--sf-1), var(--sf-2) 55%, var(--sf-3)); }
+.passo { padding: 9px 15px; border-radius: 999px; border: 1px solid var(--bordo); background: none; color: var(--tenue); font: 700 15px "Bricolage Grotesque", system-ui, sans-serif; cursor: pointer; }
+.passo[aria-selected="true"] { color: var(--su); border-color: transparent; background: linear-gradient(90deg, var(--sf-1), var(--sf-3)); }
 .chiamata { flex-wrap: wrap; }
 .chiamata .testo { flex: 1 1 220px; text-decoration: none; }
 .azioni { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .azioni .chip { text-decoration: none; }
-.chip.si { color: #fff; background: linear-gradient(90deg in oklch, var(--sf-1), var(--sf-3)); border-color: transparent; }
+.chip.si { color: var(--su); background: linear-gradient(90deg, var(--sf-1), var(--sf-3)); border-color: transparent; }
 .azioni input { padding: 8px 10px; border-radius: 12px; border: 1px solid var(--bordo); background: var(--vetro); color: var(--testo); font: inherit; color-scheme: dark; }
 .vuoto { margin: 12px 0; padding: 16px; border-radius: 16px; background: var(--vetro); color: var(--tenue); }
 @media (max-width: 560px) { .contatori { grid-template-columns: repeat(2, 1fr); } }
 .annulla-barra { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding: 10px 14px; border-radius: 16px; background: rgb(255 207 138 / .12); color: var(--att); }
 .chip.annulla { color: var(--att); border-color: rgb(255 207 138 / .4); }
 .lontani { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--tenue); font-size: 14px; }
-.giorno { margin-top: 18px; padding: 14px; border-radius: 20px; background: rgb(255 255 255 / .03); border: 1px solid rgb(255 255 255 / .06); }
+.giorno { margin-top: 18px; padding: 14px; border-radius: 20px; background: color-mix(in srgb, var(--prugna) 60%, transparent); border: 1px solid var(--bordo); }
 .giorno h3 { text-transform: none; letter-spacing: .02em; font-size: 15px; }
 .messaggio { margin: 0 16px 10px !important; white-space: pre-line; overflow-wrap: anywhere; }
 button.pillola { border: 0; color: var(--testo); cursor: pointer; }
-.prossima { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 24px; text-decoration: none; font: 700 16px Nunito, system-ui, sans-serif; color: var(--sf-3); }
-.piede { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid rgb(255 255 255 / .08); color: var(--tenue); font-size: 14px; }
+.prossima { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 24px; text-decoration: none; font: 700 16px "Bricolage Grotesque", system-ui, sans-serif; color: var(--sf-3); }
+.piede { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--bordo); color: var(--tenue); font-size: 14px; }
 @media (max-width: 760px) { .due { grid-template-columns: 1fr; } }
 
 .nota-ig { display: block; color: var(--att) !important; }
@@ -131,6 +138,15 @@ h3 + .form-ig { padding: 0; margin-bottom: 10px; }
 .metodo-corpo { padding: 0 16px 14px; }
 .metodo-passi { margin: 0; padding-left: 20px; color: var(--tenue); display: grid; gap: 6px; }
 .metodo-passi b { color: var(--testo); }
+.livelli { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.livello { display: grid; gap: 6px; align-content: start; padding: 14px; border-radius: 18px; background: var(--vetro); border: 1px solid var(--bordo); }
+.livello.ora { border-color: var(--viola); background: linear-gradient(160deg, color-mix(in srgb, var(--viola) 22%, var(--prugna)), var(--prugna)); }
+.livello b { font: 800 17px "Bricolage Grotesque", system-ui, sans-serif; }
+.livello small { color: var(--tenue); font-size: 14px; }
+.livello ul { margin: 0; padding-left: 18px; color: var(--tenue); font-size: 14px; display: grid; gap: 3px; }
+.liv-n { font: 800 12px "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--piano); }
+.liv-serve { border-top: 1px solid var(--bordo); padding-top: 6px; }
+@media (max-width: 760px) { .livelli { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
