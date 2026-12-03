@@ -556,6 +556,19 @@ a.bot { text-decoration: none; }
 .bnb-avvio-segno .ic { width: 14px; height: 14px; }
 @media (max-width: 760px) { .bnb-avvio-passi li { flex-wrap: wrap; } .bnb-avvio-passi .azioni { flex-basis: 100%; justify-content: flex-start; padding-left: 36px; } }
 
+/* la guida dei primi giorni (bnb-accompagna.js): il primo ospite passo per passo e «Mirion ti accompagna» */
+.bnb-avvio-passi li.adesso { background: color-mix(in srgb, var(--t) 10%, transparent); border-radius: var(--r2); padding: 10px 8px; }
+.bnb-avvio-passi li.adesso .bnb-avvio-segno { box-shadow: 0 0 0 4px color-mix(in srgb, var(--t) 25%, transparent); }
+.bnb-avvio-passi li:not(.fatto):not(.adesso) .testo b { color: var(--sub); font-weight: 500; }
+.bnb-guida-consigli { margin: 0 0 14px; padding: 12px 16px 14px; border-radius: var(--r2); background: var(--vetro); border: 1px solid rgba(255,255,255,.08); display: grid; gap: 8px; }
+.bnb-guida-cima { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .bnb-guida-cima .sopra { margin: 0; }
+.bnb-consiglio { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.06); }
+.bnb-consiglio .testo { flex: 1; min-width: 0; } .bnb-consiglio .testo b { display: block; } .bnb-consiglio .testo small { color: var(--sub); display: block; margin-top: 2px; }
+.bnb-consiglio .azioni { display: flex; gap: 6px; flex: none; }
+.bnb-consiglio.urgente .icona-tonda { background: color-mix(in srgb, #e05a5a 22%, transparent); color: #ff8a8a; }
+.bnb-avvio-cima .quieto { white-space: nowrap; }
+@media (max-width: 760px) { .bnb-avvio-cima { flex-wrap: wrap; } .bnb-consiglio { flex-wrap: wrap; } .bnb-consiglio .azioni { flex-basis: 100%; padding-left: 52px; } }
+
 /* pezzo 4: messaggi agli ospiti */
 .bnb-lingue { display: flex; flex-wrap: wrap; gap: 6px; }
 .bnb-testo { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px 14px; border-radius: var(--r2); background: var(--vetro); font-size: 14px; line-height: 1.5; }

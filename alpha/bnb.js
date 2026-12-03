@@ -8,6 +8,7 @@
 import { METODI, BOLLO_SOPRA, mese as conti, istat, resocontoCsv, istatCsv, tassaDi, contiDi, chiaveComune, tondo, prossimaRicevuta } from './bnb-soldi.js'
 import { LINGUE, TIPI, TESTI, daMandare, messaggio, mancaAlloggio, riepilogo } from './bnb-messaggi.js'
 import { rifaiPrimiPassi } from './bnb-avvio.js'
+import { riquadriGuida } from './bnb-accompagna.js'
 
 const FONTE = { airbnb: ['Airbnb', 'airbnb'], booking: ['Booking', 'booking'], vrbo: ['Vrbo', 'vrbo'], smoobu: ['Smoobu', 'altro'], google: ['Google', 'altro'], altro: ['Altro', 'altro'], mano: ['Diretta', 'mano'] }
 const nomeFonte = f => (FONTE[f] ?? FONTE.altro)[0]
@@ -103,6 +104,7 @@ export function pPrenotazioni (x) {
     testa('Prenotazioni', `Tutti i portali in un calendario solo · letto ${fa(quando)}`,
       x.assist ? null : el('button', { class: 'quieto', type: 'button', disabled: LEGGE || !collegati, onclick: () => leggiCalendari(x) }, ic('arrows-clockwise'), LEGGE ? 'Leggo i calendari…' : 'Aggiorna adesso')),
     avvioGuidato(x),
+    riquadriGuida(x, apriDa(x)),
     doppie.map(d => {
       const a = perId[d.a], b = perId[d.b]
       return el('div', { class: 'bnb-doppia', role: 'alert' }, el('div', { class: 'icona-tonda' }, ic('warning')),
@@ -126,6 +128,15 @@ export function pPrenotazioni (x) {
       tit ? el('button', { class: 'quieto', type: 'button', onclick: () => { const nome = `Alloggio ${alloggi.length + 1}`; x.cambia(d => { d.raccolte ??= {}; (d.raccolte.alloggi ??= []).push({ id: Date.now().toString(36), nome, posti: 2, ical: [], creato: new Date().toISOString() }) }); APERTO = null } }, ic('plus'), 'Aggiungi un alloggio') : null)
   ]
 }
+
+// le azioni della guida dei primi giorni (bnb-accompagna.js): aprono la schedina, il messaggio o l'alloggio qui sotto e ci portano lì
+const scorri = id => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60)
+const apriDa = x => ({
+  schedina: id => { SCHEDA = id; x.disegna(); scorri('schedina-' + id) },
+  messaggio: id => { MSG = id; const v = daMandare(x.DATI, x.oggiISO(), new Date().getHours()).find(y => y.id === id); if (v && ['schedina', 'promemoria'].includes(v.tipo) && !LINK_OSP[v.arrivo.id]) chiediLink(x, v.arrivo); x.disegna(); scorri('msg-' + id) },
+  alloggio: id => { APERTO = id; x.disegna(); scorri('alloggio-' + id) },
+  incassi: () => { location.hash = 'incassi' }
+})
 
 const numero = (x, n, t, i, attenzione = false) => x.el('div', { class: 'bnb-numero' + (attenzione ? ' attenzione' : '') }, x.ic(i), x.el('b', { testo: String(n) }), x.el('span', { testo: t }))
 const riga = (x, i, t, s, colore, pill) => x.el('div', { class: 'voce-riga' }, x.el('div', { class: 'icona-tonda' }, x.ic(i)), x.el('div', { class: 'testo' }, x.el('b', { testo: t }), x.el('small', { testo: s })), pill ? x.el('span', { class: 'etichetta ' + colore, testo: pill }) : null)
@@ -266,7 +277,7 @@ function rigaSchedina (x, a, oggi) {
   const urgente = a.arrivo <= oggi
   const scade = piu(a.arrivo, 1)
   const persone = a.ospiti?.length ? `${a.ospiti.length} ${a.ospiti.length === 1 ? 'ospite scritto' : 'ospiti scritti'}` : a.persone ? `${a.persone} persone` : null
-  return el('div', { class: 'bnb-schedina' },
+  return el('div', { class: 'bnb-schedina', id: 'schedina-' + a.id },
     el('div', { class: 'voce-riga', role: 'button', tabindex: '0', 'aria-expanded': String(aperta), onclick: () => { SCHEDA = aperta ? null : a.id; x.disegna() }, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); SCHEDA = aperta ? null : a.id; x.disegna() } } },
       el('div', { class: 'icona-tonda' }, ic(a.ospiti?.length ? 'users-three' : 'paper-plane-tilt')),
       el('div', { class: 'testo' }, el('b', { testo: a.ospite }), el('small', { testo: [a.alloggio, `arriva ${dataBella(a.arrivo)}`, persone].filter(Boolean).join(' · ') })),
@@ -415,7 +426,7 @@ function rigaMessaggio (x, v, oggi) {
   const quando = v.tipo === 'recensione' ? `partito ${dataBella(a.partenza)}` : a.arrivo === oggi ? 'arriva oggi' : `arriva ${dataBella(a.arrivo)}`
   const urgente = ['istruzioni', 'promemoria'].includes(v.tipo) || (v.tipo === 'schedina' && a.arrivo <= oggi)
   const apri = () => { MSG = aperto ? null : v.id; if (MSG && ['schedina', 'promemoria'].includes(v.tipo) && !LINK_OSP[a.id]) chiediLink(x, a); x.disegna() }
-  return el('div', { class: 'bnb-schedina bnb-msg' },
+  return el('div', { class: 'bnb-schedina bnb-msg', id: 'msg-' + v.id },
     el('div', { class: 'voce-riga', role: 'button', tabindex: '0', 'aria-expanded': String(aperto), onclick: apri, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apri() } } },
       el('div', { class: 'icona-tonda' }, ic({ benvenuto: 'messaggio', schedina: 'paper-plane-tilt', promemoria: 'bell', istruzioni: 'lock-open', recensione: 'sparkle' }[v.tipo] ?? 'messaggio')),
       el('div', { class: 'testo' }, el('b', { testo: `${TIPI[v.tipo].nome} · ${a.ospite}` }), el('small', { testo: [a.alloggio, quando, LINGUE[MSG_LINGUA[v.id] ?? v.lingua]].join(' · ') })),
