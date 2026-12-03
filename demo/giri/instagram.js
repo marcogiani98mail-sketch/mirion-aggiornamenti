@@ -2,7 +2,7 @@
 // prima che la persona ci segua e anche quando ci segue cosa fare»; «lui fa tutto il lavoro organico, lo comunica a me e io faccio
 // storie, post e reel»). Sava segue, mette like, commenta, segna qui com'è andata; «Per Marco» raccoglie cosa dire a Marco.
 // Con l'accesso di Sava è uguale su computer e tablet. Niente parte da solo: i messaggi li manda Sava, a mano, uno per volta.
-import { SETTORI, CERCA } from './contatti-ig.js?v=2026-12-03h'
+import { SETTORI, CERCA } from './contatti-ig.js?v=2026-12-03t'
 import { registra, cambiato, barra } from './sincro.js?v=2026-12-03s'
 
 const MEMO = 'mirion-demo:instagram'

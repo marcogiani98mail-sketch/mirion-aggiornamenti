@@ -4,7 +4,7 @@
 // obiezioni probabili con la risposta, la strada su Google Maps, e «Com'è andata» che con l'accesso di Sava resta uguale su computer e tablet.
 // Tutto si ricava da dati pubblici (dati.js): niente telefoni né nomi di persone. Le risposte seguono il «Copione di Sava» del cervello.
 import { GIRI } from './dati.js?v=2026-12-03h'
-import { instagram } from './instagram.js?v=2026-12-03s'
+import { instagram } from './instagram.js?v=2026-12-03t'
 import { registra, cambiato, barra, avvia, quandoCambia } from './sincro.js?v=2026-12-03s'
 
 const DEMO = '../tessera/'
