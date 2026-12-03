@@ -135,7 +135,7 @@ async function server (metodo, percorso, corpo, { grezzo = false } = {}) {
 }
 
 // ── i dati del cliente: una copia qui, salvata sul server con la versione ─────
-const VUOTI = () => ({ task: [], eventi: [], clienti: [], movimenti: [], note: [], preventivi: [], listino: '', tema: 'prugna', tuo: '#7fd1c7', tuo2: null, luci: 'morbide' })
+const VUOTI = () => ({ task: [], eventi: [], clienti: [], movimenti: [], note: [], preventivi: [], listino: '', tema: 'sito', tuo: '#7fd1c7', tuo2: null, luci: 'morbide' })
 let DATI = VUOTI(), VERSIONE = 0, IO = null, salvataggio = null
 async function caricaDati () {
   const d = await server('GET', '/dati')
@@ -164,15 +164,19 @@ async function salvaOra () {
 }
 
 // ── i colori (4 proposte + «La tua», come in Fit) ────────────────────────────
-const TEMI = { prugna: ['#c58cff', '#ff9ec7', '#2a1736'], mare: ['#7cc4ff', '#9b8cff', '#16213a'], salvia: ['#8fdcb4', '#d7e98a', '#16281f'], ambra: ['#ffc37a', '#ff8f8f', '#2e1a1a'] }
+const TEMI = { sito: ['#ebacff', '#ffa364', '#0f0a11'], prugna: ['#c58cff', '#ff9ec7', '#2a1736'], mare: ['#7cc4ff', '#9b8cff', '#16213a'], salvia: ['#8fdcb4', '#d7e98a', '#16281f'], ambra: ['#ffc37a', '#ff8f8f', '#2e1a1a'] }
 function scuro (hex, quanto = .82) { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(x => Math.round(x * (1 - quanto) + 20 * quanto)); return '#' + c.map(x => x.toString(16).padStart(2, '0')).join('') }
 // i colori del titolare stanno nei dati (li ritrova su ogni computer); quelli di chi è nella squadra restano nel suo browser
 let MIEI = null
-const colori = () => { if (IO?.ruolo && IO.ruolo !== 'titolare') return (MIEI ??= { tema: 'prugna', tuo: '#7fd1c7', tuo2: null, luci: 'morbide', ...(leggi('colori') ?? {}) }); return DATI }
+const colori = () => { if (IO?.ruolo && IO.ruolo !== 'titolare') return (MIEI ??= { tema: 'sito', tuo: '#7fd1c7', tuo2: null, luci: 'morbide', ...(leggi('colori') ?? {}) }); return DATI }
 const salvaColori = () => { if (IO?.ruolo && IO.ruolo !== 'titolare') tieni('colori', MIEI); else salva() }
+// Marco 3-12-2026: «tutto con lo stile mirion del sito»: «Sito» (i colori e i caratteri di mirionsoftware.com) è il tema di partenza;
+// chi aveva Prugna solo perché era quello di prima passa a Sito, chi l'ha scelto apposta (temaScelto) lo tiene
+const temaDi = C => (C.tema === 'prugna' && !C.temaScelto) || !(C.tema === 'tuo' || TEMI[C.tema]) ? 'sito' : C.tema
 function applicaTema () {
-  const C = colori()
-  const [t, t2, fondo] = C.tema === 'tuo' ? [C.tuo, C.tuo2 || `color-mix(in srgb, ${C.tuo} 60%, white)`, scuro(C.tuo)] : TEMI[C.tema] ?? TEMI.prugna
+  const C = colori(), tema = temaDi(C)
+  const [t, t2, fondo] = tema === 'tuo' ? [C.tuo, C.tuo2 || `color-mix(in srgb, ${C.tuo} 60%, white)`, scuro(C.tuo)] : TEMI[tema]
+  document.documentElement.dataset.tema = STILE_MIRION ? 'mirion' : tema
   const s = document.documentElement.style
   if (STILE_MIRION) { s.setProperty('--t', '#8a6cef'); s.setProperty('--t2', '#c4b5fd'); s.setProperty('--fondo', '#151829'); s.setProperty('--luci', '0'); return }
   s.setProperty('--t', t); s.setProperty('--t2', t2); s.setProperty('--fondo', fondo)
@@ -1345,7 +1349,7 @@ function pannelloColori ({ largo = false } = {}) {
   function ridisegna () {
     const D = colori()
     const tuo = D.tema === 'tuo'
-    const proposta = (k, [a, b], nome) => el('button', { class: 'tema', type: 'button', 'aria-pressed': String(D.tema === k), onclick: () => tocca(d => { d.tema = k }) },
+    const proposta = (k, [a, b], nome) => el('button', { class: 'tema', type: 'button', 'aria-pressed': String(temaDi(D) === k), onclick: () => tocca(d => { d.tema = k; d.temaScelto = true }) },
       el('span', { class: 'campione', style: { background: `linear-gradient(135deg, ${a}, ${b})` } }), el('small', { testo: nome }))
     const tinta = (c, chiave) => el('button', { class: 'tinta', type: 'button', 'aria-label': 'Colore ' + c, 'aria-pressed': String(tuo && (D[chiave] || '') === c), style: { background: c }, onclick: () => tocca(d => { d.tema = 'tuo'; d[chiave] = c }) })
     const scorri = el('input', { class: 'tonalita', type: 'range', min: 0, max: 359, value: tonalitaDi(D.tuo), 'aria-label': 'Tonalità del tuo colore',
@@ -1354,7 +1358,7 @@ function pannelloColori ({ largo = false } = {}) {
     const luce = (k, t) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String((D.luci ?? 'morbide') === k), onclick: () => tocca(d => { d.luci = k }) }, t)
     box.replaceChildren(
       el('div', { class: 'sopra', testo: 'Le proposte' }),
-      el('div', { class: 'temi' }, proposta('prugna', TEMI.prugna, 'Prugna'), proposta('mare', TEMI.mare, 'Mare'), proposta('salvia', TEMI.salvia, 'Salvia'), proposta('ambra', TEMI.ambra, 'Ambra'),
+      el('div', { class: 'temi' }, proposta('sito', TEMI.sito, 'Sito'), proposta('prugna', TEMI.prugna, 'Prugna'), proposta('mare', TEMI.mare, 'Mare'), proposta('salvia', TEMI.salvia, 'Salvia'), proposta('ambra', TEMI.ambra, 'Ambra'),
         el('button', { class: 'tema tuo', type: 'button', 'aria-pressed': String(tuo), onclick: () => tocca(d => { d.tema = 'tuo' }) }, el('span', { class: 'campione', style: { background: `linear-gradient(135deg, ${D.tuo}, ${D.tuo2 || D.tuo})` } }), el('small', { testo: 'La tua' }))),
       el('div', { class: 'sopra', testo: 'Il tuo colore' }),
       el('div', { class: 'tinte' }, TINTE.map(c => tinta(c, 'tuo'))),
@@ -1717,7 +1721,7 @@ function compilaComeCliente () {
 }
 // «La vostra, da zero» torna vuota: dati, file e installazione (i colori restano)
 async function azzeraVoi () {
-  DATI = { ...VUOTI(), tema: DATI.tema, tuo: DATI.tuo, tuo2: DATI.tuo2, luci: DATI.luci }; salva()
+  DATI = { ...VUOTI(), tema: DATI.tema, temaScelto: DATI.temaScelto, tuo: DATI.tuo, tuo2: DATI.tuo2, luci: DATI.luci }; salva()
   try { const r = await server('GET', '/file?cartella='); for (const v of r.voci) await server('POST', '/file/elimina', { percorso: v.nome }) } catch {}
   ANTEPRIME.clear(); nuovoBenv()
 }

@@ -563,3 +563,29 @@ a.bot { text-decoration: none; }
 .bnb-testo-edit { width: 100%; min-height: 160px; resize: vertical; font: inherit; line-height: 1.45; }
 .bnb-testi { margin-top: 12px; display: grid; gap: 10px; }
 .bnb-firma { margin-bottom: 8px; }
+
+/* Il tema «Sito» (Marco, 3-12-2026: «tutto con lo stile mirion del sito»), quello di partenza: i colori e i caratteri di
+   mirionsoftware.com, nero caldo, lilla/rosa/arancio, titoli Bricolage Grotesque e testo Inter (OFL, in caratteri/). Gli altri
+   temi restano come prima. app.js mette data-tema sull'html. */
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 500; font-display: swap; src: url(caratteri/bricolage-grotesque-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 700; font-display: swap; src: url(caratteri/bricolage-grotesque-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 800; font-display: swap; src: url(caratteri/bricolage-grotesque-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(caratteri/inter-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url(caratteri/inter-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url(caratteri/inter-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url(caratteri/inter-latin-700-normal.woff2) format("woff2"); }
+:root[data-tema="sito"] {
+  --carta: #1b151d; --rosa: #d06ad8; --viola: #b666ce; --azzurro: #48a0f4;
+  --ink: #f4eef6; --sub: #c9bfcd; --tenue: #9a8f9e;
+  --vetro: rgba(27,21,29,.72); --vetro2: rgba(61,52,64,.55); --bordo: #3d3440;
+}
+:root[data-tema="sito"] body { font-family: "Inter", "Segoe UI", system-ui, sans-serif; font-size: 15px; }
+:root[data-tema="sito"] :is(h1, h2, h3, .marchio, .numero b) { font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; letter-spacing: -.02em; }
+:root[data-tema="sito"] .card { background: rgba(27,21,29,.78); border-color: #3d3440; box-shadow: 0 24px 70px rgba(0,0,0,.45); }
+:root[data-tema="sito"] .luci i { opacity: .28; }
+:root[data-tema="sito"] .luci i:nth-child(1) { background: radial-gradient(circle, var(--viola), transparent 65%); }
+:root[data-tema="sito"] .luci i:nth-child(2) { background: radial-gradient(circle, var(--t2), transparent 65%); opacity: .16; }
+:root[data-tema="sito"] .luci i:nth-child(3) { background: radial-gradient(circle, var(--azzurro), transparent 65%); opacity: .12; }
+:root[data-tema="sito"] :is(.bot, .chip[aria-pressed="true"], .interruttore[aria-checked="true"], .progresso i) {
+  background: linear-gradient(90deg, var(--t), var(--rosa) 50%, var(--t2)); color: #1a0f1c; border-color: transparent; }
+:root[data-tema="sito"] .sopra { letter-spacing: .14em; }
