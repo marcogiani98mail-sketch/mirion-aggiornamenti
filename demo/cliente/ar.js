@@ -8,6 +8,13 @@ export default {
   inizio: () => ({ prev: 'nuovo', richieste: [], tipo: 'guasto', urg: 'settimana', foto: 0, arriva: false, manut: false }),
   notifiche: () => [{ t: 'Nuovo preventivo', s: 'Caldaia a condensazione: guardalo e accettalo nell\'app.', quando: 'ieri, 18:40' }],
   ciao: () => 'Buongiorno signora Ferrero. Ha un preventivo da guardare.',
+  guida: [
+    { scheda: 'casa', t: 'Il lavoro a che punto è', d: 'Il cliente vede da solo dove siete arrivati: sopralluogo, preventivo, lavori. Meno telefonate per chiedere.' },
+    { scheda: 'prev', t: 'Il preventivo da accettare', d: 'Il preventivo arriva nell\'app, chiaro, riga per riga. Il cliente lo accetta e sceglie il giorno.', fai: 'Toccate «Accetta» e poi «Accetto e fisso i lavori».' },
+    { scheda: 'casa', t: 'Il tecnico sta arrivando', d: 'Il giorno dei lavori il cliente sa quando arrivate.', fai: 'Toccate «Simula: il tecnico sta arrivando».' },
+    { scheda: 'chiedi', t: 'Una richiesta nuova', d: 'Il cliente sceglie il tipo di problema, aggiunge le foto e l\'urgenza. A voi arriva tutto in una casella.', fai: 'Scegliete «Perdita d\'acqua» e toccate «Manda la richiesta».' },
+    { scheda: 'impianto', t: 'Il libretto dell\'impianto', d: 'Caldaia, documenti e manutenzione annuale, che il cliente prenota da solo quando glielo ricordate.' }
+  ],
   schede: [
     { id: 'casa', nome: 'Home', icona: 'house', vista: home },
     { id: 'chiedi', nome: 'Chiedi', icona: 'plus', vista: chiedi },

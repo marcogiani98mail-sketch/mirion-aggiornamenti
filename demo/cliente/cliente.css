@@ -141,3 +141,58 @@ label.campo { display: grid; gap: 4px; font-size: 12.5px; color: var(--sub); fon
 .demo-nota { text-align: center; font-size: 11.5px; color: var(--tenue); margin: 4px 0 0; }
 @media (prefers-reduced-motion: reduce) { .velo, .foglio, .avviso, .notifica { animation: none; } }
 .doc .r span:last-child { white-space: nowrap; }
+
+/* 3-12-2026 sera, Marco: «fale stile Mirion». Le app dei clienti prendono lo stile di Mirion e del sito: fondo nero caldo con le
+   luci viola e arancio, vetro, il gradiente lilla, rosa e arancio con il testo scuro sopra. Il nome resta quello dell'attività. */
+:root {
+  --a: #ebacff; --a2: #ffa364; --grad: linear-gradient(90deg, #ebacff, #d06ad8 50%, #ffa364); --af: rgba(182,102,206,.18);
+  --fondo: #0f0a11; --carta: rgba(27,21,29,.78); --ink: #f4eef6; --sub: #c9bfcd; --tenue: #9a8f9e; --bordo: #3d3440;
+  --ok: #9ff0c2; --ok-f: rgba(120,230,170,.16); --att: #ffd59a; --att-f: rgba(255,200,120,.16); --no: #ffb0b8; --no-f: rgba(255,120,140,.16);
+  color-scheme: dark;
+}
+.schermo, body.pieno { background: radial-gradient(circle at 0% 0%, rgba(182,102,206,.34), transparent 45%), radial-gradient(circle at 100% 85%, rgba(255,163,100,.16), transparent 45%), radial-gradient(circle at 70% 35%, rgba(72,160,244,.08), transparent 40%), var(--fondo) !important; color: var(--ink) !important; }
+.testata { background: var(--grad); color: #1a0f1c; }
+.marchio .logo, .marchio .campanella { background: rgba(26,15,28,.13); color: #1a0f1c; }
+.marchio .campanella i { background: #1a0f1c; }
+.riq { background: var(--carta); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.riq.evid { background: linear-gradient(180deg, rgba(182,102,206,.2), var(--carta) 75%); border-color: rgba(182,102,206,.55); }
+.bot { background: var(--grad); color: #1a0f1c; }
+.bot.chiaro { background: var(--af); color: var(--a); }
+.bot.bordo { background: none; border-color: var(--bordo); color: var(--ink); }
+.chip { background: rgba(255,255,255,.04); border-color: var(--bordo); color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--grad); color: #1a0f1c; border-color: transparent; }
+.casella { background: rgba(255,255,255,.05); border-color: var(--bordo); color: var(--ink); }
+.fila > div, .codice, .meteo div, .doc .r.tot, .barretta { background: rgba(255,255,255,.05); }
+.passo .p { background: var(--fondo); }
+.passo.fatto .p { background: var(--grad); border-color: transparent; color: #1a0f1c; }
+.passo.ora .p { border-color: var(--a); }
+.barretta i { background: var(--grad); }
+.schede { background: rgba(15,10,17,.94); }
+.schede button[aria-current="page"] { color: var(--a); }
+.msg { background: rgba(255,255,255,.05); }
+.msg.mio { background: var(--grad); color: #1a0f1c; border-color: transparent; }
+.msg.auto { background: var(--af); }
+.velo { background: rgba(5,2,7,.6); }
+.foglio { background: #1b151d; border-top: 1px solid var(--bordo); }
+.avviso { background: #2a2030; border: 1px solid var(--bordo); }
+.notifica { background: rgba(27,21,29,.97); color: var(--ink); border: 1px solid var(--bordo); }
+.notifica .logo { background: var(--grad); color: #1a0f1c; }
+.telefono .schermo { color: var(--ink); }
+
+/* la guida della demo: accanto al telefono sul computer, sopra le schede sul telefono */
+.guida-c { display: grid; gap: 8px; padding: 16px; border-radius: 20px; background: #1b151d; border: 1px solid #4a3f4e; color: #f4eef6; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+.guida-c > b { font-family: "Bricolage Grotesque", sans-serif; font-size: 18px; letter-spacing: -.02em; }
+.guida-c p { margin: 0; color: #c9bfcd; font-size: 14px; }
+.guida-c .fai { color: #f4eef6; }
+.guida-c .pill-g { padding: 4px 10px; border-radius: 999px; background: var(--grad); color: #1a0f1c; font-size: 11.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.guida-c .chiudi-g { background: none; border: 1px solid #3d3440; border-radius: 10px; width: 32px; height: 32px; display: grid; place-items: center; color: #f4eef6; cursor: pointer; }
+.guida-c .bot { padding: 10px 14px; text-decoration: none; }
+body.pieno .guida-c { position: absolute; left: 10px; right: 10px; bottom: 78px; z-index: 6; padding: 12px 14px; gap: 6px; }
+body.pieno .guida-c > b { font-size: 16px; }
+body.pieno .guida-c p { font-size: 13px; }
+.guida-apri { position: absolute; right: 12px; bottom: 82px; z-index: 6; display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px; border: 0; background: var(--grad); color: #1a0f1c; font-weight: 700; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+body.cornice .guida-apri { position: static; justify-self: start; }
+#posto-guida:empty { display: none; }
+.scena { grid-template-columns: auto minmax(0, 380px); }
+.corpo > .scorre { min-height: 58px; flex: none; }
+body.pieno .schermo:has(.guida-c) .corpo { padding-bottom: 230px; }

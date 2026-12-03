@@ -234,6 +234,9 @@ function porta () {
         h('span', {}, 'Dal telefono, con il vostro nome sopra.'),
         h('ul', {}, h('li', {}, 'Chi cerca: trova casa, salva, prenota la visita'), h('li', {}, 'Chi compra: segue la pratica passo per passo'), h('li', {}, 'Chi vende: vede visite, commenti e numeri del suo annuncio'), h('li', {}, 'Valutazione della casa chiesta online')),
         h('span', { class: 'vai' }, 'Apri l\'area clienti', ic('arrow-right')))),
+    // 3-12-2026, Marco: il tasto Prenota di ogni demo porta alla pagina del suo settore (non nella proposta su misura per un'agenzia)
+    PER ? null : h('a', { class: 'novita', href: 'https://mirionsoftware.com/prenota/immobiliare/', target: '_blank', rel: 'noopener' }, h('span', { class: 'tondo' }, ic('check-square')),
+      h('div', {}, h('b', {}, 'Prenota il tuo posto'), h('span', {}, 'Da gennaio 2027, posti contati per le agenzie. Prenotare non costa nulla e non ti impegna.'))),
     h('p', { class: 'nota' }, 'Collegata a Google, WhatsApp Business, Instagram e Facebook, YouTube, portali immobiliari, Booking e Airbnb, sito dell\'agenzia.'))))
 }
 

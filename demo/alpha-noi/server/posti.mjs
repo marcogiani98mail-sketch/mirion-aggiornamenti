@@ -1,7 +1,8 @@
 // I posti di Mirion e le prenotazioni (Marco e Sava, 2-12-2026). Le regole decise da Marco, una per una:
 //   - 4 settori aperti: B&B e case vacanza, artigiani, estetica e parrucchieri, palestre (dal 2-12 al posto di ristoranti e
 //     agriturismi: Marco, «al posto di ristoranti metti le palestre», con Mirion Fit per iscritti e trainer e la promozione di Fit).
-//     L'immobiliare per ora è in esclusiva a Uno Case: qui non c'è.
+//     Dal 3-12 (Marco: «devono esserci 6 pagine diverse con prezzi diversi») anche guide alpine e agenzie immobiliari: 6 settori,
+//     come le demo. Prezzi dal listino del 30-11 (guide = «Professionista»; immobiliare = listino di Uno Case).
 //   - ALPHA: 2 posti per settore. Niente avvio e niente canone fino al 31-3-2027; dal 1-4 il canone parte da solo (a meno che
 //     il cliente non disdica prima), con il 20% di sconto per 12 mesi. I costi vivi li paghiamo noi fino a un tetto.
 //   - BETA: si apre in un settore appena i suoi 2 posti Alpha sono prenotati. 10 posti per settore. Avvio scontato del 50% se
@@ -22,7 +23,10 @@ export const SETTORI = {
   artigiani: { nome: 'Artigiani e imprese', prefisso: 'AR', ...piccole },
   estetica: { nome: 'Estetica e parrucchieri', prefisso: 'BE', ...piccole },
   // le palestre al prezzo del listino del 30-11 (scelto da Marco il 2-12): dentro anche Mirion Fit per trainer e iscritti
-  palestre: { nome: 'Palestre e centri fitness', prefisso: 'PA', canone: { base: 199, ia: 299, agenti: 449 }, avvio: { base: 490, ia: 790, agenti: 1190 } }
+  palestre: { nome: 'Palestre e centri fitness', prefisso: 'PA', canone: { base: 199, ia: 299, agenti: 449 }, avvio: { base: 490, ia: 790, agenti: 1190 } },
+  guide: { nome: 'Guide alpine e maestri di sci', prefisso: 'GA', canone: { base: 35, ia: 55, agenti: 85 }, avvio: { base: 190, ia: 290, agenti: 490 } },
+  // all'agenzia l'avvio è lavoro vero (portali, feed, import degli immobili): entro il 31-12 è a metà, non gratis
+  immobiliare: { nome: 'Agenzie immobiliari', prefisso: 'IM', canone: { base: 149, ia: 199, agenti: 329 }, avvio: { base: 1200, ia: 1800, agenti: 2800 }, scontoAvvioEntro: 0.5 }
 }
 // il settore si capisce anche dal codice della tessera (BB-…, AR-…, BE-…, PA-…)
 export function settoreDa (testo) {
@@ -38,7 +42,7 @@ export function prezzi (settore, oggi = new Date()) {
   const s = SETTORI[settore]
   const entro = oggi.toISOString().slice(0, 10) <= SCADENZA_SCONTO
   // deciso da Marco il 2-12-2026: avvio gratis per chi prenota entro il 31-12, poi avvio pieno
-  const scontoAvvio = entro ? 1 : 0
+  const scontoAvvio = entro ? (s.scontoAvvioEntro ?? 1) : 0
   return Object.fromEntries(Object.keys(PACCHETTI).map(k => [k, {
     nome: PACCHETTI[k],
     canone: s.canone[k],

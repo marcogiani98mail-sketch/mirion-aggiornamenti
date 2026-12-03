@@ -8,6 +8,13 @@ export default {
   inizio: () => ({ caparra: false, firma: false, zaino: {}, mie: [], scelta: null, persone: 2, meteo: false }),
   notifiche: () => [{ t: 'Prenotazione ricevuta', s: 'Ciaspolata di sabato, 4 persone. Manca la caparra.', quando: 'ieri' }],
   ciao: () => 'Ciao famiglia Keller, sabato si va sulla neve!',
+  guida: [
+    { scheda: 'mia', t: 'L\'uscita prenotata', d: 'Data, ritrovo, guida e quello che manca, in una pagina.' },
+    { scheda: 'mia', t: 'Caparra e liberatoria', d: 'Il cliente paga la caparra e firma la liberatoria con il dito. A voi arriva tutto nella prenotazione.', fai: 'Toccate «Firma» e firmate nel riquadro.' },
+    { scheda: 'mia', t: 'La conferma con il meteo', d: 'La sera prima confermate o annullate in base al meteo: il cliente riceve l\'avviso.', fai: 'Toccate «Simula: la conferma della sera prima».' },
+    { scheda: 'uscite', t: 'Prenotare un\'altra uscita', d: 'Uscite, corsi e lezioni con i posti liberi: si prenota e si paga la caparra in un passo.', fai: 'Scegliete un\'uscita e toccate «Prenota».' },
+    { scheda: 'msg', t: 'I messaggi', d: 'Le domande di sempre hanno la risposta pronta, anche mentre siete in montagna.' }
+  ],
   schede: [
     { id: 'mia', nome: 'La mia uscita', icona: 'montagna', punto: S => (!S.caparra || !S.firma) ? 1 : null, vista: mia },
     { id: 'uscite', nome: 'Prenota', icona: 'calendar-plus', vista: uscite },

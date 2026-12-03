@@ -10,6 +10,14 @@ export default {
   ] }),
   notifiche: () => [{ t: 'Prenotazione confermata', s: 'Camera Lavanda, 2 notti. Fai il check-in online prima di arrivare.', quando: 'ieri' }],
   ciao: () => 'Ciao Jan, ti aspettiamo oggi dalle 15 alle 20.',
+  guida: [
+    { scheda: 'soggiorno', t: 'Il soggiorno in una pagina', d: 'L\'ospite vede camera, date e orari del check-in, con il nome della vostra struttura.' },
+    { scheda: 'soggiorno', t: 'Check-in online', d: 'Prima di arrivare l\'ospite mette i dati del documento. A voi arriva la schedina pronta per Alloggiati Web.', fai: 'Toccate «Fai il check-in online» e confermate.' },
+    { scheda: 'soggiorno', t: 'Il codice della cassetta', d: 'Fatto il check-in, compare il codice. Niente attese, anche se arriva tardi.' },
+    { scheda: 'casa', t: 'La guida della casa', d: 'Wi-Fi, colazione, check-out, raccolta differenziata e i vostri consigli: le domande di sempre, già risposte.' },
+    { scheda: 'extra', t: 'Le richieste in più', d: 'Check-out tardi, colazione in camera, biciclette: l\'ospite chiede, voi confermate. Anche la tassa di soggiorno.', fai: 'Toccate «Chiedi» su una richiesta.' },
+    { scheda: 'msg', t: 'I messaggi', d: 'Le domande più comuni hanno la risposta automatica, nella lingua dell\'ospite. Le altre arrivano a voi.', fai: 'Toccate «C\'è il parcheggio?».' }
+  ],
   schede: [
     { id: 'soggiorno', nome: 'Soggiorno', icona: 'house', punto: S => S.checkin ? null : 1, vista: soggiorno },
     { id: 'casa', nome: 'La casa', icona: 'book-open-text', vista: casa },

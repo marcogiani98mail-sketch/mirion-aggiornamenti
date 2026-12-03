@@ -8,6 +8,12 @@ export default {
   inizio: () => ({ g: 0, pren: { 'f-0-19': 'attesa' }, rinnovo: false }),
   notifiche: () => [{ t: 'Abbonamento in scadenza', s: 'Il tuo trimestrale scade tra 9 giorni. Rinnova dall\'app.', quando: 'stamattina' }],
   ciao: () => 'Ciao Giulia, oggi ci vediamo?',
+  guida: [
+    { scheda: 'corsi', t: 'I corsi della settimana', d: 'L\'iscritto vede i posti liberi e prenota. Se è pieno, entra in lista d\'attesa.', fai: 'Toccate «Prenota» sullo yoga.' },
+    { scheda: 'corsi', t: 'La lista d\'attesa che si muove da sola', d: 'Quando qualcuno lascia il posto, va al primo in attesa, che riceve l\'avviso.', fai: 'Toccate «Simula: si libera un posto».' },
+    { scheda: 'ingresso', t: 'L\'ingresso e l\'abbonamento', d: 'Si entra con il codice sul telefono. L\'abbonamento in scadenza si rinnova dall\'app.', fai: 'Toccate «Rinnova».' },
+    { scheda: 'allena', t: 'La scheda su Mirion Fit', d: 'La scheda del trainer si apre su Mirion Fit, con le animazioni degli esercizi.' }
+  ],
   schede: [
     { id: 'corsi', nome: 'Corsi', icona: 'calendar-dots', vista: corsi },
     { id: 'ingresso', nome: 'Ingresso', icona: 'qr', vista: ingresso },

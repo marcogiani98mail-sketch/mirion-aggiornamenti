@@ -8,6 +8,12 @@ export default {
   inizio: () => ({ serv: 'colore', con: 'Elena', g: 2, ora: null, app: [{ id: 'a0', serv: 'Manicure semipermanente', con: 'Chiara', g: 9, ora: '17:30' }], punti: 7, pref: { caffe: true, prodotti: false } }),
   notifiche: () => [{ t: 'Ci manchi!', s: 'Sono passate 6 settimane dal tuo ultimo colore. Prenota quando vuoi.', quando: 'lunedì' }],
   ciao: () => 'Ciao Laura, cosa ti facciamo questa volta?',
+  guida: [
+    { scheda: 'prenota', t: 'Prenota da sola', d: 'La cliente sceglie servizio, chi e quando, anche di sera o la domenica. Gli orari occupati non si vedono.', fai: 'Scegliete un orario e toccate «Prenota».' },
+    { scheda: 'app', t: 'I suoi appuntamenti', d: 'Il promemoria parte da solo il giorno prima. Se non può venire, sposta o annulla senza telefonare.', fai: 'Toccate «Sposta» su un appuntamento.' },
+    { scheda: 'app', t: 'Le preferenze', d: 'Il caffè, l\'ultimo colore: chi la segue lo vede, così non le deve ripetere.' },
+    { scheda: 'tessera', t: 'La tessera punti', d: 'Punti, promozioni del mese e la recensione su Google, tutto nella stessa app.' }
+  ],
   schede: [
     { id: 'prenota', nome: 'Prenota', icona: 'calendar-plus', vista: prenota },
     { id: 'app', nome: 'I miei', icona: 'calendar-dots', punto: S => S.app.length || null, vista: appuntamenti },

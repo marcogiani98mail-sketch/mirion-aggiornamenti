@@ -32,8 +32,8 @@ const COSA = {
   segue: ['Un messaggio di benvenuto breve, scritto a mano, solo a chi ci segue: grazie, chi siamo, e una domanda sul suo lavoro. Niente link, prezzi o offerte.',
     'Guarda le sue storie per qualche giorno e rispondi a una con una reazione o una frase.',
     'Se pubblica qualcosa della zona che c\'entra con noi: «Da dire a Marco», può diventare una storia condivisa.'],
-  contatto: ['Ha risposto, ha chiesto, ha mostrato interesse: da qui si passa alle chiamate o a Marco.',
-    'B&B: apri la sua scheda dei giri (chi è, cosa dire, la demo col nome). Gli altri: scrivi in nota cosa chiede e premi «Da dire a Marco».',
+  contatto: ['Ha risposto, ha chiesto, ha mostrato interesse: da qui lo dici a Marco, e il passo dopo lo decide lui.',
+    'Scrivi in nota cosa chiede e premi «Da dire a Marco». Per i B&B c\'è anche la sua scheda dei giri (chi è, cosa dire, la demo col nome). Niente telefonate per ora: le chiamate vengono dopo.',
     'Prezzi e date le dà Marco: su Instagram mai.']
 }
 const BENVENUTO = n => `Ciao${n ? ' ' + n : ''}, grazie per il follow! Siamo Marco e Sava di Mirion, facciamo software qui in Canavese. Com'è la stagione da voi?`

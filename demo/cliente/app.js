@@ -1,6 +1,6 @@
 // L'app lato cliente di ogni settore delle demo (3-12-2026, Marco: «facciamo anche delle app dedicate per queste professioni lato
 // cliente e inseriamole nella demo»). È l'app che usa il cliente dell'attività: l'ospite del B&B, la cliente del salone, chi chiama
-// l'idraulico, l'iscritto della palestra, chi va in montagna con la guida. Ha il nome e i colori dell'attività, non quelli di Mirion.
+// l'idraulico, l'iscritto della palestra, chi va in montagna con la guida. Ha il nome dell'attività e lo stile di Mirion (Marco, 3-12 sera: «fale stile Mirion»).
 // Un guscio solo (questo file) e un file per settore (bb.js, ar.js, be.js, pa.js, ga.js) con le sue schede.
 // ?n=<settore> sceglie il settore; &dentro=1 quando sta dentro la demo del gestionale (iframe): niente cornice, e ogni cosa che fa il
 // cliente arriva anche al gestionale accanto (postMessage), così si vede «cosa arriva a voi»; &a=<nome> mette il nome della struttura
@@ -11,8 +11,10 @@ import AR from './ar.js'
 import BE from './be.js'
 import PA from './pa.js'
 import GA from './ga.js'
+import AB from './ab.js'
+import IM from './im.js'
 
-const SETTORI = { bb: BB, ar: AR, be: BE, pa: PA, ga: GA }
+const SETTORI = { bb: BB, ab: AB, ar: AR, be: BE, pa: PA, ga: GA, im: IM }
 const Q = new URLSearchParams(location.search)
 const K = SETTORI[Q.get('n')] ? Q.get('n') : 'bb'
 const SET = SETTORI[K]
@@ -81,6 +83,7 @@ const ora = () => new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minu
 let S
 try { S = JSON.parse(localStorage.getItem(MEMO)) } catch {}
 if (!S || typeof S !== 'object' || S.v !== 1) S = { v: 1, scheda: SET.schede[0].id, notifiche: SET.notifiche?.(A) ?? [], ...SET.inizio() }
+if (S.guida == null && SET.guida?.length) { S.guida = 0; S.scheda = SET.guida[0].scheda }
 const salva = () => { try { localStorage.setItem(MEMO, JSON.stringify(S)) } catch {} }
 const cambia = fn => { fn(S); salva(); disegna() }
 
@@ -150,6 +153,36 @@ function qr (testo) {
 
 const API = { h, ic, A, S: () => S, cambia, salva, disegna: () => disegna(), avviso, notifica, foglio, chiudi, aGestionale, giorno, giornoBreve, data, euro, ora, pill, voce, riq, evid, bot, scelte, passi, chat, qr, vai: id => cambia(s => { s.scheda = id }) }
 
+// ---------- la guida passo passo (3-12-2026 sera, Marco: «devono essere delle demo … apli la guida») ----------
+// Fuori dalla demo del gestionale (che ha già la sua guida) ogni app è una demo a sé: la guida segue le schede, in ogni passo dice
+// cosa provare, alla fine porta al sito per prenotare il posto o chiedere l'invito.
+// le pagine Prenota per settore del sito (3-12 sera, con il thread della ricerca B&B): /prenota/<settore>/
+const SITO = { bb: 'bb', ab: 'bb', ar: 'artigiani', be: 'estetica', pa: 'palestre', ga: 'guide', im: 'immobiliare' }
+const PRENOTA = `https://mirionsoftware.com/prenota/${SITO[K]}/`
+const GUIDA = DENTRO ? [] : [...SET.guida, { t: 'Un\'app così per i vostri clienti', d: `Con il nome della vostra attività e collegata al vostro Mirion: quello che fanno i clienti arriva da solo, senza ricopiare niente. Si installa dal browser, senza store.`, fine: true }]
+function vaiPasso (n) {
+  S.guida = Math.max(0, Math.min(GUIDA.length - 1, n)); S.guidaChiusa = false
+  const p = GUIDA[S.guida]; if (p.scheda) S.scheda = p.scheda
+  salva(); disegna(); document.querySelector('.corpo')?.scrollTo({ top: 0 })
+}
+function cartaGuida () {
+  if (!GUIDA.length) return null
+  const n = S.guida ?? 0; const p = GUIDA[n]
+  if (S.guidaChiusa) return h('button', { class: 'guida-apri', type: 'button', onclick: () => { S.guidaChiusa = false; salva(); disegna() } }, ic('book-open-text'), 'Guida')
+  const fine = p.fine ? h('a', { class: 'bot pieno', href: PRENOTA, target: '_top' }, ic('check'), 'Prenota il tuo posto') : null
+  return h('aside', { class: 'guida-c', 'aria-label': 'Guida' },
+    h('div', { class: 'riga spazio' }, h('span', { class: 'pill-g' }, `Guida · ${n + 1} di ${GUIDA.length}`),
+      h('button', { class: 'chiudi-g', type: 'button', 'aria-label': 'Riduci la guida', onclick: () => { S.guidaChiusa = true; salva(); disegna() } }, ic('x'))),
+    h('b', {}, p.t), h('p', {}, p.d), p.fai ? h('p', { class: 'fai' }, h('b', {}, 'Provate: '), p.fai) : null, fine,
+    h('div', { class: 'riga spazio' }, h('button', { class: 'bot bordo', type: 'button', disabled: n === 0 || null, 'aria-label': 'Indietro', onclick: () => vaiPasso(n - 1) }, ic('arrow-left')),
+      p.fine ? h('button', { class: 'bot bordo', type: 'button', onclick: () => vaiPasso(0) }, ic('arrow-counter-clockwise'), 'Da capo') : h('button', { class: 'bot', type: 'button', onclick: () => vaiPasso(n + 1) }, 'Avanti', ic('arrow-right'))))
+}
+// toccando una scheda dal menu, la guida salta al primo passo di quella scheda
+function seguiScheda (id) {
+  if (!GUIDA.length || GUIDA[S.guida ?? 0]?.scheda === id) return
+  const n = GUIDA.findIndex(p => p.scheda === id); if (n >= 0) S.guida = n
+}
+
 // ---------- disegna ----------
 function campanella () {
   const nuove = S.notifiche.filter(n => n.nuova).length
@@ -166,28 +199,31 @@ function app () {
       sc.id === SET.schede[0].id ? h('p', { class: 'ciao' }, SET.ciao(API)) : null),
     h('div', { class: 'corpo' }, sc.vista(API), h('p', { class: 'demo-nota' }, 'Demo con dati inventati · fatta con Mirion')),
     h('nav', { class: 'schede', 'aria-label': 'Sezioni' }, SET.schede.map(x => { const p = x.punto?.(S)
-      return h('button', { type: 'button', 'aria-current': x.id === sc.id ? 'page' : null, onclick: () => { cambia(s => { s.scheda = x.id }); document.querySelector('.corpo')?.scrollTo({ top: 0 }) } }, ic(x.icona), x.nome, p ? h('span', { class: 'punto' }, p) : null) })))
+      return h('button', { type: 'button', 'aria-current': x.id === sc.id ? 'page' : null, onclick: () => { cambia(s => { s.scheda = x.id; seguiScheda(x.id) }); document.querySelector('.corpo')?.scrollTo({ top: 0 }) } }, ic(x.icona), x.nome, p ? h('span', { class: 'punto' }, p) : null) })))
 }
 function disegna () {
   const r = document.getElementById('radice')
   const corpo = document.querySelector('.corpo'); const su = corpo?.scrollTop ?? 0
   const velo = document.querySelector('.velo'); const avv = document.querySelector('.avviso, .notifica')
   const schermo = document.querySelector('.schermo') ?? h('div', { class: 'schermo' })
-  schermo.replaceChildren(app(), velo ?? '', avv ?? '')
+  const largo = !DENTRO && matchMedia('(min-width: 900px)').matches
+  // sul computer la guida sta accanto al telefono; sul telefono vero galleggia sopra le schede
+  schermo.replaceChildren(app(), largo ? '' : cartaGuida() ?? '', velo ?? '', avv ?? '')
   if (!r.firstChild) {
-    const largo = !DENTRO && matchMedia('(min-width: 600px)').matches
     document.body.classList.add(largo ? 'cornice' : 'pieno')
     r.append(largo ? h('div', { class: 'scena' }, h('div', { class: 'telefono' }, schermo), didascalia()) : schermo)
   }
+  if (largo) document.getElementById('posto-guida')?.replaceChildren(cartaGuida() ?? '')
   const nuovo = document.querySelector('.corpo'); if (nuovo && corpo) nuovo.scrollTop = su
 }
 function didascalia () {
-  const nomi = { bb: 'B&B', ar: 'Idraulici ed elettricisti', be: 'Estetica e parrucchieri', pa: 'Palestre', ga: 'Guide alpine' }
+  const nomi = { bb: 'B&B', ab: 'Airbnb', ar: 'Idraulici ed elettricisti', be: 'Estetica e parrucchieri', pa: 'Palestre', ga: 'Guide alpine', im: 'Immobiliare' }
   return h('div', { class: 'didascalia' }, h('p', { class: 'sopra' }, 'L\'app dei vostri clienti'),
     h('h1', {}, SET.titolo), h('p', {}, SET.spiega),
-    h('p', { style: { fontSize: '13px' } }, 'Con il nome e i colori della vostra attività. Si installa dal browser, senza store. Dati inventati: si può toccare tutto.'),
+    h('p', { style: { fontSize: '13px' } }, 'Con il nome della vostra attività, nello stile di Mirion. Si installa dal browser, senza store. Dati inventati: si può toccare tutto.'),
+    h('a', { class: 'bot', href: PRENOTA, style: { justifySelf: 'start', textDecoration: 'none' } }, ic('check'), 'Prenota il tuo posto'),
+    h('div', { id: 'posto-guida' }),
     h('div', { class: 'settori' }, Object.keys(SETTORI).map(k => h('a', { href: '?n=' + k, 'aria-current': k === K ? 'page' : null }, nomi[k]))))
 }
-document.documentElement.style.setProperty('--a', SET.colori[0]); document.documentElement.style.setProperty('--a2', SET.colori[1])
 document.title = A + ' · app dei clienti · demo'
 disegna()
