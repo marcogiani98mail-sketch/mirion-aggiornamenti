@@ -3,7 +3,7 @@
 // Una scheda per struttura: chi è e cosa le serve, cosa dire, cosa mostrare (la demo B&B col suo nome, sulla pagina giusta), le
 // obiezioni probabili con la risposta, la strada su Google Maps, e «Com'è andata» che resta solo su questo tablet.
 // Tutto si ricava da dati pubblici (dati.js): niente telefoni né nomi di persone. Le risposte seguono il «Copione di Sava» del cervello.
-import { GIRI } from './dati.js?v=2026-12-03a'
+import { GIRI } from './dati.js?v=2026-12-03d'
 
 const DEMO = '../tessera/'
 const NOMI = { B: 'Booking', A: 'Airbnb', E: 'Expedia', S: 'sito proprio', T: 'Tripadvisor', X: 'Trip.com' }
@@ -25,7 +25,8 @@ const SITI = {
 const LIBERE = { 'Locanda Vecchio Novecento': 'È anche un ristorante: si può entrare negli orari di apertura e chiedere del titolare, meglio a metà pomeriggio quando non si serve.' }
 const enc = encodeURIComponent
 const strada = s => /^(Via|Piazza|Strada|Frazione|Regione|Canton)/.test(s)
-const dove = v => strada(v.indirizzo) ? `${v.indirizzo}, ${v.comune}` : `${v.tipo} ${v.nome}, ${v.comune}`
+// sempre con la provincia (TO): Maps non va a cercare un nome uguale fuori dal Piemonte (Marco, 2-12 notte: niente Valle d'Aosta nella strada)
+const dove = v => (strada(v.indirizzo) ? `${v.indirizzo}, ${v.comune}` : `${v.tipo} ${v.nome}, ${v.comune}`) + ' TO, Piemonte'
 const id = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 // ---------- la scheda: tutto quello che si sa della struttura, e cosa ne segue ----------
@@ -128,6 +129,12 @@ const PERCHE = {
 const TUTTE = GIRI.map(g => ({ ...g, schede: g.voci.map((v, i) => scheda(g, v, i)) }))
 for (const g of TUTTE) for (const s of g.schede) s.g = g // la scheda conosce il suo giro, con le schede vicine
 const PER_ID = Object.fromEntries(TUTTE.flatMap(g => g.schede).map(s => [s.id, s]))
+// il piano volantinaggio nel cervello (Marco, 2-12 notte: «coleala al piano volantinaggio»): cosa portare per ogni giro
+const PIANO = 'https://github.com/marcogiani98mail-sketch/Mirion/blob/main/Cervello/3%20Vendita/Piano%20volantinaggio.md'
+const porta = g => {
+  const n = g.schede.length, case_ = g.schede.filter(s => s.casa).length
+  return `Da portare: ${n + 2} tessere B&B e ${n + 2} pieghevoli (una coppia per struttura, più 2 di scorta)` + (case_ ? `, ${case_ * 2} biglietti per chi pulisce (2 per casa vacanza)` : '') + '.'
+}
 const giroMappe = g => {
   const t = g.schede.map(dove), parti = []
   for (let i = 0; i < t.length; i += 8) parti.push(t.slice(i, i + 8))
@@ -190,6 +197,7 @@ function elenco () {
         h('li', {}, 'Se al telefono non risponde nessuno, o passando non c\'è nessuno: il volantino va nella cassetta della posta (non dove c\'è il cartello «niente pubblicità»). Segna «Volantino in cassetta» e richiama fra due o tre giorni.'),
         h('li', {}, 'Se dicono sì, segna «Appuntamento» con giorno e ora: gli appuntamenti vanno in cima, in ordine, con la strada.'),
         h('li', {}, 'Se preferiscono guardarlo da soli, manda il messaggio col link della loro demo (solo dopo il sì al telefono).'),
+        h('li', {}, 'Cosa portare: in ogni struttura (o nella cassetta) una tessera B&B e un pieghevole; nelle case vacanza anche il biglietto per chi pulisce. Le quantità sono in cima a ogni giro. ', h('a', { href: PIANO, target: '_blank', rel: 'noopener' }, 'Il piano volantinaggio')),
         h('li', {}, 'All\'appuntamento apri la scheda: cosa dire, «Apri la sua demo», le obiezioni. Poi segna com\'è andata: resta su questo tablet.'))),
     appuntamenti(),
     h('label', { class: 'cerca' }, ic('cerca'), h('input', { type: 'search', placeholder: 'Cerca una struttura o un paese', value: FILTRO, oninput: e => { FILTRO = e.target.value; const p = e.target.selectionStart; disegna(); const n = R.querySelector('.cerca input'); n.focus(); n.setSelectionRange(p, p) } })),
@@ -197,7 +205,7 @@ function elenco () {
       const sc = g.schede.filter(s => !f || (s.nome + ' ' + s.comune + ' ' + s.tipo).toLowerCase().includes(f)).sort((a, b) => (quandoApp(ESITI[b.id]) ? 1 : 0) - (quandoApp(ESITI[a.id]) ? 1 : 0))
       if (!sc.length) return null
       return h('section', { class: 'giro' },
-        h('div', { class: 'giro-testa' }, h('div', {}, h('h2', {}, `Giro ${g.n} · ${g.titolo}`), h('p', { class: 'tenue' }, `${g.come}, ${g.ore}. ${g.nota}`)),
+        h('div', { class: 'giro-testa' }, h('div', {}, h('h2', {}, `Giro ${g.n} · ${g.titolo}`), h('p', { class: 'tenue' }, `${g.come}, ${g.ore}. ${g.nota}`), h('p', { class: 'porta' }, porta(g), ' ', h('a', { href: PIANO, target: '_blank', rel: 'noopener' }, 'Il piano'))),
           h('div', { class: 'strade' }, giroMappe(g).map((m, i, a) => h('a', { class: 'pillola', href: m, target: '_blank', rel: 'noopener' }, ic('mappa'), a.length > 1 ? `Strada ${i + 1}` : 'Strada')))),
         h('div', { class: 'righe' }, sc.map(s => h('a', { class: 'riga' + (ESITI[s.id]?.esito ? ' fatta' : ''), href: '#s/' + s.id },
           h('span', { class: 'num' }, s.i + 1),

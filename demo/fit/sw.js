@@ -1,5 +1,5 @@
-// il service worker di Mirion Fit web app (telefono/crea-web.mjs), versione 1796255800249
-const CASSETTO = 'mirion-demo-fit-1796255800249', FILE = ["./","index.html","app.js","stile.css","cruscotto.css","piatto.css","rifiniture.css","movimento.css","movimento.js","icona.svg","icona.png","manifest.webmanifest"];
+// il service worker di Mirion Fit web app (telefono/crea-web.mjs), versione 1796256041802
+const CASSETTO = 'mirion-demo-fit-1796256041802', FILE = ["./","index.html","app.js","stile.css","cruscotto.css","piatto.css","rifiniture.css","movimento.css","movimento.js","icona.svg","icona.png","manifest.webmanifest"];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CASSETTO).then((c) => c.addAll(FILE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== CASSETTO && k.startsWith('mirion-demo-')) await caches.delete(k); await self.clients.claim(); })()));
 self.addEventListener('fetch', (e) => {

@@ -8,14 +8,14 @@
 // Il Cervello, i dati di Marco e di Sava qui non ci sono e non ci arrivano.
 // La chiave di Anthropic sta solo qui (variabile della funzione): il browser del cliente manda il nome di una card IA e i suoi dati,
 // mai il prompt, che è fisso in ia.mjs; così la chiave non diventa un Claude gratis per chiunque.
-import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx6sbrzp'
-import { PASS, ITERAZIONI, NUMERI_INVITO, PASS_PROVA, leggiPass } from './pass.mjs?v=mx6sbrzp'
-import { creaPosti } from './posti.mjs?v=mx6sbrzp'
-import { sincronizza, scriviIcal, scaricatore } from './bnb.mjs?v=mx6sbrzp'
-import { leggiModulo, schedina, quandoCaricare } from './bnb-ospiti.mjs?v=mx6sbrzp'
-import { creaCassaforte, kvProtetto, registra } from './bnb-sicurezza.mjs?v=mx6sbrzp'
-import { ross1000 } from './bnb-istat.mjs?v=mx6sbrzp'
-import { TABELLE_ALLOGGIATI } from './tabelle-alloggiati.mjs?v=mx6sbrzp'
+import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx6sgz5r'
+import { PASS, ITERAZIONI, NUMERI_INVITO, PASS_PROVA, leggiPass } from './pass.mjs?v=mx6sgz5r'
+import { creaPosti } from './posti.mjs?v=mx6sgz5r'
+import { sincronizza, scriviIcal, scaricatore } from './bnb.mjs?v=mx6sgz5r'
+import { leggiModulo, schedina, quandoCaricare } from './bnb-ospiti.mjs?v=mx6sgz5r'
+import { creaCassaforte, kvProtetto, registra } from './bnb-sicurezza.mjs?v=mx6sgz5r'
+import { ross1000 } from './bnb-istat.mjs?v=mx6sgz5r'
+import { TABELLE_ALLOGGIATI } from './tabelle-alloggiati.mjs?v=mx6sgz5r'
 
 const GIORNO = 86400_000
 const SESSIONE = 60 * GIORNO // il cliente resta dentro 60 giorni, poi rimette mail e codice

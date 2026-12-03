@@ -1,6 +1,6 @@
 // Il server di Mirion Alpha tutto in memoria, per le prove e per «node alpha/prova/locale.mjs»: stessa logica (nucleo.mjs), con una
 // Map al posto della tabella alpha_kv, una Map al posto del bucket dei file e, se non c'è ANTHROPIC_API_KEY, un'IA finta.
-import { creaAlpha } from './nucleo.mjs?v=mx6sbrzp'
+import { creaAlpha } from './nucleo.mjs?v=mx6sgz5r'
 
 export function kvInMemoria () {
   const m = new Map()
