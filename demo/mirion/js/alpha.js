@@ -12,7 +12,7 @@ import { MISURA, salva } from './su-misura.js'
 const CONFIG = 'https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/alpha/config.json'
 const SITO = 'https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/alpha/'
 // la prova senza server né API (Marco, 28-11: «prima vedere il funzionamento senza l'API»): sta nella demo del tablet, demo/alpha/
-const PROVA = 'https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/demo/alpha/'
+const PROVA = 'https://mirionsoftware.com/demo/alpha/'
 // «Mirion Alpha · la vostra» (Marco, 28-11 sera: «la parte su di me la fai a parte … mettilo sotto Mirion Fit»): solo «La vostra»,
 // con i dati veri di Marco e Sava nel browser, separata dalle anteprime; si apre dalla voce sotto Mirion Fit (prodotto.js)
 const NOI = 'https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/demo/alpha-noi/'

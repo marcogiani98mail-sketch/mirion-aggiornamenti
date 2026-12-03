@@ -1,6 +1,6 @@
 // I dati inventati di Mirion Alpha (Studio Rossi e la sua squadra), uguali per il server locale (prova/locale.mjs) e per la prova nel
 // browser (app/prova.js, senza server e senza API). Riceve chiama(metodo, percorso, { token, corpo, query }) → corpo della risposta.
-import { ICAL_ESEMPIO } from './bnb-esempio.mjs?v=mx7poqpd'
+import { ICAL_ESEMPIO } from './bnb-esempio.mjs?v=mx7q2seo'
 export async function esempio (chiama) {
   const { token: adm } = await chiama('POST', '/admin/reclama', { corpo: { parola: 'prova-locale-alpha' } })
   const inv = async (nome, mail, azienda) => (await chiama('POST', '/admin/invito', { token: adm, corpo: { nome, mail, azienda } })).cliente

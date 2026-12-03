@@ -4,7 +4,7 @@ import { creaPannello } from '../pannello.js'
 
 const DOLLARO_IN_EURO = 0.93 // stima per mostrare i costi di Haiku in euro; i consumi di Alpha sono in dollari
 
-export function pannelloAlpha (admin, { versione = null, prova = 'https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/demo/alpha/' } = {}) {
+export function pannelloAlpha (admin, { versione = null, prova = 'https://mirionsoftware.com/demo/alpha/' } = {}) {
   const clienti = admin?.clienti ?? []
   const quanti = s => clienti.filter(c => c.stato === s).length
   const dollari = clienti.reduce((t, c) => t + (c.uso?.costo ?? 0), 0)

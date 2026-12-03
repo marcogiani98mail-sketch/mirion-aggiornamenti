@@ -5,8 +5,8 @@
 // La pagina riceve gli attrezzi di app.js (x): el, ic, testa, sez, vuoto, avviso, copia, dataBella, oggiISO, server, DATI, cambia,
 // ricarica (rilegge i dati dal server), disegna, api (l'indirizzo del server), prova (true nella prova), tit (può cambiare).
 
-import { METODI, BOLLO_SOPRA, mese as conti, istat, resocontoCsv, istatCsv, tassaDi, contiDi, chiaveComune, tondo, prossimaRicevuta } from './bnb-soldi.js?v=mx7poqqh'
-import { LINGUE, TIPI, TESTI, daMandare, messaggio, mancaAlloggio, riepilogo } from './bnb-messaggi.js?v=mx7poqqh'
+import { METODI, BOLLO_SOPRA, mese as conti, istat, resocontoCsv, istatCsv, tassaDi, contiDi, chiaveComune, tondo, prossimaRicevuta } from './bnb-soldi.js?v=mx7q2sfl'
+import { LINGUE, TIPI, TESTI, daMandare, messaggio, mancaAlloggio, riepilogo } from './bnb-messaggi.js?v=mx7q2sfl'
 
 const FONTE = { airbnb: ['Airbnb', 'airbnb'], booking: ['Booking', 'booking'], vrbo: ['Vrbo', 'vrbo'], smoobu: ['Smoobu', 'altro'], google: ['Google', 'altro'], altro: ['Altro', 'altro'], mano: ['Diretta', 'mano'] }
 const nomeFonte = f => (FONTE[f] ?? FONTE.altro)[0]

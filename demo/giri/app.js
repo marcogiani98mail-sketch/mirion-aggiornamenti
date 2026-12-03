@@ -122,7 +122,7 @@ function scheda (g, v, i) {
     '«Va meglio la mattina o il pomeriggio?»',
     '«E se passando non c\'è nessuno, ve lo lascio nella cassetta della posta: va bene?»'
   ]
-  s.linkDemo = `https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/demo/tessera/?n=bb&a=${enc(nome)}&c=${enc(comune)}#p/${s.mostra[0].p}`
+  s.linkDemo = `https://mirionsoftware.com/demo/tessera/?n=bb&a=${enc(nome)}&c=${enc(comune)}#p/${s.mostra[0].p}`
   s.messaggio = `Buongiorno, sono Sava di Mirion, ci siamo sentiti per telefono. Come le dicevo, stiamo facendo un giro di volantinaggio fra i B&B della zona e abbiamo scelto ${nome} per la prova Alpha di Mirion: pochi posti, fino a marzo senza pagare, in cambio ci dite cosa funziona.\nQui vede Mirion già con il nome della sua struttura: ${s.linkDemo}\nSono cinque minuti dal telefono, con una guida che spiega ogni schermata. Se le interessa passo io per dieci minuti, quando le è comodo. Grazie e buona giornata!`
   s.mappa = `https://www.google.com/maps/search/?api=1&query=${enc(dove(s))}`
   return s

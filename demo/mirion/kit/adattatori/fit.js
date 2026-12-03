@@ -26,7 +26,7 @@ export function numeriDaTrainer (r) {
 
 // Mirion Fit (l'app dei clienti): attivi = entrati nell'app negli ultimi 7 giorni; in pausa = accesso fermato dal trainer.
 // I costi non si conoscono da qui (Supabase gratuito finché si resta nei limiti): restano «—».
-export function pannelloFit (p, { prova = 'https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/demo/' } = {}) {
+export function pannelloFit (p, { prova = 'https://mirionsoftware.com/demo/' } = {}) {
   const c = p?.clienti ?? vuoto()
   const eventi = []
   if (p?.fitChiuso) eventi.push({ quando: p.fitChiuso, tipo: 'chiuso', testo: 'Mirion Fit è chiusa a tutti i clienti' })
@@ -44,7 +44,7 @@ export function pannelloFit (p, { prova = 'https://marcogiani98mail-sketch.githu
 
 // Mirion Trainer (l'app dei trainer): attivi = trainer non sospesi la cui Mirion si è vista negli ultimi 7 giorni; invitati =
 // trainer con il posto ma mai visti. Negli eventi le licenze che scadono entro 30 giorni (o già scadute) e i sospesi.
-export function pannelloTrainer (p, { ora = new Date(), prova = 'https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/demo/' } = {}) {
+export function pannelloTrainer (p, { ora = new Date(), prova = 'https://mirionsoftware.com/demo/' } = {}) {
   const adesso = ora.getTime()
   const vivi = (p?.trainer ?? []).filter(t => !t.tolto)
   const attivi = vivi.filter(t => !t.sospeso && t.visto && adesso - Date.parse(t.visto) < 7 * GIORNO).length

@@ -44,7 +44,7 @@ export function casellaTelefoni () {
 // «Le prove» (Marco, 28-11-2026: «fammi un'altra casella dove mi mostri delle semplici prove di come funzionano già riempite senza
 // intaccare quelle esistenti», sotto il telefono): gli stessi due telefoni, ma con la demo delle web app (telefono/crea-demo.mjs), la
 // stessa del tablet di Sava. Sta su GitHub Pages, su un altro indirizzo: i dati veri, Mirion Fit online e i clienti non si toccano
-export const DEMO = 'https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/demo/'
+export const DEMO = 'https://mirionsoftware.com/demo/'
 export function casellaProve () {
   const fit = el('iframe', { class: 'telefono-schermo', title: 'Mirion Fit di prova, con dati inventati', referrerpolicy: 'no-referrer', loading: 'lazy' })
   const trainer = el('iframe', { class: 'telefono-schermo', title: 'Mirion Trainer di prova, con dati inventati', referrerpolicy: 'no-referrer', loading: 'lazy' })
