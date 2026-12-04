@@ -4,9 +4,9 @@
 // obiezioni probabili con la risposta, la strada su Google Maps, e «Com'è andata» che con l'accesso di Sava resta uguale su computer e tablet.
 // Tutto si ricava da dati pubblici (dati.js): niente telefoni né nomi di persone. Le risposte seguono il «Copione di Sava» del cervello.
 import { GIRI } from './dati.js?v=2026-12-03h'
-import { instagram } from './instagram.js?v=2026-12-04r'
-import { segnalatori } from './segnalatori.js?v=2026-12-03a'
-import { registra, cambiato, barra, avvia, quandoCambia } from './sincro.js?v=2026-12-03s'
+import { instagram } from './instagram.js?v=2026-12-04t'
+import { h, ic } from './base.js?v=2026-12-04t'
+import { registra, cambiato, barra, avvia, quandoCambia } from './sincro.js?v=2026-12-04t'
 
 const DEMO = '../tessera/'
 const NOMI = { B: 'Booking', A: 'Airbnb', E: 'Expedia', S: 'sito proprio', T: 'Tripadvisor', X: 'Trip.com' }
@@ -170,26 +170,6 @@ const quandoApp = x => x?.esito === 'appuntamento' && x.app ? x.app : null
 const bello = t => { const d = new Date(t); return isNaN(d) ? t : d.toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }
 
 // ---------- disegno ----------
-const h = (tag, at = {}, ...figli) => {
-  const e = document.createElement(tag)
-  for (const [k, v] of Object.entries(at)) {
-    if (v == null || v === false) continue
-    if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else e.setAttribute(k, v === true ? '' : v)
-  }
-  for (const f of figli.flat(9)) if (f != null && f !== false) e.append(f.nodeType ? f : String(f))
-  return e
-}
-const IC = {
-  mappa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/>',
-  freccia: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-  indietro: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
-  tablet: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/>',
-  cerca: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
-  telefono: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
-  cuore: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10Z"/>',
-  mondo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'
-}
-const ic = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = IC[n]; return s }
 const nomeBreve = s => s.nome
 const R = document.getElementById('radice')
 let FILTRO = ''
@@ -308,7 +288,8 @@ function elenco () {
     h('p', { class: 'avviso' }, 'Adesso si punta su Instagram, e va fatto bene. Le chiamate e i giri vengono dopo, quando lo dice Marco: intanto le schede servono per studiare le strutture.'),
     h('a', { class: 'pillola forte grande', href: '#instagram' }, ic('cuore'), 'Instagram, per primo: seguo, commento, segno, lo dico a Marco'),
     h('a', { class: 'pillola grande', href: '#chiamate' }, ic('telefono'), 'Le chiamate (vengono dopo)'),
-    h('a', { class: 'pillola grande', href: '#segnalatori' }, ic('cuore'), 'I segnalatori: gli amici che portano clienti'),
+    // 4-12 (Marco: «la parte dei giri dividila dal gestionale dei segnalatori»): i segnalatori hanno una pagina loro
+    h('a', { class: 'pillola grande', href: 'segnalatori.html' }, ic('cuore'), 'Il gestionale dei segnalatori', novitaSegnalatori() ? h('span', { class: 'esito att', style: 'margin-left: 8px' }, novitaSegnalatori()) : null),
     h('div', { class: 'come' }, h('b', {}, 'I giri, quando partono: come si usa'),
       h('ol', {}, h('li', {}, 'Non è una vendita, è un invito: stiamo facendo volantinaggio in zona e quella struttura è stata scelta per la prova Alpha. Nei B&B non si bussa a caso: prima si chiama. Al telefono non si spiega niente: si chiede solo se si può passare a lasciare il biglietto. Nella scheda ci sono le quattro frasi e dove trovare il numero.'),
         h('li', {}, 'Se al telefono non risponde nessuno, o passando non c\'è nessuno: il volantino va nella cassetta della posta (non dove c\'è il cartello «niente pubblicità»). Segna «Volantino in cassetta» e richiama fra due o tre giorni.'),
@@ -375,11 +356,19 @@ function pagina (s) {
     s.i + 1 < s.g.schede.length ? h('a', { class: 'prossima', href: '#s/' + s.g.schede[s.i + 1].id }, 'Prossima: ' + s.g.schede[s.i + 1].nome, ic('freccia')) : null)
 }
 
+// le novità dei segnalatori, lette dal dispositivo (le porta il gestionale dei segnalatori quando è aperto)
+function novitaSegnalatori () {
+  const leggi = k => { try { return JSON.parse(localStorage.getItem(k)) ?? {} } catch { return {} } }
+  const r = Object.keys(leggi('mirion-demo:segnalatori-richieste')).length
+  const c = Object.values(leggi('mirion-demo:segnalatori')).reduce((t, x) => t + (x.portati ?? []).filter(y => ['segnalatore', 'prenota'].includes(y.da) && !y.controllato).length, 0)
+  return [r ? `${r} ${r === 1 ? 'richiesta nuova' : 'richieste nuove'}` : '', c ? `${c} da controllare` : ''].filter(Boolean).join(' · ')
+}
 function disegna () {
+  // i vecchi indirizzi dei segnalatori (#segnalatori, #sg/…) vanno alla loro pagina
+  if (/^#(segnalatori$|sg\/)/.test(location.hash)) { location.replace('segnalatori.html' + (location.hash === '#segnalatori' ? '' : location.hash)); return }
   const m = location.hash.match(/^#s\/(.+)$/)
   const s = m && PER_ID[m[1]]
-  const sg = location.hash.match(/^#sg\/(.+)$/)
-  R.replaceChildren(sg || location.hash === '#segnalatori' ? segnalatori({ h, ic, ridisegna: disegna, sid: sg?.[1] }) : s ? pagina(s) : location.hash === '#chiamate' ? chiamate() : location.hash === '#instagram' ? instagram({ h, ic, schedeBB: TUTTE.flatMap(g => g.schede), ridisegna: disegna }) : elenco())
+  R.replaceChildren(s ? pagina(s) : location.hash === '#chiamate' ? chiamate() : location.hash === '#instagram' ? instagram({ h, ic, schedeBB: TUTTE.flatMap(g => g.schede), ridisegna: disegna }) : elenco())
 }
 addEventListener('hashchange', () => { disegna(); scrollTo(0, 0) })
 quandoCambia(disegna)

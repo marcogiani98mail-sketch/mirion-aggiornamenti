@@ -6,7 +6,10 @@
 //   si toccano. Sulla stessa cosa resta la modifica più recente. Al primo accesso tutto quello che c'è già sul dispositivo si unisce,
 //   e per le cose segnate su tutti e due vince quella con la data più recente.
 // - «Salva una copia» scarica un file con tutto quello che c'è su questo dispositivo; «Rimetti una copia» lo riunisce senza cancellare.
-const MEMO = 'mirion-demo:sincro'
+// 4-12: i giri e il gestionale dei segnalatori sono due pagine; ognuna tiene il suo segno di dove è arrivata, la parola d'accesso è una sola
+const NOME = globalThis.SINCRO_NOME ?? 'giri'
+const MEMO = NOME === 'giri' ? 'mirion-demo:sincro' : 'mirion-demo:sincro-' + NOME
+const ALTRE = ['mirion-demo:sincro', 'mirion-demo:sincro-segnalatori'].filter(k => k !== MEMO)
 const CONFIG = 'https://marcogiani98mail-sketch.github.io/mirion-aggiornamenti/sava/config.json'
 const OGNI = 30_000
 const PEZZO = 400
@@ -14,6 +17,9 @@ const PEZZO = 400
 const parti = new Map() // lettera → { leggi(): {id: valore}, metti(id, valore|null), salva(), daCopia(dati) → {id: valore} }
 let S = { token: null, chi: null, cursore: null, vista: null, sporche: {}, ultima: null }
 try { S = { ...S, ...(JSON.parse(localStorage.getItem(MEMO)) ?? {}) } } catch {}
+if (!S.token) for (const k of ALTRE) { try { const o = JSON.parse(localStorage.getItem(k)); if (o?.token) { S.token = o.token; S.chi = o.chi; S.cursore = null; break } } catch {} }
+// solo le cose di questa pagina: quelle delle altre pagine non si toccano mai (e non si tolgono dal server)
+const mia = k => parti.has(k.slice(0, k.indexOf(':')))
 const salvaS = () => { try { localStorage.setItem(MEMO, JSON.stringify(S)) } catch {} }
 let API = null
 let STATO = '' // '', 'invio', 'ok', 'errore', 'offline'
@@ -38,6 +44,10 @@ function istantanea () {
 }
 
 export function registra (lettera, parte) { parti.set(lettera, parte) }
+// è entrata Sava (con la sua parola d'accesso): solo allora si vedono le cose sue, come gli scalini da capo area (Marco, 4-12)
+export const dentro = () => !!S.token
+// per chi ha bisogno di chiedere qualcosa al server con l'accesso di Sava (i segnalatori: quante volte è stato aperto il loro link)
+export const chiedi = (percorso, corpo) => S.token ? chiama(percorso, corpo) : Promise.reject(new Error('Entra con la parola d\'accesso di Sava.'))
 export function quandoCambia (f) { ridisegna = f }
 
 // da chiamare dopo ogni salvataggio sul dispositivo: segna cosa è cambiato, con l'ora, e lo manda fra un attimo
@@ -46,7 +56,7 @@ export function cambiato () {
   if (!S.vista) { S.vista = cur; salvaS(); return } // la prima volta: quello che c'è già non è «appena cambiato»
   const ora = Date.now()
   for (const k of new Set([...Object.keys(cur), ...Object.keys(S.vista)])) {
-    if (cur[k] !== S.vista[k]) S.sporche[k] = ora
+    if (mia(k) && cur[k] !== S.vista[k]) S.sporche[k] = ora
   }
   S.vista = cur
   salvaS()
@@ -77,6 +87,7 @@ export async function sincronizza () {
     let giro = 0
     do {
       const cur = istantanea()
+      for (const k of Object.keys(S.sporche)) if (!mia(k)) delete S.sporche[k]
       if (!S.cursore) { // mai unito col server: tutto quello che c'è qui va su, con la sua data
         for (const k of Object.keys(cur)) if (!(k in S.sporche)) S.sporche[k] = tempoDi(JSON.parse(cur[k]))
       }
@@ -110,7 +121,7 @@ async function entra (parola) {
 }
 async function esci () {
   try { await chiama('/esci') } catch {}
-  S.token = null; S.chi = null; S.cursore = null; salvaS(); STATO = ''; soloBarra()
+  S.token = null; S.chi = null; S.cursore = null; salvaS(); STATO = ''; ridisegna()
 }
 
 // ---------- la copia di sicurezza ----------
