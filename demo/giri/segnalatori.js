@@ -171,7 +171,17 @@ function squadra (h) {
 let NUOVO = false
 let NUOVO_C = false
 let TOGLI = null
-function metti (k, o, ridisegna) { S[k] = { ...S[k], ...o, quando: oggi() }; salva(); ridisegna() }
+// 4-12 (Marco: «dammi la possibilità di tornare indietro se voglio»): ogni cambio nella scheda si può annullare, uno alla volta
+const INDIETRO = []
+function metti (k, o, ridisegna) { INDIETRO.push({ k, x: structuredClone(S[k]) }); if (INDIETRO.length > 20) INDIETRO.shift(); S[k] = { ...S[k], ...o, quando: oggi() }; salva(); ridisegna() }
+function tornaIndietro (h, ic, k, ridisegna) {
+  const n = INDIETRO.filter(u => u.k === k).length
+  if (!n) return null
+  return h('button', { type: 'button', class: 'pillola forte indietro-fisso', onclick: () => {
+    for (let i = INDIETRO.length - 1; i >= 0; i--) if (INDIETRO[i].k === k) { S[k] = INDIETRO[i].x; INDIETRO.splice(i, 1); break }
+    salva(); ridisegna()
+  } }, ic('indietro'), n === 1 ? 'Torna indietro' : `Torna indietro (${n})`)
+}
 
 export function segnalatori ({ h, ic, ridisegna, sid }) {
   return sid && S[sid] ? scheda(h, ic, sid, ridisegna) : elenco(h, ic, ridisegna)
@@ -337,6 +347,7 @@ function scheda (h, ic, k, ridisegna) {
       e.target.setCustomValidity(''); set({ codice: c })
     } }))
   return h('main', { class: 'card' },
+    tornaIndietro(h, ic, k, ridisegna),
     h('div', { class: 'capo' }, h('a', { class: 'torna', href: '#' }, ic('indietro'), 'I segnalatori'),
       h('p', { class: 'tenue' }, `Livello ${liv} · ${LIVELLI[liv - 1].nome}${x.dal ? ' · con noi dal ' + x.dal.split('-').reverse().join('-') : ''}`),
       h('h1', {}, x.nome), h('p', { class: 'sotto' }, [x.zona, x.codice, x.pausa ? 'in pausa' : x.codice && x.pin ? 'attivo' : ''].filter(Boolean).join(' · ') || 'Zona e codice da scrivere')),
