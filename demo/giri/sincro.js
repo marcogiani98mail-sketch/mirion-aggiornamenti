@@ -38,6 +38,10 @@ function istantanea () {
 }
 
 export function registra (lettera, parte) { parti.set(lettera, parte) }
+// è entrata Sava (con la sua parola d'accesso): solo allora si vedono le cose sue, come gli scalini da capo area (Marco, 4-12)
+export const dentro = () => !!S.token
+// per chi ha bisogno di chiedere qualcosa al server con l'accesso di Sava (i segnalatori: quante volte è stato aperto il loro link)
+export const chiedi = (percorso, corpo) => S.token ? chiama(percorso, corpo) : Promise.reject(new Error('Entra con la parola d\'accesso di Sava.'))
 export function quandoCambia (f) { ridisegna = f }
 
 // da chiamare dopo ogni salvataggio sul dispositivo: segna cosa è cambiato, con l'ora, e lo manda fra un attimo
@@ -110,7 +114,7 @@ async function entra (parola) {
 }
 async function esci () {
   try { await chiama('/esci') } catch {}
-  S.token = null; S.chi = null; S.cursore = null; salvaS(); STATO = ''; soloBarra()
+  S.token = null; S.chi = null; S.cursore = null; salvaS(); STATO = ''; ridisegna()
 }
 
 // ---------- la copia di sicurezza ----------

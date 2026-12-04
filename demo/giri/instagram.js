@@ -5,7 +5,7 @@
 // 4-12 (Marco: «se rispondono ai commenti sotto la foto loro che noi gli abbiamo fatto il commento dobbiamo segnare sul gestionale»):
 // ogni contatto tiene i NOSTRI commenti (date) e, se risponde sotto la sua foto, «Ha risposto» con data e cosa ha scritto, e la mossa dopo.
 import { SETTORI, CERCA } from './contatti-ig.js?v=2026-12-03u'
-import { registra, cambiato, barra } from './sincro.js?v=2026-12-03s'
+import { registra, cambiato, barra } from './sincro.js?v=2026-12-04b'
 
 const MEMO = 'mirion-demo:instagram'
 const enc = encodeURIComponent

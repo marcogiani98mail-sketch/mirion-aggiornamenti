@@ -4,9 +4,9 @@
 // obiezioni probabili con la risposta, la strada su Google Maps, e «Com'è andata» che con l'accesso di Sava resta uguale su computer e tablet.
 // Tutto si ricava da dati pubblici (dati.js): niente telefoni né nomi di persone. Le risposte seguono il «Copione di Sava» del cervello.
 import { GIRI } from './dati.js?v=2026-12-03h'
-import { instagram } from './instagram.js?v=2026-12-04r'
-import { segnalatori } from './segnalatori.js?v=2026-12-03a'
-import { registra, cambiato, barra, avvia, quandoCambia } from './sincro.js?v=2026-12-03s'
+import { instagram } from './instagram.js?v=2026-12-04s'
+import { segnalatori, novita } from './segnalatori.js?v=2026-12-04b'
+import { registra, cambiato, barra, avvia, quandoCambia } from './sincro.js?v=2026-12-04b'
 
 const DEMO = '../tessera/'
 const NOMI = { B: 'Booking', A: 'Airbnb', E: 'Expedia', S: 'sito proprio', T: 'Tripadvisor', X: 'Trip.com' }
@@ -308,7 +308,7 @@ function elenco () {
     h('p', { class: 'avviso' }, 'Adesso si punta su Instagram, e va fatto bene. Le chiamate e i giri vengono dopo, quando lo dice Marco: intanto le schede servono per studiare le strutture.'),
     h('a', { class: 'pillola forte grande', href: '#instagram' }, ic('cuore'), 'Instagram, per primo: seguo, commento, segno, lo dico a Marco'),
     h('a', { class: 'pillola grande', href: '#chiamate' }, ic('telefono'), 'Le chiamate (vengono dopo)'),
-    h('a', { class: 'pillola grande', href: '#segnalatori' }, ic('cuore'), 'I segnalatori: gli amici che portano clienti'),
+    h('a', { class: 'pillola grande', href: '#segnalatori' }, ic('cuore'), 'I segnalatori: gli amici che portano clienti', novita() ? h('span', { class: 'esito att', style: 'margin-left: 8px' }, novita()) : null),
     h('div', { class: 'come' }, h('b', {}, 'I giri, quando partono: come si usa'),
       h('ol', {}, h('li', {}, 'Non è una vendita, è un invito: stiamo facendo volantinaggio in zona e quella struttura è stata scelta per la prova Alpha. Nei B&B non si bussa a caso: prima si chiama. Al telefono non si spiega niente: si chiede solo se si può passare a lasciare il biglietto. Nella scheda ci sono le quattro frasi e dove trovare il numero.'),
         h('li', {}, 'Se al telefono non risponde nessuno, o passando non c\'è nessuno: il volantino va nella cassetta della posta (non dove c\'è il cartello «niente pubblicità»). Segna «Volantino in cassetta» e richiama fra due o tre giorni.'),
