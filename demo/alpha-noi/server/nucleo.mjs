@@ -8,14 +8,15 @@
 // Il Cervello, i dati di Marco e di Sava qui non ci sono e non ci arrivano.
 // La chiave di Anthropic sta solo qui (variabile della funzione): il browser del cliente manda il nome di una card IA e i suoi dati,
 // mai il prompt, che è fisso in ia.mjs; così la chiave non diventa un Claude gratis per chiunque.
-import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx7y9xe2'
-import { PASS, ITERAZIONI, NUMERI_INVITO, PASS_PROVA, leggiPass } from './pass.mjs?v=mx7y9xe2'
-import { creaPosti } from './posti.mjs?v=mx7y9xe2'
-import { sincronizza, scriviIcal, scaricatore } from './bnb.mjs?v=mx7y9xe2'
-import { leggiModulo, schedina, quandoCaricare } from './bnb-ospiti.mjs?v=mx7y9xe2'
-import { creaCassaforte, kvProtetto, registra } from './bnb-sicurezza.mjs?v=mx7y9xe2'
-import { ross1000 } from './bnb-istat.mjs?v=mx7y9xe2'
-import { TABELLE_ALLOGGIATI } from './tabelle-alloggiati.mjs?v=mx7y9xe2'
+import { MODELLO, CARTE, richiestaCarta, costoStimato } from './ia.mjs?v=mx8s2cbz'
+import { PASS, ITERAZIONI, NUMERI_INVITO, PASS_PROVA, leggiPass } from './pass.mjs?v=mx8s2cbz'
+import { creaPosti } from './posti.mjs?v=mx8s2cbz'
+import { sincronizza, scriviIcal, scaricatore } from './bnb.mjs?v=mx8s2cbz'
+import { leggiModulo, schedina, quandoCaricare } from './bnb-ospiti.mjs?v=mx8s2cbz'
+import { creaCassaforte, kvProtetto, registra } from './bnb-sicurezza.mjs?v=mx8s2cbz'
+import { ross1000 } from './bnb-istat.mjs?v=mx8s2cbz'
+import { TABELLE_ALLOGGIATI } from './tabelle-alloggiati.mjs?v=mx8s2cbz'
+import { saluteBnb } from './salute.mjs?v=mx8s2cbz'
 
 const GIORNO = 86400_000
 const SESSIONE = 60 * GIORNO // il cliente resta dentro 60 giorni, poi rimette mail e codice
@@ -31,6 +32,21 @@ const MAX_DATI = 2_000_000 // byte del documento con task, calendario, clienti, 
 const MAX_FILE = 10 * 1024 * 1024
 const SPAZIO = 200 * 1024 * 1024 // per cliente, nell'alpha
 const ACCESSO_NUOVO = 30 * 60_000 // un'apertura conta come accesso nuovo se la precedente è di più di mezz'ora prima
+// l'assistenza a distanza (Marco, 3-12-2026: «installabile in poco tempo dal nostro PC»): il titolare apre a Marco il suo spazio per
+// 24 ore, in sola lettura e senza i documenti degli ospiti; ogni ingresso di Marco dura al massimo 2 ore e resta nel registro
+const ASSISTENZA = 24 * 3600_000
+const SESSIONE_ASSISTENZA = 2 * 3600_000
+const IN_ASSISTENZA = 'Marco, in assistenza'
+// in assistenza si leggono solo queste: niente file, niente posta né account collegati, niente IA, niente modifiche
+const LETTURE_ASSISTENZA = ['/io', '/dati', '/bnb/registro']
+const oraIt = iso => new Date(iso).toLocaleString('it-IT', { timeZone: 'Europe/Rome', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+// i dati come li vede Marco in assistenza: tutto quello che serve per aiutare, tranne i documenti e la residenza degli ospiti
+export function senzaDocumenti (dati) {
+  if (!dati?.raccolte?.arrivi) return dati
+  const d = structuredClone(dati)
+  for (const a of d.raccolte.arrivi) for (const o of a?.ospiti ?? []) { if (o && typeof o === 'object') { delete o.documento; delete o.residenza; delete o.provinciaResidenza } }
+  return d
+}
 
 const enc = new TextEncoder()
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
@@ -125,7 +141,7 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
   const oggiIt = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(ora())
   kv = kvProtetto(kv, creaCassaforte(cifra), oggiIt)
   const conOspiti = d => (d?.raccolte?.arrivi ?? []).some(a => a?.ospiti?.length)
-  const chiE = c => c.membro ? `${c.membro.nome} (${c.membro.ruolo})` : `${c.nome} (titolare)`
+  const chiE = c => c.assist ? IN_ASSISTENZA : c.membro ? `${c.membro.nome} (${c.membro.ruolo})` : `${c.nome} (titolare)`
   const segna = (c, cosa) => registra(kv, c.id, { chi: chiE(c), cosa }, ora())
 
   // ── i clienti ────────────────────────────────────────────────────────────────
@@ -139,6 +155,14 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
     if (!s || s.scade < adesso()) no(401, 'L\'accesso è scaduto: rimetti la mail e il codice.')
     const c = await cliente(s.id)
     if (!c || c.stato === 'rimosso') no(401, 'Questo accesso non c\'è più. Chiedi a Marco.')
+    // Marco in assistenza: vede come il titolare, finché il titolare tiene aperta l'assistenza
+    if (s.assist) {
+      if (!(Date.parse(c.assistenza?.fino ?? '') > adesso())) no(401, 'L\'assistenza è chiusa: il cliente la può riaprire da Profilo → «Fai entrare Marco».')
+      Object.defineProperty(c, 'membro', { value: null, enumerable: false })
+      Object.defineProperty(c, 'ruolo', { value: 'titolare', enumerable: false })
+      Object.defineProperty(c, 'assist', { value: true, enumerable: false })
+      return c
+    }
     // chi sta usando lo spazio: il titolare o una persona della squadra (non si salva con il cliente)
     let membro = null
     if (s.membro) { membro = (c.squadra ?? []).find(x => x.id === s.membro); if (!membro) no(401, 'Il titolare ti ha tolto dalla squadra.') }
@@ -254,7 +278,14 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
     const daiPosti = await posti.gestisci(m, p, corpo, () => admin(q.token))
     if (daiPosti !== undefined) return daiPosti
 
-    // il cliente entra con mail e codice d'invito; resta «attesa» finché Marco non approva
+    // Marco in assistenza guarda soltanto: qualsiasi altra rotta con il suo accesso si ferma qui
+    if (q.token && !p.startsWith('/admin/') && !(p === '/esci' && m === 'POST')) {
+      const s = await kv.leggi('sess:' + await impronta(q.token))
+      if (s?.assist && !(m === 'GET' && LETTURE_ASSISTENZA.includes(p))) no(403, 'In assistenza guardi soltanto: le modifiche le fa il cliente.')
+    }
+
+    // il cliente entra con mail e codice d'invito. Con l'invito di Marco entra subito (Marco, 3-12-2026: installare a distanza in poco
+    // tempo, l'invito l'ha già scelto lui); chi arriva dal pass del volantino resta «attesa» finché Marco non approva
     if (m === 'POST' && p === '/entra') {
       const mail = pulito(corpo.mail, 200).toLowerCase(); const codice = pulito(corpo.codice, 20).toUpperCase().replace(/\s/g, '')
       if (!mailBuona(mail) || !(/^(ALFA|SQ)-[A-Z0-9]{6}$/.test(codice) || leggiPass(codice))) no(400, 'Scrivi la tua mail e il codice d\'invito (ALFA-…, SQ-… o il pass del volantino).')
@@ -271,7 +302,7 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
       const cod = leggiPass(codice)?.codice ?? codice // il pass del volantino si può scrivere con o senza trattino e spazi
       const c = (await clienti()).find(x => x.codice === cod && x.mail === mail && x.stato !== 'rimosso')
       if (!c) { await new Promise(r => setTimeout(r, 400)); no(403, 'Mail o codice non tornano. Controlla il codice che ti ha dato Marco.') }
-      if (c.stato === 'invitato') { c.stato = 'attesa'; c.chiesto = ora().toISOString() }
+      if (c.stato === 'invitato') { c.stato = 'attivo'; c.chiesto = c.approvato = ora().toISOString() }
       await segnaAccesso(c)
       const token = casuale()
       await kv.scrivi('sess:' + await impronta(token), { id: c.id, scade: adesso() + SESSIONE })
@@ -306,6 +337,8 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
 
     if (p === '/io' && m === 'GET') {
       const c = await chiDalToken(q.token)
+      const assistenza = Date.parse(c.assistenza?.fino ?? '') > adesso() ? c.assistenza.fino : null
+      if (c.assist) return { stato: c.stato, nome: c.nome, azienda: c.azienda ?? '', mail: c.mail, ruolo: 'titolare', io: null, titolare: c.nome, squadra: [], limite: c.limite ?? LIMITE, usate: 0, spazio: 0, spazioMax: SPAZIO, collegamenti: false, assistenza, inAssistenza: true }
       await segnaAccesso(c)
       const u = await uso(c.id)
       const squadra = (c.squadra ?? []).filter(m => m.stato !== 'rimosso')
@@ -314,7 +347,8 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
         ruolo: c.ruolo, io: c.membro?.id ?? null, titolare: c.nome,
         squadra: c.ruolo === 'titolare' ? squadra : squadra.map(m => ({ id: m.id, nome: m.nome, ruolo: m.ruolo })),
         limite: c.limite ?? LIMITE, usate: u.richieste, spazio: await spazioUsato(c), spazioMax: SPAZIO,
-        collegamenti: Boolean(collegamenti) && c.ruolo === 'titolare'
+        collegamenti: Boolean(collegamenti) && c.ruolo === 'titolare',
+        assistenza: c.ruolo === 'titolare' ? assistenza : null
       }
     }
     if (p === '/esci' && m === 'POST') { if (q.token) await kv.togli('sess:' + await impronta(q.token)); return { ok: true } }
@@ -322,8 +356,8 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
     if (p === '/dati') {
       const c = await chiDalToken(q.token); deveEssereAttivo(c)
       const d = (await kv.leggi('dati:' + c.id)) ?? { dati: null, versione: 0 }
-      const vista = () => ({ ...d, dati: d.dati && vistaPer(d.dati, c.ruolo, c.membro?.id) })
-      if (conOspiti(d.dati)) await segna(c, m === 'GET' ? 'apre i dati' : 'cambia i dati')
+      const vista = () => ({ ...d, dati: d.dati && (c.assist ? senzaDocumenti(d.dati) : vistaPer(d.dati, c.ruolo, c.membro?.id)) })
+      if (conOspiti(d.dati)) await segna(c, m === 'GET' ? (c.assist ? 'guarda i dati, senza i documenti' : 'apre i dati') : 'cambia i dati')
       if (m === 'GET') return vista()
       if (m === 'PUT') {
         if (typeof corpo.dati !== 'object' || corpo.dati === null) no(400, 'Dati non validi.')
@@ -497,6 +531,23 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
       }
     }
 
+    // ── l'assistenza a distanza: il titolare fa entrare Marco per 24 ore, in sola lettura; la chiude quando vuole ──
+    if (p.startsWith('/assistenza/') && m === 'POST') {
+      const c = await chiDalToken(q.token); deveEssereAttivo(c); soloTitolare(c)
+      if (p === '/assistenza/apri') {
+        const fino = new Date(adesso() + ASSISTENZA).toISOString()
+        c.assistenza = { da: ora().toISOString(), fino }; await salvaCliente(c)
+        await segna(c, `fa entrare Marco in assistenza fino a ${oraIt(fino)}`)
+        return { fino }
+      }
+      if (p === '/assistenza/chiudi') {
+        delete c.assistenza; await salvaCliente(c)
+        for (const s of await kv.lista('sess:')) if (s.v.id === c.id && s.v.assist) await kv.togli(s.k)
+        await segna(c, 'chiude l\'assistenza a Marco')
+        return { ok: true }
+      }
+    }
+
     // ── la squadra: la gestisce solo il titolare ──
     if (p.startsWith('/squadra/') && m === 'POST') {
       const c = await chiDalToken(q.token); deveEssereAttivo(c); soloTitolare(c)
@@ -538,13 +589,20 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
     }
     if (p.startsWith('/admin/')) {
       await admin(q.token)
+      // il semaforo dei clienti B&B attivi (salute.mjs): solo numeri e frasi, niente dati degli ospiti
+      const salute = async c => {
+        if (c.stato !== 'attivo') return null
+        const d = (await kv.leggi('dati:' + c.id))?.dati
+        if (d?.cervello?.settore !== 'bnb') return null
+        return saluteBnb(d, c, new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(ora()))
+      }
       if (p === '/admin/clienti' && m === 'GET') {
         const ms = q.query.get('mese') || mese(ora())
         const lista = await clienti()
         return {
           mese: ms, modello: MODELLO, carte: Object.fromEntries(Object.entries(CARTE).map(([k, v]) => [k, v.nome])),
           tetto: await tetto(), usoTutti: await usoTutti(ms), apps: collegamenti?.apps() ?? null,
-          clienti: await Promise.all(lista.filter(c => c.stato !== 'rimosso').map(async c => ({ ...c, limite: c.limite ?? LIMITE, uso: await uso(c.id, ms), spazio: await spazioUsato(c), collegati: collegamenti ? await collegamenti.riassunto(c.id) : [] })))
+          clienti: await Promise.all(lista.filter(c => c.stato !== 'rimosso').map(async c => ({ ...c, limite: c.limite ?? LIMITE, uso: await uso(c.id, ms), spazio: await spazioUsato(c), collegati: collegamenti ? await collegamenti.riassunto(c.id) : [], salute: await salute(c) })))
         }
       }
       if (p === '/admin/invito' && m === 'POST') {
@@ -557,7 +615,7 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
         await salvaCliente(c)
         // pezzo 6 del B&B: chi è invitato come B&B trova Mirion già vestita per il B&B (Prenotazioni, Incassi, l'avvio guidato)
         if (settore === 'bnb' && !(await kv.leggi('dati:' + c.id))) {
-          await kv.scrivi('dati:' + c.id, { versione: 1, salvato: ora().toISOString(), dati: { task: [], eventi: [], clienti: [], movimenti: [], note: [], preventivi: [], listino: '', tema: 'prugna', luci: 'morbide', cervello: { versione: 2, settore: 'bnb', attivita: c.azienda || c.nome }, raccolte: { alloggi: [], arrivi: [] }, bnb: { avvio: { iniziato: ora().toISOString() } } } })
+          await kv.scrivi('dati:' + c.id, { versione: 1, salvato: ora().toISOString(), dati: { task: [], eventi: [], clienti: [], movimenti: [], note: [], preventivi: [], listino: '', tema: 'sito', luci: 'morbide', cervello: { versione: 2, settore: 'bnb', attivita: c.azienda || c.nome }, raccolte: { alloggi: [], arrivi: [] }, bnb: { avvio: { iniziato: ora().toISOString() } } } })
         }
         return { cliente: c }
       }
@@ -571,6 +629,17 @@ export function creaAlpha ({ kv, file, ia, ora = () => new Date(), pass: PASSI =
           for (const s of await kv.lista('sess:')) if (s.v.id === c.id) await kv.togli(s.k)
         }
         return { ok: true }
+      }
+      // entrare in assistenza: solo se il cliente l'ha aperta. Un accesso a parte, in sola lettura, che dura al massimo 2 ore
+      if (p === '/admin/assistenza' && m === 'POST') {
+        const c = await cliente(String(corpo.id ?? '')); if (!c) no(404, 'Cliente non trovato.')
+        if (c.stato !== 'attivo') no(409, 'Questo cliente non è attivo.')
+        const fino = Date.parse(c.assistenza?.fino ?? '')
+        if (!(fino > adesso())) no(403, `${c.nome} non ti ha aperto l'assistenza: gli basta Profilo → «Fai entrare Marco».`)
+        const token = casuale()
+        await kv.scrivi('sess:' + await impronta(token), { id: c.id, assist: true, scade: Math.min(fino, adesso() + SESSIONE_ASSISTENZA) })
+        await registra(kv, c.id, { chi: IN_ASSISTENZA, cosa: 'entra a guardare (sola lettura, senza documenti)' }, ora())
+        return { token, fino: c.assistenza.fino }
       }
       if (p === '/admin/limite' && m === 'POST') {
         const c = await cliente(String(corpo.id ?? '')); if (!c) no(404, 'Cliente non trovato.')

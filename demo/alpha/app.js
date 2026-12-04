@@ -3,8 +3,9 @@
 // aspetta. I dati (task, calendario, clienti, conti, note) e i file stanno nel suo spazio sul server di Mirion Alpha, non nel
 // Cervello e non vicino ai dati di Marco o di Sava. L'IA (Claude Haiku) c'è solo come card dove serve: «Scrivi il preventivo», «Rispondi a questo
 // messaggio» (Clienti), «Sollecita chi non ha pagato» e «Riassumi il mese» (Conti), «Riordina con l'IA» (File); per il resto il cliente usa Claude per conto suo (Marco, 28-11: «fargliela usare solo dove serve»).
-import { ic as icona } from './icone.js?v=mx7y9xd7'
-import { pPrenotazioni, vedePrenotazioni, pIncassi, vedeIncassi } from './bnb.js?v=mx7y9xd7'
+import { ic as icona } from './icone.js?v=mx8s2cap'
+import { pPrenotazioni, vedePrenotazioni, pIncassi, vedeIncassi } from './bnb.js?v=mx8s2cap'
+import { pPrimiPassi, vedePrimiPassi } from './bnb-avvio.js?v=mx8s2cap'
 
 // ── attrezzi ─────────────────────────────────────────────────────────────────
 function el (tag, attr = {}, ...figli) {
@@ -64,6 +65,14 @@ else if (CARTA && !location.hash) history.replaceState(null, '', '#' + CARTA)
 const aMirion = m => { try { if (window.parent !== window) window.parent.postMessage({ mirionBeta: true, ...m }, '*') } catch {} }
 const leggi = (k, d = null) => { try { return JSON.parse(localStorage.getItem(PRE + k)) ?? d } catch { return d } }
 const tieni = (k, v) => { try { v == null ? localStorage.removeItem(PRE + k) : localStorage.setItem(PRE + k, JSON.stringify(v)) } catch {} }
+// l'assistenza a distanza (Marco, 3-12-2026): dalla casella Alpha Marco apre questa pagina con #assistenza=<accesso>. L'accesso resta solo
+// in questa scheda (sessionStorage), non tocca quello di un cliente vero; tutto in sola lettura, e niente copia dei dati nel browser
+const ASSIST = (() => {
+  const h = /^#assistenza=([A-Za-z0-9_-]{20,80})$/.exec(location.hash)
+  try { if (h) { sessionStorage.setItem('alpha-assistenza', h[1]); history.replaceState(null, '', location.pathname + location.search + '#prenotazioni') } return sessionStorage.getItem('alpha-assistenza') } catch { return h?.[1] ?? null }
+})()
+const tokenOra = () => ASSIST || leggi('token')
+const soloGuardo = () => { avviso('In assistenza guardi soltanto: le modifiche le fa il cliente.', 'no') }
 
 function avviso (testo, tipo = '') {
   if (ZITTO && tipo !== 'no') return
@@ -111,13 +120,13 @@ async function configura () {
   const r = await fetch('config.json', { cache: 'no-store' }).catch(() => null)
   const d = r?.ok ? await r.json() : null
   // { "prova": true }: il server gira qui nel browser (prova.js), con i dati inventati e l'IA finta, senza Supabase né API
-  if (d?.prova) { schermataStato(NOI ? 'Apro Mirion Alpha' : 'Preparo la prova', NOI ? 'La vostra attività, con i vostri dati. Un attimo…' : 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js?v=mx7y9xd7'); await PROVA.prepara(); PROVA.usaIAVera?.(d.api); API = 'prova'; return API }
+  if (d?.prova) { schermataStato(NOI ? 'Apro Mirion Alpha' : 'Preparo la prova', NOI ? 'La vostra attività, con i vostri dati. Un attimo…' : 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js?v=mx8s2cap'); await PROVA.prepara(); PROVA.usaIAVera?.(d.api); API = 'prova'; return API }
   API = d?.api || null
   return API
 }
 async function server (metodo, percorso, corpo, { grezzo = false } = {}) {
   if (!API) throw new Error('Mirion Alpha non è ancora online. Riprova più tardi.')
-  const token = leggi('token')
+  const token = tokenOra()
   const h = token ? { authorization: 'Bearer ' + token } : {}
   const init = { method: metodo, headers: h }
   if (corpo instanceof Blob || corpo instanceof ArrayBuffer) { init.body = corpo; init.headers['content-type'] = corpo.type || 'application/octet-stream' } else if (corpo !== undefined) { init.body = JSON.stringify(corpo); init.headers['content-type'] = 'application/json' }
@@ -129,20 +138,21 @@ async function server (metodo, percorso, corpo, { grezzo = false } = {}) {
   } else try { r = await fetch(API + percorso, init) } catch { throw new Error('Senza rete: riprova quando torna internet.') }
   if (grezzo && r.ok) return r
   const d = await r.json().catch(() => ({}))
-  if (r.status === 401 && token) { tieni('token', null); setTimeout(avvia, 50) }
+  if (r.status === 401 && token) { if (ASSIST) { try { sessionStorage.removeItem('alpha-assistenza') } catch {} return schermataStato('Assistenza finita', d.errore || 'L\'accesso di assistenza è scaduto o il cliente l\'ha chiuso.') } tieni('token', null); setTimeout(avvia, 50) }
   if (!r.ok) throw Object.assign(new Error(d.errore || 'Qualcosa non è andato.'), { stato: r.status })
   return d
 }
 
 // ── i dati del cliente: una copia qui, salvata sul server con la versione ─────
-const VUOTI = () => ({ task: [], eventi: [], clienti: [], movimenti: [], note: [], preventivi: [], listino: '', tema: 'prugna', tuo: '#7fd1c7', tuo2: null, luci: 'morbide' })
+const VUOTI = () => ({ task: [], eventi: [], clienti: [], movimenti: [], note: [], preventivi: [], listino: '', tema: 'sito', tuo: '#7fd1c7', tuo2: null, luci: 'morbide' })
 let DATI = VUOTI(), VERSIONE = 0, IO = null, salvataggio = null
 async function caricaDati () {
   const d = await server('GET', '/dati')
   DATI = { ...VUOTI(), ...(d.dati ?? {}) }; VERSIONE = d.versione
-  tieni('copia', { dati: DATI, versione: VERSIONE })
+  if (!ASSIST) tieni('copia', { dati: DATI, versione: VERSIONE })
 }
 function salva () {
+  if (ASSIST) return soloGuardo()
   tieni('copia', { dati: DATI, versione: VERSIONE })
   clearTimeout(salvataggio)
   salvataggio = setTimeout(async () => {
@@ -152,27 +162,32 @@ function salva () {
     } catch (e) { avviso(e.message, 'no') }
   }, 500)
 }
-function cambia (fn) { fn(DATI); salva(); disegna() }
+function cambia (fn) { if (ASSIST) return soloGuardo(); fn(DATI); salva(); disegna() }
 // gli attrezzi che la pagina Prenotazioni (bnb.js) usa da qui
-const attrezziBnb = () => ({ el, ic, testa, sez, vuoto, avviso, copia, conferma, dataBella, oggiISO, server, DATI, cambia, salva, disegna, api: API, prova: Boolean(PROVA), tit: ruolo() !== 'collaboratore', titolare: ruolo() === 'titolare',
+const attrezziBnb = () => ({ el, ic, testa, sez, vuoto, avviso, copia, conferma, dataBella, oggiISO, server, DATI, cambia, salva, disegna, api: API, prova: Boolean(PROVA), tit: !ASSIST && ruolo() !== 'collaboratore', titolare: !ASSIST && ruolo() === 'titolare', assist: Boolean(ASSIST),
   salvaOra, ricarica: async () => { clearTimeout(salvataggio); await caricaDati() } })
 // salva subito (prima che il server legga i dati, per esempio i calendari appena incollati)
 async function salvaOra () {
+  if (ASSIST) return
   clearTimeout(salvataggio)
   const r = await server('PUT', '/dati', { dati: DATI, versione: VERSIONE })
   if (r.conflitto) { DATI = { ...VUOTI(), ...r.dati }; VERSIONE = r.versione } else VERSIONE = r.versione
 }
 
 // ── i colori (4 proposte + «La tua», come in Fit) ────────────────────────────
-const TEMI = { prugna: ['#c58cff', '#ff9ec7', '#2a1736'], mare: ['#7cc4ff', '#9b8cff', '#16213a'], salvia: ['#8fdcb4', '#d7e98a', '#16281f'], ambra: ['#ffc37a', '#ff8f8f', '#2e1a1a'] }
+const TEMI = { sito: ['#ebacff', '#ffa364', '#0f0a11'], prugna: ['#c58cff', '#ff9ec7', '#2a1736'], mare: ['#7cc4ff', '#9b8cff', '#16213a'], salvia: ['#8fdcb4', '#d7e98a', '#16281f'], ambra: ['#ffc37a', '#ff8f8f', '#2e1a1a'] }
 function scuro (hex, quanto = .82) { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(x => Math.round(x * (1 - quanto) + 20 * quanto)); return '#' + c.map(x => x.toString(16).padStart(2, '0')).join('') }
 // i colori del titolare stanno nei dati (li ritrova su ogni computer); quelli di chi è nella squadra restano nel suo browser
 let MIEI = null
-const colori = () => { if (IO?.ruolo && IO.ruolo !== 'titolare') return (MIEI ??= { tema: 'prugna', tuo: '#7fd1c7', tuo2: null, luci: 'morbide', ...(leggi('colori') ?? {}) }); return DATI }
+const colori = () => { if (IO?.ruolo && IO.ruolo !== 'titolare') return (MIEI ??= { tema: 'sito', tuo: '#7fd1c7', tuo2: null, luci: 'morbide', ...(leggi('colori') ?? {}) }); return DATI }
 const salvaColori = () => { if (IO?.ruolo && IO.ruolo !== 'titolare') tieni('colori', MIEI); else salva() }
+// Marco 3-12-2026: «tutto con lo stile mirion del sito»: «Sito» (i colori e i caratteri di mirionsoftware.com) è il tema di partenza;
+// chi aveva Prugna solo perché era quello di prima passa a Sito, chi l'ha scelto apposta (temaScelto) lo tiene
+const temaDi = C => (C.tema === 'prugna' && !C.temaScelto) || !(C.tema === 'tuo' || TEMI[C.tema]) ? 'sito' : C.tema
 function applicaTema () {
-  const C = colori()
-  const [t, t2, fondo] = C.tema === 'tuo' ? [C.tuo, C.tuo2 || `color-mix(in srgb, ${C.tuo} 60%, white)`, scuro(C.tuo)] : TEMI[C.tema] ?? TEMI.prugna
+  const C = colori(), tema = temaDi(C)
+  const [t, t2, fondo] = tema === 'tuo' ? [C.tuo, C.tuo2 || `color-mix(in srgb, ${C.tuo} 60%, white)`, scuro(C.tuo)] : TEMI[tema]
+  document.documentElement.dataset.tema = STILE_MIRION ? 'mirion' : tema
   const s = document.documentElement.style
   if (STILE_MIRION) { s.setProperty('--t', '#8a6cef'); s.setProperty('--t2', '#c4b5fd'); s.setProperty('--fondo', '#151829'); s.setProperty('--luci', '0'); return }
   s.setProperty('--t', t); s.setProperty('--t2', t2); s.setProperty('--fondo', fondo)
@@ -212,7 +227,7 @@ const pagineMie = () => {
   const mod = [...pren, ...(SETTORI[DATI.cervello?.settore]?.moduli ?? []).map(m => ({ id: 'r-' + m.id, nome: m.nome, icona: m.icona }))]
   return [...base.slice(0, i), ...mod, ...base.slice(i), { id: 'automatico', nome: 'Automatico', icona: 'sparkle' }, { id: 'cervello', nome: 'Il mio Cervello', icona: 'cervello' }]
 }
-const pagina = () => { if (PROVA && ruolo() === 'titolare' && location.hash.slice(1).split('?')[0] === 'installazione') return 'installazione'; if (CERVELLO_ON() && ruolo() === 'titolare' && !DATI.cervello?.settore) return 'benvenuto'; const h = location.hash.slice(1).split('?')[0]; return pagineMie().some(p => p.id === h) || h === 'impostazioni' ? h : 'oggi' }
+const pagina = () => { if (vedePrimiPassi(DATI, ruolo(), ASSIST) && !CARTA) return 'primi-passi'; if (PROVA && ruolo() === 'titolare' && location.hash.slice(1).split('?')[0] === 'installazione') return 'installazione'; if (CERVELLO_ON() && ruolo() === 'titolare' && !DATI.cervello?.settore) return 'benvenuto'; const h = location.hash.slice(1).split('?')[0]; return pagineMie().some(p => p.id === h) || h === 'impostazioni' ? h : 'oggi' }
 const NOMI_RUOLO = { titolare: 'Titolare', responsabile: 'Responsabile', collaboratore: 'Collaboratore' }
 // la squadra vista da qui: il titolare (chi = null) e le persone invitate
 const persone = () => [{ id: null, nome: IO?.titolare || IO?.nome || 'Titolare', ruolo: 'titolare' }, ...(IO?.squadra ?? []).filter(m => m.stato !== 'rimosso')]
@@ -254,7 +269,7 @@ function numeriDi (sez) {
 function disegna () {
   applicaTema()
   const p = pagina()
-  const corpo = p.startsWith('r-') ? pRaccolta(p.slice(2)) : ({ oggi: pOggi, task: pTask, calendario: pCalendario, clienti: pClienti, preventivi: pPreventivi, conti: pConti, note: pNote, file: pFile, squadra: pSquadra, cervello: pCervello, automatico: pAutomatico, prenotazioni: () => pPrenotazioni(attrezziBnb()), incassi: () => pIncassi(attrezziBnb()), benvenuto: pBenvenuto, impostazioni: pImpostazioni, installazione: pInstallazione, analisi: pAnalisi }[p])()
+  const corpo = p.startsWith('r-') ? pRaccolta(p.slice(2)) : ({ oggi: pOggi, task: pTask, calendario: pCalendario, clienti: pClienti, preventivi: pPreventivi, conti: pConti, note: pNote, file: pFile, squadra: pSquadra, cervello: pCervello, automatico: pAutomatico, prenotazioni: () => pPrenotazioni(attrezziBnb()), incassi: () => pIncassi(attrezziBnb()), 'primi-passi': () => pPrimiPassi(attrezziBnb()), benvenuto: pBenvenuto, impostazioni: pImpostazioni, installazione: pInstallazione, analisi: pAnalisi }[p])()
   const vecchia = radice().querySelector('.pagina')
   const nuova = el('section', { class: 'card pagina', 'aria-label': p }, corpo)
   if (vecchia && vecchia.dataset.p === p) nuova.style.animation = 'none' // stessa pagina che si ridisegna: niente salto
@@ -283,7 +298,8 @@ function disegna () {
     aMirion({ tipo: 'pagine', azienda: chi, settore: DATI?.cervello?.settore ?? null, pagine: pagineMie().map(x => ({ id: x.id, nome: x.nome, icona: x.icona })) })
     return
   }
-  radice().replaceChildren(PROVA ? bannerProva() : '', el('div', { class: 'app' },
+  if (p === 'primi-passi') { radice().replaceChildren(PROVA ? bannerProva() : '', el('div', { class: 'app app-sola' }, nuova)); return }
+  radice().replaceChildren(PROVA ? bannerProva() : strisciaAssistenza(), el('div', { class: 'app' },
     el('nav', { class: 'card barra', 'aria-label': 'Le pagine' },
       // il profilo in cima alla barra apre le impostazioni (Marco, 28-11: «mettile se uno clicca il profilo»)
       el('a', { class: 'chi', href: '#impostazioni', 'aria-current': p === 'impostazioni' ? 'page' : null, 'aria-label': 'Il tuo profilo e le impostazioni', title: 'Il tuo profilo e le impostazioni' }, LOGO(), el('div', {}, el('b', { testo: chi }), el('small', { testo: sotto })), ic('gear-six')),
@@ -1345,7 +1361,7 @@ function pannelloColori ({ largo = false } = {}) {
   function ridisegna () {
     const D = colori()
     const tuo = D.tema === 'tuo'
-    const proposta = (k, [a, b], nome) => el('button', { class: 'tema', type: 'button', 'aria-pressed': String(D.tema === k), onclick: () => tocca(d => { d.tema = k }) },
+    const proposta = (k, [a, b], nome) => el('button', { class: 'tema', type: 'button', 'aria-pressed': String(temaDi(D) === k), onclick: () => tocca(d => { d.tema = k; d.temaScelto = true }) },
       el('span', { class: 'campione', style: { background: `linear-gradient(135deg, ${a}, ${b})` } }), el('small', { testo: nome }))
     const tinta = (c, chiave) => el('button', { class: 'tinta', type: 'button', 'aria-label': 'Colore ' + c, 'aria-pressed': String(tuo && (D[chiave] || '') === c), style: { background: c }, onclick: () => tocca(d => { d.tema = 'tuo'; d[chiave] = c }) })
     const scorri = el('input', { class: 'tonalita', type: 'range', min: 0, max: 359, value: tonalitaDi(D.tuo), 'aria-label': 'Tonalità del tuo colore',
@@ -1354,7 +1370,7 @@ function pannelloColori ({ largo = false } = {}) {
     const luce = (k, t) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String((D.luci ?? 'morbide') === k), onclick: () => tocca(d => { d.luci = k }) }, t)
     box.replaceChildren(
       el('div', { class: 'sopra', testo: 'Le proposte' }),
-      el('div', { class: 'temi' }, proposta('prugna', TEMI.prugna, 'Prugna'), proposta('mare', TEMI.mare, 'Mare'), proposta('salvia', TEMI.salvia, 'Salvia'), proposta('ambra', TEMI.ambra, 'Ambra'),
+      el('div', { class: 'temi' }, proposta('sito', TEMI.sito, 'Sito'), proposta('prugna', TEMI.prugna, 'Prugna'), proposta('mare', TEMI.mare, 'Mare'), proposta('salvia', TEMI.salvia, 'Salvia'), proposta('ambra', TEMI.ambra, 'Ambra'),
         el('button', { class: 'tema tuo', type: 'button', 'aria-pressed': String(tuo), onclick: () => tocca(d => { d.tema = 'tuo' }) }, el('span', { class: 'campione', style: { background: `linear-gradient(135deg, ${D.tuo}, ${D.tuo2 || D.tuo})` } }), el('small', { testo: 'La tua' }))),
       el('div', { class: 'sopra', testo: 'Il tuo colore' }),
       el('div', { class: 'tinte' }, TINTE.map(c => tinta(c, 'tuo'))),
@@ -1696,7 +1712,7 @@ function pBenvenuto () {
 // con cosa fare ed evitare, una libreria di file come quelli di un cliente vero, «Rifai da zero» (anche ogni volta) e il resoconto di
 // cosa Mirion ha riconosciuto e cosa no. Il listino si fa da solo dai preventivi e dalle entrate; l'Analisi dà i consigli dell'IA.
 let SIM = null
-const simulazione = async () => (SIM ??= await import('./simulazione.js?v=mx7y9xd7'))
+const simulazione = async () => (SIM ??= await import('./simulazione.js?v=mx8s2cap'))
 const INS = { lettura: null }
 const paccoScelto = () => leggi('pacco') ?? (DATI.cervello?.settore === 'bnb' ? 'bnb' : 'artigiani')
 let ZITTO = false
@@ -1717,7 +1733,7 @@ function compilaComeCliente () {
 }
 // «La vostra, da zero» torna vuota: dati, file e installazione (i colori restano)
 async function azzeraVoi () {
-  DATI = { ...VUOTI(), tema: DATI.tema, tuo: DATI.tuo, tuo2: DATI.tuo2, luci: DATI.luci }; salva()
+  DATI = { ...VUOTI(), tema: DATI.tema, temaScelto: DATI.temaScelto, tuo: DATI.tuo, tuo2: DATI.tuo2, luci: DATI.luci }; salva()
   try { const r = await server('GET', '/file?cartella='); for (const v of r.voci) await server('POST', '/file/elimina', { percorso: v.nome }) } catch {}
   ANTEPRIME.clear(); nuovoBenv()
 }
@@ -2300,9 +2316,30 @@ function pImpostazioni () {
     sez('Colori', pannelloColori({ largo: true })),
     ruolo() === 'titolare' ? sez('Collegamenti', cartaCollegamentiVeri()) : null,
     sez('L\'IA in Mirion', el('p', { class: 'piccolo', testo: `Questo mese hai usato ${IO?.usate ?? 0} delle ${IO?.limite ?? 0} richieste all'IA. L'IA c'è solo dove serve: il preventivo, le risposte ai messaggi, i solleciti, il riassunto del mese, il riordino dei file, cosa fare prima e la posta in breve. Riceve solo quello che serve a quella card, ogni bozza la approvi tu, e senza IA Mirion funziona lo stesso.` })),
+    ruolo() === 'titolare' && !PROVA && !ASSIST ? sez('Assistenza di Marco', cartaAssistenza()) : null,
     sez('Installa Mirion', el('p', { class: 'piccolo', testo: 'In Chrome o in Edge, premi l\'icona di installazione nella barra dell\'indirizzo (o il menu → «Installa Mirion Alpha»): Mirion si apre come un\'app, senza installatore.' })),
     sez('Accesso', el('div', { class: 'riga' }, el('button', { class: 'quieto pericolo', type: 'button', onclick: async () => { if (!(await conferma({ titolo: 'Uscire da Mirion?', testo: 'Per rientrare servono la tua mail e il codice d\'invito.', si: 'Esci' }))) return; await server('POST', '/esci').catch(() => {}); tieni('token', null); tieni('copia', null); avvia() } }, ic('esci'), 'Esci')))]
 }
+
+// «Fai entrare Marco»: per 24 ore Marco vede il tuo Mirion da casa sua, senza cambiare niente e senza i documenti degli ospiti.
+// Ogni volta che entra resta scritto nel registro; si chiude quando vuoi, e dopo 24 ore si chiude da solo.
+function cartaAssistenza () {
+  const fino = IO?.assistenza
+  const apri = async () => { try { IO.assistenza = (await server('POST', '/assistenza/apri')).fino; disegna(); avviso('Fatto: Marco può guardare il tuo Mirion per 24 ore.') } catch (e) { avviso(e.message, 'no') } }
+  const chiudi = async () => { try { await server('POST', '/assistenza/chiudi'); IO.assistenza = null; disegna(); avviso('Assistenza chiusa: Marco non vede più il tuo Mirion.') } catch (e) { avviso(e.message, 'no') } }
+  return el('div', { class: 'assistenza' + (fino ? ' aperta' : '') },
+    el('p', { class: 'piccolo', testo: fino
+      ? `Marco può guardare il tuo Mirion fino a ${new Date(fino).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Guarda soltanto: non cambia niente e non vede i documenti degli ospiti.`
+      : 'Ti serve una mano? Fai entrare Marco per 24 ore: vede il tuo Mirion da casa sua e ti guida al telefono. Guarda soltanto, non cambia niente e non vede i documenti degli ospiti. Ogni suo ingresso resta nel registro.' }),
+    el('div', { class: 'riga' }, fino
+      ? el('button', { class: 'quieto pericolo', type: 'button', onclick: chiudi }, ic('x'), 'Chiudi adesso')
+      : el('button', { class: 'bot', type: 'button', onclick: apri }, ic('users-three'), 'Fai entrare Marco per 24 ore')))
+}
+// la striscia in cima quando Marco guarda in assistenza
+const strisciaAssistenza = () => ASSIST ? el('div', { class: 'striscia-prova striscia-assistenza', role: 'region', 'aria-label': 'Assistenza' },
+  el('span', { class: 'etichetta att', testo: 'Assistenza' }),
+  el('span', { class: 'piccolo', testo: `Stai guardando il Mirion di ${IO?.azienda || IO?.nome || 'un cliente'}, in sola lettura${IO?.assistenza ? `, fino a ${new Date(IO.assistenza).toLocaleString('it-IT', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}. I documenti degli ospiti non si vedono.` }),
+  el('button', { class: 'quieto', type: 'button', onclick: async () => { await server('POST', '/esci').catch(() => {}); try { sessionStorage.removeItem('alpha-assistenza') } catch {} schermataStato('Assistenza chiusa', 'Sei uscito dal Mirion del cliente. Puoi chiudere questa scheda.') } }, ic('esci'), 'Esci')) : ''
 
 // ── i collegamenti veri (Marco, 29-11: «fai funzionare Mirion Alpha con le API di Mirion») ───────────────────────────────────────
 // Le stesse API della Mirion di Marco, ma ognuno collega i SUOI account: Google (Gmail e Calendar in sola lettura), il bot Telegram
@@ -2473,12 +2510,12 @@ function schermataStato (titolo, testo, giro = false) {
 let attesaTimer = null
 async function avvia () {
   clearTimeout(attesaTimer)
-  const copia = leggi('copia'); if (copia?.dati) { DATI = { ...VUOTI(), ...copia.dati }; VERSIONE = copia.versione }
+  const copia = ASSIST ? null : leggi('copia'); if (copia?.dati) { DATI = { ...VUOTI(), ...copia.dati }; VERSIONE = copia.versione }
   applicaTema()
   await configura()
   if (!API) return schermataStato('Mirion Alpha sta arrivando', 'Il server non è ancora acceso. Riprova fra un po\', o scrivi a Marco.')
-  if (!leggi('token') && PROVA) await PROVA.prepara() // nella prova si rientra da soli, senza mail e codice
-  if (!leggi('token')) return schermataIngresso()
+  if (!tokenOra() && PROVA) await PROVA.prepara() // nella prova si rientra da soli, senza mail e codice
+  if (!tokenOra()) return schermataIngresso()
   try { IO = await server('GET', '/io') } catch (e) {
     if (e.stato === 401) return schermataIngresso(e.message)
     if (copia?.dati) { avviso(e.message, 'no'); return disegna() } // senza rete: si vedono i dati dell'ultima volta

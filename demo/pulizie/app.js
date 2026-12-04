@@ -142,6 +142,7 @@ function paginaOggi () {
   const giri = L.giroPerPersona(lavori, persone).filter(g => g.lavori.length)
   const cambia = n => { giornoVisto = L.piuGiorni(d, n); if (giornoVisto === OGGI) giornoVisto = null; disegna() }
   return h('div', { class: 'pila' },
+    d === OGGI ? perPartire() : null,
     h('div', { class: 'riga' },
       h('div', { class: 'spazio' }, h('div', { class: 'sopra' }, d === OGGI ? 'Oggi' : d === L.piuGiorni(OGGI, 1) ? 'Domani' : L.dataBreve(d)), h('h1', {}, d === OGGI ? `Buongiorno${nome}` : `Il giro di ${L.dataLunga(d)}`), h('p', { class: 'sotto' }, `${L.dataLunga(d)} · ${pulizie.length} pulizie, ${checkin.length} check-in di persona. Il giro si fa dai calendari degli host.`)),
       h('div', { class: 'giorno-nav' }, bot('', () => cambia(-1), 'piccolo', 'caret-left'), d !== OGGI ? bot('Oggi', () => { giornoVisto = null; disegna() }, 'piccolo') : null, bot('', () => cambia(1), 'piccolo', 'caret-right'))),
@@ -630,6 +631,7 @@ function paginaAltro () {
           h('p', { class: 'tenue' }, SRV.dentro ? (ruolo() === 'titolare' ? 'Con il tasto del telefono date a ognuno il suo codice: entra dal suo telefono, vede il giro di tutti e segna il suo. I conti li vedete solo voi.' : 'Siete entrati con il vostro codice: vedete il giro di tutti, i conti li vede il titolare.') : 'Senza codice ognuno usa la stessa app su questo dispositivo. Entrati con il codice, ognuno ha il suo telefono sugli stessi dati.')),
         h('section', { class: 'card pila' }, h('h2', {}, ic('sparkle'), 'Aspetto'), h('div', { class: 'chips' }, [['scuro', 'Scuro'], ['chiaro', 'Chiaro, per il sole']].map(([k, n]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String((S.tema ?? 'scuro') === k), onclick: () => { S.tema = k; salva(); tema(); disegna() } }, n))))),
       h('div', { class: 'pila' },
+        SRV.dentro && ruolo() === 'titolare' ? cartaAssistenza() : null,
         SRV.dentro ? cartaServer(scarica) : h('section', { class: 'card pila' }, h('h2', {}, ic('download-simple'), 'I vostri dati'),
           h('p', { class: 'sotto' }, 'Tutto resta in questo dispositivo: niente va su internet. Scaricate un backup ogni tanto, e se cambiate telefono caricatelo sul nuovo.'),
           SRV.acceso ? h('div', { class: 'riga' }, h('a', { class: 'bot pieno', href: '#entra' }, ic('lock'), 'Entra con il codice'), h('span', { class: 'tenue' }, 'Per la squadra su più telefoni, i calendari letti da soli e il link per gli host.')) : null,
@@ -655,6 +657,39 @@ function statoServer () {
   const t = x.inCoda ? `Senza rete: ${x.inCoda} ${x.inCoda === 1 ? 'cosa' : 'cose'} da mandare` : x.errore ? 'Non raggiungo il server: riprovo' : x.ultimo ? `In linea · aggiornato alle ${new Date(x.ultimo).toTimeString().slice(0, 5)}` : 'Collego…'
   return h('span', { class: 'stato-server' + (x.inCoda || x.errore ? ' attesa' : ''), 'data-stato-server': '', role: 'status', title: x.errore ?? '' }, h('span', { class: 'luce' }), t)
 }
+// «Fai entrare Marco» (3-12-2026, installare a distanza): per 24 ore Marco vede come è messa la ditta (host, alloggi, calendari, errori,
+// squadra) e vi guida al telefono. Non vede foto, conti né i codici delle porte, e non cambia niente.
+let ASSISTENZA // undefined: da chiedere al server; null: chiusa; testo: fino a quando
+let TELEFONI = 0 // i telefoni della squadra con il loro codice
+const chiediIo = () => { if (ASSISTENZA !== undefined) return; ASSISTENZA = null; SRV.chiama('GET', '/io').then(r => { ASSISTENZA = r.assistenza ?? null; TELEFONI = (r.squadra ?? []).length; disegna() }).catch(() => {}) }
+function cartaAssistenza () {
+  chiediIo()
+  const quando = ASSISTENZA && new Date(ASSISTENZA).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const fai = percorso => async () => { try { const r = await SRV.chiama('POST', percorso, {}); ASSISTENZA = r.fino ?? null; disegna(); avviso(r.fino ? 'Fatto: Marco può guardare per 24 ore.' : 'Assistenza chiusa.') } catch (e) { avviso(e.message) } }
+  return h('section', { class: 'card pila' }, h('h2', {}, ic('users-three'), 'Assistenza di Marco'),
+    h('p', { class: 'sotto' }, ASSISTENZA ? `Marco può guardare come è messa la ditta fino a ${quando}. Vede host, alloggi, calendari e squadra; non vede foto, conti né i codici delle porte, e non cambia niente.` : 'Vi serve una mano? Fate entrare Marco per 24 ore: vede come è messa la ditta (host, alloggi, calendari, squadra) e vi guida al telefono. Non vede foto, conti né codici delle porte.'),
+    h('div', { class: 'riga' }, ASSISTENZA ? bot('Chiudi adesso', fai('/assistenza/chiudi'), 'leggero no', 'x') : bot('Fai entrare Marco per 24 ore', fai('/assistenza/apri'), 'pieno', 'users-three')))
+}
+// «Per partire»: in cima al giro, per il titolare appena entrato; ogni passo si spunta da solo
+function perPartire () {
+  if (!SRV.dentro || ruolo() !== 'titolare' || S.perPartireChiuso) return null
+  chiediIo()
+  const conCal = S.alloggi.filter(a => a.calendari?.length).length
+  const passi = [
+    [S.host.length > 0, 'Il primo host', 'Nome e telefono di chi vi affida gli alloggi.', '#host/nuovo'],
+    [S.alloggi.length > 0, 'I suoi alloggi', 'Indirizzo, come si entra, letti e prezzo della pulizia.', '#alloggio/nuovo'],
+    [conCal > 0 && conCal === S.alloggi.length, 'Il calendario di ogni alloggio', 'Il link iCal che vi dà l\'host (o quello di Mirion, se l\'host usa Mirion): il giro si fa da solo.', '#alloggi'],
+    [S.persone.some(p => p.id !== 'io') || S.persone.length > 1, 'Chi pulisce', 'Le persone della squadra, ognuna con il suo colore.', '#altro'],
+    [TELEFONI > 0, 'I telefoni della squadra', 'In Altro, il tasto del telefono accanto a ogni persona dà il suo codice.', '#altro']
+  ]
+  const fatti = passi.filter(p => p[0]).length
+  if (fatti === passi.length) return null
+  return h('section', { class: 'card pila per-partire' },
+    h('div', { class: 'riga' }, h('div', { class: 'spazio' }, h('h2', {}, ic('sparkle'), 'Per partire'), h('p', { class: 'sotto' }, `${fatti} passi su ${passi.length}. Si spuntano da soli. Se vi serve una mano: Altro → «Fai entrare Marco».`)),
+      bot('Nascondi', () => { S.perPartireChiuso = true; salva(); disegna() }, 'piccolo leggero', 'x')),
+    h('div', {}, passi.map(([ok, t, sotto, dove]) => h('div', { class: 'voce' + (ok ? ' fatto' : '') }, h('span', { class: 'tondo' }, ic(ok ? 'check' : 'caret-right')), h('div', { class: 't' }, h('b', {}, t), ok ? null : h('small', {}, sotto)), ok ? null : h('a', { class: 'bot piccolo', href: dove }, 'Vai')))))
+}
+
 function cartaServer (scarica) {
   const x = SRV.stato
   return h('section', { class: 'card pila' }, h('h2', {}, ic('arrows-clockwise'), 'Collegata al server di Mirion'),
@@ -691,7 +726,7 @@ function paginaEntra () {
   if (!SRV.acceso) return h('div', { class: 'card vuoto' }, h('p', {}, 'Qui il server di Mirion non c\'è: questa è la prova.'), h('a', { class: 'bot', href: '#oggi' }, 'Torna al giro'))
   if (SRV.dentro) return h('div', { class: 'card vuoto' }, ic('check-circle'), h('p', {}, `Siete già dentro: ${SRV.stato.ditta}.`), h('a', { class: 'bot pieno', href: '#oggi' }, 'Il giro'))
   const codice = valore('codice', Q.get('codice') ?? '', { placeholder: 'PUL-… oppure SQ-…', autocomplete: 'one-time-code', autocapitalize: 'characters', required: true })
-  const mail = valore('mail', '', { type: 'email', placeholder: 'La mail che avete dato a Marco', autocomplete: 'email' })
+  const mail = valore('mail', Q.get('mail') ?? '', { type: 'email', placeholder: 'La mail che avete dato a Marco', autocomplete: 'email' })
   const campoMail = campo('Mail (solo per il titolare, con il codice PUL-…)', mail)
   const porta = h('input', { type: 'checkbox', checked: !S.demo && S.alloggi.length > 0 })
   const riga = h('label', { class: 'riga tenue', style: { display: S.demo ? 'none' : 'flex' } }, porta, h('span', {}, 'Porta sul server i dati di questo telefono (se la ditta è nuova)'))
@@ -752,6 +787,8 @@ async function paginaDellHost (chiave) {
 }
 
 // ---------- Marco: le ditte (#admin) ----------
+// il messaggio per la ditta: il link porta già mail e codice, il titolare preme «Entra» e il giro gli dice da dove partire
+const invitoDitta = d => `Ciao, questo è il tuo accesso a Mirion Pulizie: apri ${location.href.split('#')[0].split('?')[0]}?mail=${encodeURIComponent(d.mail)}&codice=${encodeURIComponent(d.codice)}#entra e premi «Entra» (mail ${d.mail}, codice ${d.codice}). Il riquadro «Per partire» ti dice cosa fare, e se ti serve una mano in Altro c'è «Fai entrare Marco».`
 let tokenAdmin = (() => { try { return sessionStorage.getItem('mirion-pulizie:admin') } catch { return null } })()
 function paginaAdmin () {
   if (!SRV.acceso) return h('div', { class: 'card vuoto' }, 'Qui il server non c\'è.')
@@ -767,13 +804,27 @@ function paginaAdmin () {
   const mostra = async () => {
     let r; try { r = await ch('GET', '/admin/ditte') } catch (e) { if (e.stato === 401) return entra(); corpo.replaceChildren(h('p', {}, e.message)); return }
     const nome = valore('nome', '', { placeholder: 'Es. Pulito Canavese', required: true }), mail = valore('mail', '', { type: 'email', placeholder: 'mail del titolare', required: true })
-    const nuova = h('form', { class: 'card pila', onsubmit: async e => { e.preventDefault(); try { const { ditta } = await ch('POST', '/admin/invito', { nome: nome.value, mail: mail.value }); mostra(); finestra('Il codice di ' + ditta.nome, [h('div', { class: 'codice-grande' }, ditta.codice), h('div', { class: 'messaggio' }, `Ciao, questo è il tuo accesso a Mirion Pulizie: apri ${location.href.split('#')[0]}#entra, scrivi ${ditta.mail} e il codice ${ditta.codice}.`)], [['Copia', () => { copia(`Ciao, questo è il tuo accesso a Mirion Pulizie: apri ${location.href.split('#')[0]}#entra, scrivi ${ditta.mail} e il codice ${ditta.codice}.`) }, 'pieno']]) } catch (err) { avviso(err.message) } } },
+    const nuova = h('form', { class: 'card pila', onsubmit: async e => { e.preventDefault(); try { const { ditta } = await ch('POST', '/admin/invito', { nome: nome.value, mail: mail.value }); mostra(); finestra('Il codice di ' + ditta.nome, [h('div', { class: 'codice-grande' }, ditta.codice), h('div', { class: 'messaggio' }, invitoDitta(ditta))], [['Copia', () => { copia(invitoDitta(ditta)) }, 'pieno']]) } catch (err) { avviso(err.message) } } },
       h('h2', {}, ic('user-plus'), 'Una ditta nuova'), h('div', { class: 'moduli due' }, campo('Nome della ditta', nome), campo('Mail del titolare', mail)), h('button', { class: 'bot pieno', type: 'submit' }, ic('plus'), 'Crea il codice'))
     const stato = (d, s) => async () => { try { await ch('POST', '/admin/stato', { id: d.id, stato: s }); mostra() } catch (e) { avviso(e.message) } }
     corpo.replaceChildren(nuova, h('section', { class: 'card pila' }, h('h2', {}, ic('users-three'), `Le ditte (${r.ditte.length})`),
       r.ditte.length ? h('div', {}, r.ditte.map(d => h('div', { class: 'voce' }, h('div', { class: 't' }, h('b', {}, `${d.nome} · ${d.codice}`), h('small', {}, `${d.mail} · ${d.stato} · squadra ${d.squadra} · foto ${Math.round(d.spazio / 1048576)} MB${d.calendariLetti ? ' · calendari ' + new Date(d.calendariLetti).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : ''}`)),
+        d.assistenza ? bot('Guarda', () => guardaDitta(d), 'piccolo pieno', 'eye') : null,
         d.stato === 'pausa' ? bot('Riattiva', stato(d, 'attivo'), 'piccolo') : bot('Pausa', stato(d, 'pausa'), 'piccolo leggero'),
         bot('Rimuovi', () => finestra('Rimuovere ' + d.nome + '?', [h('p', { class: 'sotto' }, 'Tutti i telefoni della ditta escono. I dati restano finché non li cancellate.')], [['Rimuovi', stato(d, 'rimosso'), 'no'], ['Annulla', () => {}]]), 'piccolo leggero no')))) : h('p', { class: 'tenue' }, 'Ancora nessuna ditta.')))
+  }
+  // l'assistenza: com'è messa la ditta, solo se il titolare l'ha aperta (Altro → «Fai entrare Marco»)
+  const guardaDitta = async d => {
+    let r; try { r = await ch('GET', '/admin/assistenza?id=' + encodeURIComponent(d.id)) } catch (e) { avviso(e.message); return }
+    const riga = (t, sotto, ok = true) => h('div', { class: 'voce' }, h('span', { class: 'tondo' }, ic(ok ? 'check' : 'warning')), h('div', { class: 't' }, h('b', {}, t), sotto ? h('small', {}, sotto) : null))
+    finestra(`${r.ditta}: com'è messa`, [
+      h('p', { class: 'sotto' }, `Assistenza aperta fino a ${new Date(r.fino).toLocaleString('it-IT', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}. Calendari letti ${r.calendariLetti ? new Date(r.calendariLetti).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : 'mai'}. ${r.prossime} soggiorni in arrivo, ${r.guastiAperti} guasti aperti.`),
+      h('div', {},
+        riga(`${r.host.length} host`, r.host.map(x => `${x.nome} (${x.alloggi})`).join(' · ') || 'Nessun host ancora', r.host.length > 0),
+        r.alloggi.map(a => riga(a.nome, [a.host, a.calendari.length ? a.calendari.join(' + ') : 'senza calendario', a.persona ? 'di solito ' + a.persona : 'nessuno assegnato', a.checkinDiPersona ? 'check-in di persona' : null].filter(Boolean).join(' · '), a.calendari.length > 0)),
+        r.errori.map(e => riga(`${e.alloggio}: il calendario di ${e.fonte} non si legge`, e.errore, false)),
+        riga(`Squadra: ${r.persone.join(', ') || '—'}`, r.squadra.length ? r.squadra.map(x => `${x.nome}${x.entrato ? '' : ' (non ancora entrato)'}`).join(' · ') : 'Nessun telefono della squadra', r.squadra.length > 0))
+    ], [['Chiudi', () => {}]])
   }
   tokenAdmin ? mostra() : entra()
   return h('div', { class: 'pila', style: { maxWidth: '760px' } }, h('div', {}, h('div', { class: 'sopra' }, 'Solo per Marco'), h('h1', {}, 'Mirion Pulizie: le ditte')), corpo)

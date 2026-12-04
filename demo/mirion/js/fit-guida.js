@@ -240,14 +240,97 @@ Object.assign(MOVIMENTI, {
 MOVIMENTI['es:panca-inclinata-manubri'] = { ...MOVIMENTI['es:panca-inclinata'], attrezzo: 'manubri' };
 // le trazioni inverse (presa stretta, palmi verso di te): i gomiti scendono davanti al petto, si vedono bene di lato
 MOVIMENTI['es:trazioni-inverse'] = { ...MOVIMENTI['es:trazioni'], a: { anca: [96, 131], busto: -4, piedi: [[90, 212], [86, 210]], mani: [106, 20] }, b: { anca: [96, 94], busto: -12, piedi: [[90, 175], [86, 173]], mani: [106, 20] }, lati: { braccio: 1, gamba: -1 }, ritmo: RITMO_TIRA('Tira su, palmi verso di te', 'Mento sopra la sbarra', 'Scendi piano', 'Braccia tese'), muscoli: 'Lavorano dorsali e bicipiti (di più i bicipiti)' };
+// —— I 20 esercizi in più (3-12-2026, Marco: «amplia anche la libreria… fai anche le animazioni») ——
+// Disegnati con le stesse pose e le stesse scene; dove il movimento è lo stesso di uno che c'è già (affondi indietro, panca stretta)
+// si riusa la posa con le sue frasi.
+const STATICO = (frase1, frase2) => [['va', 1.5, frase1], ['fermo-la', 2.5, frase2], ['torna', 1.5, 'Respira piano'], ['fermo-qui', 2.5, frase1]];
+Object.assign(MOVIMENTI, {
+  'es:ponte-glutei': {
+    a: { anca: [96, 186], busto: 272, piedi: [[136, 193]], mani: [70, 195] }, b: { anca: [100, 160], busto: 252, piedi: [[136, 193]], mani: [70, 195] },
+    lati: { braccio: 1 }, ritmo: RITMO_TIRA('Spingi coi talloni, anche su', 'Stringi i glutei', 'Giù piano', 'Respira'), spinta: 'va', lavora: ['glutei', 'coscia'], muscoli: 'Lavorano glutei e femorali',
+  },
+  'es:affondi-indietro': { ...MOVIMENTI['es:affondi'], ritmo: RITMO_SCENDI('Passo indietro, scendi dritto', 'Ginocchio vicino a terra', 'Spingi col tallone davanti', 'Respira') },
+  'es:affondi-camminati': { ...MOVIMENTI['es:affondi'], ritmo: RITMO_SCENDI('Passo lungo avanti, giù', 'Ginocchio vicino a terra', 'Spingi e porta avanti l’altra', 'Busto dritto') },
+  'es:squat-sumo': { ...accosciata([80, 147], 16, { b: [-46, 10] }, 'goblet', { lati: { braccio: 1 } }), muscoli: 'Lavorano interno coscia, quadricipiti e glutei',
+    ritmo: RITMO_SCENDI('Scendi, ginocchia in fuori', 'Giù fra le gambe', 'Spingi su', 'Stringi i glutei') },
+  'es:sedia-muro': {
+    a: { anca: [72, 141], busto: 0, piedi: [[118, 193]], mani: { b: [-48, 6] } }, b: { anca: [72, 142], busto: 0, piedi: [[118, 193]], mani: { b: [-48, 6] } },
+    scena: [['linea', 56, 30, 56, 199, 6]], lati: { braccio: 1 }, parallelo: true,
+    ritmo: STATICO('Cosce parallele, schiena al muro', 'Tieni'), spinta: 'va', lavora: ['coscia'], muscoli: 'Lavorano i quadricipiti, fermi',
+  },
+  'es:jump-squat': {
+    a: { anca: [97, 88], busto: 2, piedi: [[100, 182]], mani: { ang: 24 } }, b: { anca: [74, 146], busto: 40, piedi: PIEDI, mani: { ang: 150 } },
+    lati: { braccio: 1 }, parallelo: true,
+    ritmo: [['va', 0.9, 'Giù in squat'], ['fermo-la', 0.2, 'Carica'], ['torna', 0.5, 'Salta!'], ['fermo-qui', 0.4, 'Atterra morbido']], spinta: 'torna', lavora: ['coscia', 'glutei', 'stinco'], muscoli: 'Lavorano gambe e glutei, esplosivi',
+  },
+  'es:good-morning': {
+    a: { anca: [94, 103], busto: 0, piedi: PIEDI, mani: { b: [-3, -9] } }, b: { anca: [80, 106], busto: 72, piedi: PIEDI, mani: { b: [-3, -9] } },
+    attrezzo: 'bilanciere', lati: { braccio: -1 },
+    ritmo: RITMO_SCENDI('Anche indietro, busto avanti', 'Senti i femorali', 'Spingi le anche avanti', 'Respira'), spinta: 'torna', lavora: ['glutei', 'coscia', 'busto'], muscoli: 'Lavorano femorali, glutei e schiena bassa',
+  },
+  'es:iperestensioni': {
+    a: { anca: [98, 118], busto: 165, piedi: [{ ang: 256, lung: 93 }], mani: { b: [-8, 9] } }, b: { anca: [98, 118], busto: 78, piedi: [{ ang: 256, lung: 93 }], mani: { b: [-8, 9] } },
+    scena: [['linea', 84, 128, 116, 128, 8], ['gamba', 97, 132, 6, 67], ['piano', 2, 108, 14, 8], ['linea', 9, 116, 9, 199, 4]], lati: { braccio: 1 }, sopra: true,
+    ritmo: RITMO_TIRA('Su fino al corpo dritto', 'Stringi glutei e schiena', 'Giù piano', 'Collo lungo'), spinta: 'va', lavora: ['busto', 'glutei'], muscoli: 'Lavorano schiena bassa e glutei',
+  },
+  'es:kickback-cavo': {
+    a: { anca: [96, 104], busto: 18, piedi: [{ ang: 184, lung: 90 }, [104, 193]], mani: [146, 74] }, b: { anca: [96, 104], busto: 24, piedi: [{ ang: 232, lung: 92 }, [104, 193]], mani: [146, 74] },
+    scena: [['linea', 152, 20, 152, 199, 6]], lati: { braccio: 1, gamba: -1 }, sopra: true,
+    ritmo: RITMO_TIRA('Gamba indietro e su', 'Stringi il gluteo', 'Torna piano', 'Busto fermo'), spinta: 'va', lavora: ['glutei'], muscoli: 'Lavora il gluteo della gamba che si muove',
+  },
+  'es:adductor': {
+    ...MOVIMENTI['es:abductor'], a: MOVIMENTI['es:abductor'].b, b: MOVIMENTI['es:abductor'].a,
+    ritmo: RITMO_TIRA('Chiudi le gambe', 'Stringi', 'Apri piano', 'Schiena sullo schienale'), lavora: ['coscia'], muscoli: 'Lavora l’interno coscia (gli adduttori)',
+  },
+  'es:panca-stretta': { ...MOVIMENTI['es:panca'], a: { ...MOVIMENTI['es:panca'].a, mani: [124, 92] }, b: { ...MOVIMENTI['es:panca'].b, mani: [112, 128] },
+    ritmo: RITMO_SCENDI('Giù al petto basso, gomiti stretti', 'Tocca', 'Spingi', 'Braccia tese'), lavora: ['braccio', 'alto'], muscoli: 'Lavorano tricipiti e petto' },
+  'es:croci-manubri': {
+    a: { anca: [70, 144], busto: 90, piedi: [[50, 193]], mani: [128, 92] }, b: { anca: [70, 144], busto: 90, piedi: [[50, 193]], mani: [118, 140], gomiti: [[116, 122]] },
+    attrezzo: 'manubri', panca: 'piana', lati: { gamba: 1, braccio: -1 },
+    ritmo: RITMO_SCENDI('Apri di lato, gomiti morbidi', 'Senti il petto allungarsi', 'Chiudi come un abbraccio', 'Manubri sopra il petto'), spinta: 'torna', lavora: ['alto'], muscoli: 'Lavora il petto',
+  },
+  'es:pullover': {
+    a: { anca: [70, 144], busto: 90, piedi: [[50, 193]], mani: { ang: 4 } }, b: { anca: [70, 144], busto: 90, piedi: [[50, 193]], mani: { ang: 92 } },
+    attrezzo: 'goblet', panca: 'piana', lati: { gamba: 1, braccio: -1 },
+    ritmo: RITMO_SCENDI('Peso dietro la testa', 'Allunga', 'Riporta sopra il petto', 'Costole giù'), spinta: 'torna', lavora: ['busto', 'alto'], muscoli: 'Lavorano dorsali e petto',
+  },
+  'es:arnold': { ...MOVIMENTI['es:military'], attrezzo: 'manubri', ritmo: RITMO_TIRA('Spingi su e ruota i palmi', 'Braccia tese', 'Giù ruotando verso di te', 'Addome stretto'), muscoli: 'Lavorano spalle (tutti e tre i fasci) e tricipiti' },
+  'es:alzate-frontali': {
+    a: { anca: [98, 101], busto: 0, piedi: PIEDI, mani: { ang: 172 } }, b: { anca: [98, 101], busto: -2, piedi: PIEDI, mani: { ang: 88 } },
+    attrezzo: 'manubri', lati: { braccio: 1 },
+    ritmo: RITMO_TIRA('Su davanti', 'All’altezza delle spalle', 'Giù piano', 'Niente slancio'), spinta: 'va', lavora: ['alto', 'braccio'], muscoli: 'Lavorano le spalle davanti',
+  },
+  'es:alzate-posteriori': {
+    a: { anca: [80, 106], busto: 74, piedi: PIEDI, mani: { b: [-13, 46], lung: 1 } }, b: { anca: [80, 106], busto: 74, piedi: PIEDI, mani: { b: [-4, 12], lung: 1 } },
+    attrezzo: 'manubri',
+    ritmo: RITMO_TIRA('Apri di lato', 'Stringi le scapole', 'Giù piano', 'Schiena piatta'), spinta: 'va', lavora: ['alto', 'busto'], muscoli: 'Lavorano spalle dietro e schiena alta',
+  },
+  'es:curl-cavo': { ...MOVIMENTI['es:curl'], attrezzo: undefined, cavo: [104, 197], maniglie: true, muscoli: 'Lavorano i bicipiti, tesi per tutto il movimento' },
+  'es:estensioni-tricipiti': {
+    // (3-12, Marco «si bagga»): il gomito resta fermo in alto e l'avambraccio scende DIETRO la testa (prima girava davanti al viso)
+    a: { anca: [98, 101], busto: 0, piedi: PIEDI, gomiti: [[102.6, 15.4]], mani: { g: [102.6, 15.4], ang: 4 } }, b: { anca: [98, 101], busto: 0, piedi: PIEDI, gomiti: [[102.6, 15.4]], mani: { g: [102.6, 15.4], ang: -158 } },
+    attrezzo: 'goblet', lati: { braccio: -1 },
+    ritmo: RITMO_SCENDI('Giù dietro la nuca', 'Gomiti in alto', 'Distendi', 'Braccia tese'), spinta: 'torna', lavora: ['braccio'], muscoli: 'Lavorano i tricipiti',
+  },
+  'es:dip-panca': {
+    a: { anca: [84, 136], busto: -4, piedi: [[160, 193]], mani: [66, 128] }, b: { anca: [86, 164], busto: -8, piedi: [[160, 193]], mani: [66, 128] },
+    scena: [['piano', 22, 130, 54, 8], ['gamba', 26, 138, 5, 61], ['gamba', 68, 138, 5, 61]], lati: { braccio: 1, gamba: -1 }, // (3-12, Marco «braccia al contrario»): i gomiti piegano indietro, verso la panca
+    ritmo: RITMO_SCENDI('Scendi piegando i gomiti', 'Gomiti a 90 gradi', 'Spingi su', 'Spalle basse'), spinta: 'torna', lavora: ['braccio'], muscoli: 'Lavorano i tricipiti',
+  },
+  'es:mountain-climber': {
+    a: { anca: [111, 161], busto: 72, piedi: [[22, 190], [18, 190]], mani: [166, 196] }, b: { anca: [113, 158], busto: 74, piedi: [[100, 178], [18, 190]], mani: [166, 196] },
+    lati: { braccio: 1 }, sopra: true,
+    ritmo: [['va', 0.4, 'Ginocchio al petto'], ['fermo-la', 0.1, 'Veloce'], ['torna', 0.4, 'Cambia gamba'], ['fermo-qui', 0.1, 'Fianchi bassi']], spinta: 'va', lavora: ['busto', 'coscia'], muscoli: 'Lavorano addominali, spalle e gambe',
+  },
+});
 // —— Le linee della postura (28-11-2026, Marco: «inserisci dove si può le linee per la postura») ——
 // schiena: la linea lungo la schiena, resta dritta mentre ci si piega; corpo: dalla caviglia alla spalla, il corpo in linea;
 // ginocchio: la verticale sopra il piede davanti, il ginocchio non la passa; gomito: la verticale dalla spalla, il gomito resta lì
 const LINEE = {
-  schiena: ['es:stacco', 'es:stacco-rumeno', 'es:rematore-bilanciere', 'es:rematore', 'es:kettlebell-swing', 'es:trap-bar', 'es:stacco-sumo', 'es:squat', 'es:front-squat', 'es:goblet-squat', 'es:thruster'],
-  corpo: ['es:plank', 'es:piegamenti'],
-  ginocchio: ['es:affondi', 'es:bulgaro', 'es:step-up'],
-  gomito: ['es:curl', 'es:curl-martello', 'es:curl-bilanciere', 'es:tricipiti'],
+  schiena: ['es:stacco', 'es:stacco-rumeno', 'es:rematore-bilanciere', 'es:rematore', 'es:kettlebell-swing', 'es:trap-bar', 'es:stacco-sumo', 'es:squat', 'es:front-squat', 'es:goblet-squat', 'es:thruster', 'es:good-morning'],
+  corpo: ['es:plank', 'es:piegamenti', 'es:mountain-climber'],
+  ginocchio: ['es:affondi', 'es:bulgaro', 'es:step-up', 'es:affondi-indietro', 'es:affondi-camminati'],
+  gomito: ['es:curl', 'es:curl-martello', 'es:curl-bilanciere', 'es:tricipiti', 'es:curl-cavo'],
 };
 for (const [linea, ids] of Object.entries(LINEE)) for (const id of ids) if (MOVIMENTI[id]) MOVIMENTI[id] = { ...MOVIMENTI[id], linea };
 const SCRITTA = { schiena: 'schiena dritta', corpo: 'corpo in linea', ginocchio: 'ginocchio sul piede', gomito: 'gomito fermo' };

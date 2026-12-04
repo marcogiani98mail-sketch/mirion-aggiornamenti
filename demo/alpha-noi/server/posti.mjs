@@ -40,15 +40,16 @@ const tondo = n => Math.round(n)
 // i prezzi di un settore, già calcolati per la pagina (così pagina e server dicono gli stessi numeri)
 export function prezzi (settore, oggi = new Date()) {
   const s = SETTORI[settore]
-  const entro = oggi.toISOString().slice(0, 10) <= SCADENZA_SCONTO
   // deciso da Marco il 2-12-2026: avvio gratis per chi prenota entro il 31-12, poi avvio pieno
-  const scontoAvvio = entro ? (s.scontoAvvioEntro ?? 1) : 0
+  // dal 3-12-2026 22:43 (Marco: «l'avvio è troppo alto», poi «pubblica»): niente più costo di avvio per nessuno, in tutti i settori.
+  // I numeri vecchi restano in SETTORI solo per memoria; qui avvio è sempre 0 e non c'è più lo sconto.
+  const scontoAvvio = 0
   return Object.fromEntries(Object.keys(PACCHETTI).map(k => [k, {
     nome: PACCHETTI[k],
     canone: s.canone[k],
-    avvio: s.avvio[k],
+    avvio: 0,
     alpha: { avvio: 0, canoneFinoAl: FINE_ALPHA, canoneDopo: tondo(s.canone[k] * 0.8), mesiSconto: 12 },
-    beta: { avvio: tondo(s.avvio[k] * (1 - scontoAvvio)), scontoAvvio, scontoFinoAl: entro ? SCADENZA_SCONTO : null, mesiProva: 1, canone: s.canone[k] }
+    beta: { avvio: 0, scontoAvvio, scontoFinoAl: null, mesiProva: 1, canone: s.canone[k] }
   }]))
 }
 

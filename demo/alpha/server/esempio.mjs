@@ -1,6 +1,6 @@
 // I dati inventati di Mirion Alpha (Studio Rossi e la sua squadra), uguali per il server locale (prova/locale.mjs) e per la prova nel
 // browser (app/prova.js, senza server e senza API). Riceve chiama(metodo, percorso, { token, corpo, query }) → corpo della risposta.
-import { ICAL_ESEMPIO } from './bnb-esempio.mjs?v=mx7y9xd7'
+import { ICAL_ESEMPIO } from './bnb-esempio.mjs?v=mx8s2cap'
 export async function esempio (chiama) {
   const { token: adm } = await chiama('POST', '/admin/reclama', { corpo: { parola: 'prova-locale-alpha' } })
   const inv = async (nome, mail, azienda) => (await chiama('POST', '/admin/invito', { token: adm, corpo: { nome, mail, azienda } })).cliente
@@ -27,7 +27,7 @@ export async function esempio (chiama) {
   const fa = ore => new Date(Date.now() - ore * 36e5).toISOString()
   const st = (...v) => v.map(([ore, chi, cosa]) => ({ quando: fa(ore), chi, cosa }))
   const dati = {
-    tema: 'prugna', tuo: '#7fd1c7',
+    tema: 'sito', tuo: '#7fd1c7',
     task: [
       { id: 't1', titolo: 'Preventivo cucina Bianchi', scadenza: g(0), fatta: true, creata: ora },
       { id: 't2', titolo: 'Richiamare il fornitore delle piastrelle', scadenza: g(0), fatta: false, creata: ora },
@@ -103,7 +103,7 @@ export async function esempio (chiama) {
   await chiama('PUT', '/dati', { token: tok, corpo: { dati, versione: 0 } })
   // B&B Il Glicine: un altro settore, stesso Mirion (Cervello già alla versione nuova)
   await chiama('PUT', '/dati', { token: tokG, corpo: { versione: 0, dati: {
-    tema: 'prugna', task: [{ id: 'g1', titolo: 'Cambiare le lenzuola camera Lavanda', scadenza: g(0), fatta: false, creata: ora }, { id: 'g2', titolo: 'Comprare le capsule del caffè', scadenza: g(1), fatta: false, creata: ora }],
+    tema: 'sito', task: [{ id: 'g1', titolo: 'Cambiare le lenzuola camera Lavanda', scadenza: g(0), fatta: false, creata: ora }, { id: 'g2', titolo: 'Comprare le capsule del caffè', scadenza: g(1), fatta: false, creata: ora }],
     eventi: [{ id: 'ge1', titolo: 'Check-in famiglia Müller', giorno: g(0), ora: '15:00' }, { id: 'ge2', titolo: 'Pulizie straordinarie', giorno: g(2), ora: '10:00' }],
     clienti: [{ id: 'gc1', nome: 'Famiglia Müller', mail: 'mueller@mail.de', telefono: '', creato: ora }, { id: 'gc2', nome: 'Sophie Laurent', mail: 'sophie@mail.fr', telefono: '', creato: ora }],
     movimenti: [{ id: 'gm1', tipo: 'entrata', importo: 360, descrizione: 'Soggiorno Müller 3 notti', giorno: g(-1), cliente: 'gc1', incassato: true }, { id: 'gm2', tipo: 'uscita', importo: 85, descrizione: 'Lavanderia', giorno: g(-2), cliente: null, incassato: true }],

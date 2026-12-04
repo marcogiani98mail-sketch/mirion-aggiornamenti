@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1c1226">
+<meta name="theme-color" content="#0f0a11">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,38 +13,45 @@
 <link rel="apple-touch-icon" href="icona-demo.png">
 <link rel="icon" href="icona-demo.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600&display=swap">
 <title>Mirion Demo</title>
 <!-- La pagina d'ingresso della demo per le presentazioni (telefono/crea-demo.mjs, 28-11-2026): una card sola con le tre app. -->
 <style>
-:root { --fondo: #1c1226; --prugna: #2a1838; --testo: #f5eefb; --tenue: #c9b8d9; --sf-1: #9468f0; --sf-2: #c97fdc; --sf-3: #f59cbc; --vetro: rgb(255 255 255 / .07); --bordo: rgb(255 255 255 / .12); }
+/* lo stile del sito mirionsoftware.com (Marco, 3-12-2026: «tutto con lo stile mirion del sito»): nero caldo, lilla/rosa/arancio,
+   titoli Bricolage Grotesque e testo Inter, gli stessi file dei caratteri della demo per settore */
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 700; font-display: swap; src: url("tessera/caratteri-sito/bricolage-grotesque-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 800; font-display: swap; src: url("tessera/caratteri-sito/bricolage-grotesque-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("tessera/caratteri-sito/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("tessera/caratteri-sito/inter-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url("tessera/caratteri-sito/inter-latin-700-normal.woff2") format("woff2"); }
+:root { --fondo: #0f0a11; --prugna: #1b151d; --testo: #f4eef6; --tenue: #c9bfcd; --sf-1: #b666ce; --sf-2: #d06ad8; --sf-3: #ffa364; --lilla: #ebacff; --blu: #48a0f4; --vetro: rgba(27,21,29,.72); --bordo: #3d3440;
+  --titoli: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif; --corpo: "Inter", "Segoe UI", system-ui, sans-serif; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body {
   min-height: 100dvh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
-  background: radial-gradient(120% 90% at 50% 0%, var(--prugna), var(--fondo) 70%); color: var(--testo);
-  font: 400 16px/1.5 "Nunito Sans", system-ui, sans-serif; overflow-x: hidden; -webkit-font-smoothing: antialiased;
+  background-color: var(--fondo); color: var(--testo);
+  background-image: radial-gradient(900px 600px at 85% -10%, color-mix(in srgb, var(--sf-1) 34%, transparent), transparent 70%), radial-gradient(700px 500px at 105% 40%, color-mix(in srgb, var(--sf-3) 10%, transparent), transparent 70%), radial-gradient(900px 600px at -10% 80%, color-mix(in srgb, var(--blu) 12%, transparent), transparent 70%); background-repeat: no-repeat;
+  font: 400 16px/1.5 var(--corpo); overflow-x: hidden; -webkit-font-smoothing: antialiased;
 }
 /* le luci morbide del tema, che si muovono piano */
 .luci { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
-.luci i { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(70px); opacity: .32; }
+.luci i { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(70px); opacity: .2; }
 .luci i:nth-child(1) { background: var(--sf-1); left: -18vmax; top: -22vmax; animation: va 22s ease-in-out infinite alternate; }
 .luci i:nth-child(2) { background: var(--sf-3); right: -24vmax; bottom: -26vmax; animation: va 26s ease-in-out infinite alternate-reverse; }
-.luci i:nth-child(3) { background: var(--sf-2); left: 30vw; top: 40vh; width: 40vmax; height: 40vmax; opacity: .18; animation: va 30s ease-in-out infinite alternate; }
+.luci i:nth-child(3) { background: var(--blu); left: 30vw; top: 40vh; width: 40vmax; height: 40vmax; opacity: .18; animation: va 30s ease-in-out infinite alternate; }
 @keyframes va { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(6vmax, 4vmax, 0) scale(1.12); } }
 @keyframes entra { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .luci i, .card, .app { animation: none !important; } }
 
 .card {
   position: relative; z-index: 1; width: min(980px, 100%); padding: clamp(24px, 4vw, 44px);
-  background: linear-gradient(180deg, rgb(255 255 255 / .09), rgb(255 255 255 / .03)); border: 1px solid var(--bordo); border-radius: 32px;
+  background: color-mix(in srgb, var(--prugna) 78%, transparent); border: 1px solid var(--bordo); border-radius: 24px;
   backdrop-filter: blur(24px) saturate(1.2); -webkit-backdrop-filter: blur(24px) saturate(1.2); box-shadow: 0 30px 80px rgb(0 0 0 / .35);
   animation: entra .9s cubic-bezier(.2, .8, .2, 1) both;
 }
 .capo { display: flex; align-items: center; gap: 14px; }
 .capo img { width: 48px; height: 48px; }
-h1 { margin: 0; font: 800 clamp(26px, 3.4vw, 36px)/1.1 Nunito, system-ui, sans-serif; letter-spacing: -.01em; }
+h1 { margin: 0; font: 800 clamp(26px, 3.4vw, 36px)/1.1 var(--titoli); letter-spacing: -.03em; }
 .sotto { margin: 10px 0 0; color: var(--tenue); max-width: 60ch; }
 .app-griglia { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 28px; }
 .app {
@@ -56,9 +63,9 @@ h1 { margin: 0; font: 800 clamp(26px, 3.4vw, 36px)/1.1 Nunito, system-ui, sans-s
 .app:hover, .app:focus-visible { background: rgb(255 255 255 / .12); transform: translateY(-3px); outline: none; }
 .app:active { transform: scale(.98); }
 .app img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 10px 24px rgb(0 0 0 / .3); }
-.app b { font: 800 21px/1.2 Nunito, system-ui, sans-serif; }
+.app b { font: 800 21px/1.2 var(--titoli); }
 .app span { color: var(--tenue); font-size: 15px; }
-.app .vai { margin-top: auto; display: inline-flex; align-items: center; gap: 6px; font: 700 15px Nunito, system-ui, sans-serif; color: var(--testo); }
+.app .vai { margin-top: auto; display: inline-flex; align-items: center; gap: 6px; font: 700 15px var(--titoli); color: var(--testo); }
 .app .vai svg { width: 18px; height: 18px; transition: transform .35s; }
 .app:hover .vai svg { transform: translateX(4px); }
 .piede { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 24px; padding-top: 18px; border-top: 1px solid rgb(255 255 255 / .08); color: var(--tenue); font-size: 14px; }
@@ -76,7 +83,7 @@ h1 { margin: 0; font: 800 clamp(26px, 3.4vw, 36px)/1.1 Nunito, system-ui, sans-s
    prompt vero di Chrome; su iPad, che non lo permette, una tendina con i passi che scende dal tasto */
 .capo { flex-wrap: wrap; }
 .installa { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border: 0; border-radius: 999px; cursor: pointer;
-  font: 700 15px Nunito, system-ui, sans-serif; color: #fff; background: linear-gradient(90deg in oklch, var(--sf-1), var(--sf-2) 55%, var(--sf-3));
+  font: 700 15px var(--titoli); color: #1a0f1c; background: linear-gradient(90deg, var(--lilla), var(--sf-2) 50%, var(--sf-3));
   box-shadow: 0 10px 26px color-mix(in oklch, var(--sf-2) 40%, transparent); transition: transform .3s cubic-bezier(.2, .8, .2, 1); -webkit-tap-highlight-color: transparent; }
 .installa:active { transform: scale(.97); }
 .installa svg { width: 18px; height: 18px; }
@@ -86,8 +93,8 @@ h1 { margin: 0; font: 800 clamp(26px, 3.4vw, 36px)/1.1 Nunito, system-ui, sans-s
 .tendina > div { min-height: 0; }
 .passi { margin: 0; padding: 18px 20px; list-style: none; display: grid; gap: 14px; border-radius: 22px; background: var(--vetro); border: 1px solid rgb(255 255 255 / .08); counter-reset: passo; }
 .passi li { display: flex; align-items: center; gap: 14px; counter-increment: passo; }
-.passi li::before { content: counter(passo); flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 800 14px Nunito, system-ui, sans-serif;
-  background: linear-gradient(135deg, var(--sf-1), var(--sf-3)); color: #fff; }
+.passi li::before { content: counter(passo); flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 800 14px var(--titoli);
+  background: linear-gradient(135deg, var(--lilla), var(--sf-3)); color: #1a0f1c; }
 .passi .ico { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgb(255 255 255 / .1); }
 .passi .ico svg { width: 20px; height: 20px; }
 .passi b { font-weight: 700; }
@@ -97,10 +104,16 @@ h1 { margin: 0; font: 800 clamp(26px, 3.4vw, 36px)/1.1 Nunito, system-ui, sans-s
 /* le demo per settore della tessera (1-12): una card con quattro link */
 .settori-demo { grid-column: 1 / -1; }
 .settori-demo .scelte { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
-.settori-demo .scelte a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 16px; background: rgb(255 255 255 / .08); color: var(--testo); text-decoration: none; font: 700 15px Nunito, system-ui, sans-serif; }
+.settori-demo .scelte a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 16px; background: rgb(255 255 255 / .08); color: var(--testo); text-decoration: none; font: 700 15px var(--titoli); }
 .settori-demo .scelte a:hover { background: rgb(255 255 255 / .14); }
 .settori-demo .scelte svg { width: 16px; height: 16px; flex: none; }
 @media (max-width: 820px) { .app.settori-demo { display: flex; } .settori-demo .scelte { grid-template-columns: 1fr 1fr; } }
+/* le caselle come le card del sito: bordo scuro, si accende di viola al passaggio */
+.app, .passi { border-color: var(--bordo); background: color-mix(in srgb, var(--fondo) 55%, transparent); }
+.app:hover, .app:focus-visible { border-color: var(--sf-1); background: color-mix(in srgb, var(--sf-1) 10%, var(--prugna)); }
+.settori-demo .scelte a { background: color-mix(in srgb, var(--fondo) 60%, transparent); border: 1px solid var(--bordo); }
+.settori-demo .scelte a:hover { border-color: var(--sf-1); background: color-mix(in srgb, var(--sf-1) 12%, var(--prugna)); }
+.piede { border-top-color: var(--bordo); }
 </style>
 </head>
 <body>

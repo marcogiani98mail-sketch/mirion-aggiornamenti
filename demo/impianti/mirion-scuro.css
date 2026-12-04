@@ -1,0 +1,37 @@
+/* Lo stile del sito mirionsoftware.com per le demo (Marco, 3-12-2026: «tutto con lo stile mirion del sito», tranne Mirion Fit):
+   nero caldo, lilla/rosa/arancio, Bricolage Grotesque + Inter. Vale per tutti i temi, anche Uno Case e Monterosa (prima avevano i
+   loro colori); il doppio :not() serve solo a pesare più di body.tema-x.lato-clienti. I caratteri stanno in caratteri-sito/ accanto. */
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 500; font-display: swap; src: url("caratteri-sito/bricolage-grotesque-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 700; font-display: swap; src: url("caratteri-sito/bricolage-grotesque-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 800; font-display: swap; src: url("caratteri-sito/bricolage-grotesque-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("caratteri-sito/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url("caratteri-sito/inter-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("caratteri-sito/inter-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url("caratteri-sito/inter-latin-700-normal.woff2") format("woff2"); }
+body:not(.z1):not(.z2), body.lato-clienti:not(.tema-unocase) {
+  --fondo: #0f0a11; --carta: #1b151d; --t: #ebacff; --t2: #ffa364; --rosa: #d06ad8; --viola: #b666ce; --azzurro: #48a0f4;
+  --ink: #f4eef6; --sub: #c9bfcd; --tenue: #9a8f9e;
+  --vetro: rgba(27,21,29,.72); --vetro2: rgba(61,52,64,.55); --bordo: #3d3440;
+}
+body:not(.z1):not(.z2) { font-family: "Inter", "Segoe UI", system-ui, sans-serif; font-size: 15px; background: var(--fondo); }
+body:not(.z1):not(.z2) h1, body:not(.z1):not(.z2) h2, body:not(.z1):not(.z2) h3, body:not(.z1):not(.z2) .testa h1, body:not(.z1):not(.z2) .porta h1, body:not(.z1):not(.z2) .marchio, body:not(.z1):not(.z2) .numero b, body:not(.z1):not(.z2) .lato b, body:not(.z1):not(.z2) .guida .corpo > b, body:not(.z1):not(.z2) .barra .chi b, body:not(.z1):not(.z2) .posta-scelta > b { font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; letter-spacing: -.02em; }
+body:not(.z1):not(.z2) .porta h1, body:not(.z1):not(.z2) .testa h1 { font-weight: 800; letter-spacing: -.03em; }
+body:not(.z1):not(.z2) .card { background: rgba(27,21,29,.78); border-color: #3d3440; box-shadow: 0 24px 70px rgba(0,0,0,.45); }
+body:not(.z1):not(.z2) .luci i { opacity: .28; }
+body:not(.z1):not(.z2) .luci i:nth-child(1) { background: radial-gradient(circle, var(--viola), transparent 65%); }
+body:not(.z1):not(.z2) .luci i:nth-child(2) { background: radial-gradient(circle, var(--t2), transparent 65%); opacity: .16; }
+body:not(.z1):not(.z2) .luci i:nth-child(3) { background: radial-gradient(circle, var(--azzurro), transparent 65%); opacity: .12; }
+/* il gradiente del marchio: lilla, rosa, arancio, con il testo scuro sopra come sulla tessera */
+body:not(.z1):not(.z2) .bot, body:not(.z1):not(.z2) .chip[aria-pressed="true"], body:not(.z1):not(.z2) .interruttore[aria-checked="true"], body:not(.z1):not(.z2) .lato .tondo, body:not(.z1):not(.z2) .ingresso-tessera .logo, body:not(.z1):not(.z2) .barra .chi .logo, body:not(.z1):not(.z2) .guida .tondo-g.voto-si[aria-pressed="true"], body:not(.z1):not(.z2) .guida .tondo-g.voto-no[aria-pressed="true"], body:not(.z1):not(.z2) .progresso i, body:not(.z1):not(.z2) .orizz span.b i, body:not(.z1):not(.z2) .passo.fatto .n {
+  background: linear-gradient(90deg, var(--t), var(--rosa) 50%, var(--t2)); color: #1a0f1c; border-color: transparent; }
+body:not(.z1):not(.z2) .guida .tondo-g.voto-si[aria-pressed="true"], body:not(.z1):not(.z2) .guida .tondo-g.voto-no[aria-pressed="true"] { color: #1a0f1c; }
+body:not(.z1):not(.z2) .lato.cl .tondo { background: linear-gradient(135deg, var(--azzurro), var(--t)); }
+body:not(.z1):not(.z2) .sopra, body:not(.z1):not(.z2) .pill.t, body:not(.z1):not(.z2) .striscia-prova .pill.t { letter-spacing: .14em; }
+body:not(.z1):not(.z2) .pill.t { background: linear-gradient(90deg, var(--t), var(--t2)); color: #1a0f1c; }
+body:not(.z1):not(.z2) .numero.caldo b, body:not(.z1):not(.z2) .porta h1 { background: linear-gradient(90deg, var(--t), var(--rosa) 50%, var(--t2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+body:not(.z1):not(.z2) .porta h1 { background: none; color: var(--ink); }
+body:not(.z1):not(.z2) .porta h1 + .sotto { color: var(--sub); }
+body:not(.z1):not(.z2) .ia { background: color-mix(in srgb, var(--viola) 12%, var(--carta)); border-color: color-mix(in srgb, var(--viola) 55%, transparent); }
+body:not(.z1):not(.z2) .ia .cursore { background: var(--t); }
+body:not(.z1):not(.z2) .spiega { background: color-mix(in srgb, var(--viola) 9%, transparent); border-color: color-mix(in srgb, var(--viola) 45%, transparent); }
+body:not(.z1):not(.z2) .guida, body:not(.z1):not(.z2) .striscia-prova, body:not(.z1):not(.z2) .posta-scelta { background: color-mix(in srgb, var(--fondo) 88%, var(--viola) 12%); border-color: #3d3440; }

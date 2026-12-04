@@ -2,7 +2,7 @@
 // Regola del proprietario: si personalizzano solo i colori. Un tema è sempre la stessa scheda di variabili, così tutte le pagine del kit
 // (la regia e i prodotti) si colorano allo stesso modo. «La tua» parte da un colore solo e ricava il resto, controllando che
 // ogni testo si legga sul fondo (contrasto almeno 4,5:1, WCAG AA).
-//   calcolaTema(scelta)  scelta = 'prugna' | 'mare' | 'salvia' | 'ambra' | { tema: 'tuo', colore: '#rrggbb' }  → { nome, variabili }
+//   calcolaTema(scelta)  scelta = 'sito' | 'prugna' | 'mare' | 'salvia' | 'ambra' | { tema: 'tuo', colore: '#rrggbb' }  → { nome, variabili }
 //   applica(scelta)      mette le variabili sul :root (e il colore della barra del telefono)
 //   leggiScelta() / salvaScelta(scelta)   nel browser, con try/catch (in privato o senza memoria si torna a Prugna)
 //   coloreDaTonalita(h) / tonalitaDi(hex)   per la barra delle tonalità di «La tua»
@@ -10,13 +10,15 @@
 
 // le 4 proposte: [accento, secondo accento, fondo], le stesse di Mirion Alpha (alpha/app/app.js)
 export const TEMI = {
+  // Marco 3-12-2026: «tutto con lo stile mirion del sito»: Sito (i colori di mirionsoftware.com) è il tema di partenza
+  sito: { nome: 'Sito', colori: ['#ebacff', '#ffa364', '#0f0a11'] },
   prugna: { nome: 'Prugna', colori: ['#c58cff', '#ff9ec7', '#2a1736'] },
   mare: { nome: 'Mare', colori: ['#7cc4ff', '#9b8cff', '#16213a'] },
   salvia: { nome: 'Salvia', colori: ['#8fdcb4', '#d7e98a', '#16281f'] },
   ambra: { nome: 'Ambra', colori: ['#ffc37a', '#ff8f8f', '#2e1a1a'] }
 }
 export const TUO_DI_PARTENZA = '#7fd1c7'
-const CHIAVE = 'mirion-kit:tema'
+const CHIAVE = 'mirion-kit:tema-2' // nuova chiave il 3-12: chi aveva Prugna perché era il tema di prima riparte da Sito
 
 // ── i conti dei colori ──
 const limita = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -81,8 +83,13 @@ export function calcolaTema (scelta) {
     const accento2 = daHsl(h + 32, vivo, 0.78)
     return { tema: 'tuo', colore, nome: 'La tua', variabili: variabili(accento, accento2, fondo) }
   }
-  const id = TEMI[s.tema] ? s.tema : 'prugna'
-  return { tema: id, nome: TEMI[id].nome, variabili: variabili(...TEMI[id].colori) }
+  const id = TEMI[s.tema] ? s.tema : 'sito'
+  const v = variabili(...TEMI[id].colori)
+  // Sito: le luci tenui del sito (viola, arancio, azzurro) e i grigi caldi delle sue pagine
+  if (id === 'sito') Object.assign(v, { '--fondo-alto': '#1b151d', '--testo': '#f4eef6', '--testo-2': '#c9bfcd', '--tenue': '#9a8f9e', '--su-accento': '#1a0f1c',
+    '--vetro': 'rgba(27, 21, 29, .72)', '--vetro-forte': 'rgba(61, 52, 64, .55)', '--bordo': '#3d3440', '--bordo-forte': '#574b5b',
+    '--luce-1': 'rgba(182, 102, 206, .34)', '--luce-2': 'rgba(255, 163, 100, .12)', '--luce-3': 'rgba(72, 160, 244, .14)' })
+  return { tema: id, nome: TEMI[id].nome, variabili: v }
 }
 
 export function applica (scelta, radice = globalThis.document?.documentElement) {
@@ -96,7 +103,7 @@ export function applica (scelta, radice = globalThis.document?.documentElement) 
 }
 
 export function leggiScelta () {
-  try { const s = JSON.parse(globalThis.localStorage?.getItem(CHIAVE) ?? 'null'); return s && (TEMI[s.tema] || s.tema === 'tuo') ? s : { tema: 'prugna' } } catch { return { tema: 'prugna' } }
+  try { const s = JSON.parse(globalThis.localStorage?.getItem(CHIAVE) ?? 'null'); return s && (TEMI[s.tema] || s.tema === 'tuo') ? s : { tema: 'sito' } } catch { return { tema: 'sito' } }
 }
 export function salvaScelta (scelta) {
   const s = typeof scelta === 'string' ? { tema: scelta } : scelta

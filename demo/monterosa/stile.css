@@ -556,6 +556,19 @@ a.bot { text-decoration: none; }
 .bnb-avvio-segno .ic { width: 14px; height: 14px; }
 @media (max-width: 760px) { .bnb-avvio-passi li { flex-wrap: wrap; } .bnb-avvio-passi .azioni { flex-basis: 100%; justify-content: flex-start; padding-left: 36px; } }
 
+/* la guida dei primi giorni (bnb-accompagna.js): il primo ospite passo per passo e «Mirion ti accompagna» */
+.bnb-avvio-passi li.adesso { background: color-mix(in srgb, var(--t) 10%, transparent); border-radius: var(--r2); padding: 10px 8px; }
+.bnb-avvio-passi li.adesso .bnb-avvio-segno { box-shadow: 0 0 0 4px color-mix(in srgb, var(--t) 25%, transparent); }
+.bnb-avvio-passi li:not(.fatto):not(.adesso) .testo b { color: var(--sub); font-weight: 500; }
+.bnb-guida-consigli { margin: 0 0 14px; padding: 12px 16px 14px; border-radius: var(--r2); background: var(--vetro); border: 1px solid rgba(255,255,255,.08); display: grid; gap: 8px; }
+.bnb-guida-cima { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .bnb-guida-cima .sopra { margin: 0; }
+.bnb-consiglio { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.06); }
+.bnb-consiglio .testo { flex: 1; min-width: 0; } .bnb-consiglio .testo b { display: block; } .bnb-consiglio .testo small { color: var(--sub); display: block; margin-top: 2px; }
+.bnb-consiglio .azioni { display: flex; gap: 6px; flex: none; }
+.bnb-consiglio.urgente .icona-tonda { background: color-mix(in srgb, #e05a5a 22%, transparent); color: #ff8a8a; }
+.bnb-avvio-cima .quieto { white-space: nowrap; }
+@media (max-width: 760px) { .bnb-avvio-cima { flex-wrap: wrap; } .bnb-consiglio { flex-wrap: wrap; } .bnb-consiglio .azioni { flex-basis: 100%; padding-left: 52px; } }
+
 /* pezzo 4: messaggi agli ospiti */
 .bnb-lingue { display: flex; flex-wrap: wrap; gap: 6px; }
 .bnb-testo { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px 14px; border-radius: var(--r2); background: var(--vetro); font-size: 14px; line-height: 1.5; }
@@ -563,3 +576,45 @@ a.bot { text-decoration: none; }
 .bnb-testo-edit { width: 100%; min-height: 160px; resize: vertical; font: inherit; line-height: 1.45; }
 .bnb-testi { margin-top: 12px; display: grid; gap: 10px; }
 .bnb-firma { margin-bottom: 8px; }
+
+/* Il tema «Sito» (Marco, 3-12-2026: «tutto con lo stile mirion del sito»), quello di partenza: i colori e i caratteri di
+   mirionsoftware.com, nero caldo, lilla/rosa/arancio, titoli Bricolage Grotesque e testo Inter (OFL, in caratteri/). Gli altri
+   temi restano come prima. app.js mette data-tema sull'html. */
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 500; font-display: swap; src: url(caratteri/bricolage-grotesque-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 700; font-display: swap; src: url(caratteri/bricolage-grotesque-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 800; font-display: swap; src: url(caratteri/bricolage-grotesque-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(caratteri/inter-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url(caratteri/inter-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url(caratteri/inter-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url(caratteri/inter-latin-700-normal.woff2) format("woff2"); }
+:root[data-tema="sito"] {
+  --carta: #1b151d; --rosa: #d06ad8; --viola: #b666ce; --azzurro: #48a0f4;
+  --ink: #f4eef6; --sub: #c9bfcd; --tenue: #9a8f9e;
+  --vetro: rgba(27,21,29,.72); --vetro2: rgba(61,52,64,.55); --bordo: #3d3440;
+}
+:root[data-tema="sito"] body { font-family: "Inter", "Segoe UI", system-ui, sans-serif; font-size: 15px; }
+:root[data-tema="sito"] :is(h1, h2, h3, .marchio, .numero b) { font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; letter-spacing: -.02em; }
+:root[data-tema="sito"] .card { background: rgba(27,21,29,.78); border-color: #3d3440; box-shadow: 0 24px 70px rgba(0,0,0,.45); }
+:root[data-tema="sito"] .luci i { opacity: .28; }
+:root[data-tema="sito"] .luci i:nth-child(1) { background: radial-gradient(circle, var(--viola), transparent 65%); }
+:root[data-tema="sito"] .luci i:nth-child(2) { background: radial-gradient(circle, var(--t2), transparent 65%); opacity: .16; }
+:root[data-tema="sito"] .luci i:nth-child(3) { background: radial-gradient(circle, var(--azzurro), transparent 65%); opacity: .12; }
+:root[data-tema="sito"] :is(.bot, .chip[aria-pressed="true"], .interruttore[aria-checked="true"], .progresso i) {
+  background: linear-gradient(90deg, var(--t), var(--rosa) 50%, var(--t2)); color: #1a0f1c; border-color: transparent; }
+:root[data-tema="sito"] .sopra { letter-spacing: .14em; }
+
+/* «Prima di cominciare»: la procedura guidata del primo ingresso B&B (3-12-2026) e l'assistenza di Marco */
+.app.app-sola { grid-template-columns: minmax(0, 760px); justify-content: center; }
+.primi-passi { display: grid; gap: 16px; }
+.pp-testa { display: grid; gap: 6px; } .pp-testa h1 { margin: 0; }
+.pp-grande { font-size: 19px; font-weight: 700; margin: 0; }
+.pp-lista { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.pp-campi { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; } .pp-campi.uno { grid-template-columns: 1fr; } .pp-campi > .campo { min-width: 0; }
+.pp-alloggio { display: grid; gap: 10px; padding: 14px 16px; border-radius: var(--r2); background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+.pp-alloggio-cima { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pp-spunta { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+.pp-piede { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.primi-passi .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.assistenza { display: grid; gap: 10px; } .assistenza.aperta { padding: 12px 14px; border-radius: var(--r2); background: color-mix(in srgb, var(--t) 13%, transparent); }
+.striscia-assistenza { background: color-mix(in srgb, var(--t) 22%, var(--fondo)); }
+@media (max-width: 700px) { .app.app-sola { padding: 12px; } .pp-piede .bot { flex: 1; justify-content: center; } }

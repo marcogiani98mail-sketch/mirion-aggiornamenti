@@ -4,6 +4,10 @@
 // dopo un aggiornamento (server/rotte-sistema.mjs) leggono da qui. Niente DOM: lo usa anche il server.
 // A ogni versione nuova: una voce in cima, con le novità dette come le direbbe chi usa Mirion.
 export const VERSIONI = [
+  { versione: '0.1.68', data: '2026-12-03', titolo: 'Mirion nello stile del sito', novita: [
+    'Mirion ha i colori e i caratteri del sito mirionsoftware.com: nero caldo, lilla e arancio, titoli in Bricolage Grotesque e testo in Inter.',
+    'In «Colori» il tema «Sito» è il primo e quello di partenza; Prugna, Mare, Salvia, Ambra e La tua restano tutti.'
+  ] },
   { versione: '0.1.67', data: '2026-12-02', titolo: 'La Mirion nuova più calma e più pratica', novita: [
     'Le tendine sono a tema, della grandezza giusta, e quando sono lunghe scorrono con una barra sottile. Anche le conferme sono a tema, niente più finestre di Windows.',
     'Adesso più leggibile: nei prossimi 7 giorni ogni cosa compare una volta sola, con l\'ora, la casella per spuntarla e il nome della nota, senza percorsi né emoji.',

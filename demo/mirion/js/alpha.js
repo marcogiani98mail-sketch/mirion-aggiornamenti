@@ -106,12 +106,14 @@ async function accesso (corpo) {
 function pannello (d, corpo) {
   const lista = d.clienti
   const attesa = lista.filter(c => c.stato === 'attesa')
+  const daChiamare = lista.filter(c => c.salute?.colore === 'rosso')
   const tot = lista.reduce((s, c) => ({ richieste: s.richieste + c.uso.richieste, costo: s.costo + c.uso.costo, token: s.token + c.uso.input + c.uso.output + c.uso.cacheLetti + c.uso.cacheScritti }), { richieste: 0, costo: 0, token: 0 })
   const perCarta = {}; for (const c of lista) for (const [k, n] of Object.entries(c.uso.carte ?? {})) perCarta[k] = (perCarta[k] ?? 0) + n
   const chip = (k, t) => el('button', { type: 'button', class: 'alpha-chip', 'aria-pressed': String(filtro === k), onclick: () => { filtro = k; disegna(corpo) } }, t)
   const visti = lista.filter(c => filtro === 'tutti' || (filtro === 'attesa' ? c.stato === 'attesa' : filtro === 'attivi' ? c.stato === 'attivo' : !['attesa', 'attivo'].includes(c.stato)))
   const nomeMese = m => new Date(m + '-15T12:00').toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })
   return [
+    daChiamare.length ? el('div', { class: 'alpha-avviso alpha-avviso-rosso' }, ic('bell'), el('b', { testo: daChiamare.length === 1 ? `Chiama ${daChiamare[0].azienda || daChiamare[0].nome}` : `${daChiamare.length} clienti da chiamare` }), el('span', { class: 'tenue', testo: daChiamare.length === 1 ? daChiamare[0].salute.voci.filter(v => v.colore === 'rosso').map(v => v.testo).join(' · ') : daChiamare.map(c => `${c.azienda || c.nome}: ${c.salute.voci[0].testo}`).join(' · ') })) : null,
     attesa.length ? el('div', { class: 'alpha-avviso' }, ic('bell'), el('b', { testo: attesa.length === 1 ? `${attesa[0].nome} chiede di entrare` : `${attesa.length} clienti chiedono di entrare` }), el('span', { class: 'tenue', testo: 'Approva o rifiuta qui sotto.' })) : null,
     // gli accessi
     el('div', { class: 'alpha-sez' },
@@ -238,13 +240,30 @@ function rigaCliente (c, corpo) {
     pausa: [['Riattiva', () => cambia('attivo'), true], ['Rimuovi', () => cambia('rimosso', `Rimuovere ${c.nome}? Non potrà più entrare.`)]],
     rifiutato: [['Approva', () => cambia('attivo')], ['Rimuovi', () => cambia('rimosso')]]
   }[c.stato] ?? []
+  // l'assistenza a distanza: se il cliente ti ha fatto entrare (Profilo → «Fai entrare Marco»), il suo Mirion si apre in sola lettura
+  const assistenza = c.stato === 'attivo' && Date.parse(c.assistenza?.fino ?? '') > Date.now()
+  if (assistenza) tasti.unshift(['Entra in assistenza', async () => {
+    const finestra = window.open('about:blank', '_blank')
+    try { const r = await chiedi('POST', '/admin/assistenza', { id: c.id }); if (finestra) finestra.location = `${SITO}#assistenza=${r.token}`; else notifica('Il browser ha bloccato la finestra: riprova.', { tipo: 'errore' }) } catch (e) { finestra?.close(); notifica(e.message, { tipo: 'errore' }) }
+  }, true])
   return el('div', { class: 'alpha-riga', role: 'row' },
-    el('span', { role: 'cell' }, el('b', { testo: c.azienda || c.nome }), el('small', { class: 'tenue', testo: (c.azienda ? `${c.nome} · ${c.mail}` : c.mail) + (c.volantino ? (c.da === 'prova' ? ` · pass di prova n. ${c.volantino}` : ` · dal biglietto n. ${c.volantino}`) : '') + (c.telefono ? ` · ${c.telefono}` : '') }), c.lavoro ? el('small', { class: 'tenue', testo: c.lavoro }) : null),
-    el('span', { role: 'cell' }, el('span', { class: 'alpha-stato alpha-' + tono, testo })),
+    el('span', { role: 'cell' }, el('b', { testo: c.azienda || c.nome }), el('small', { class: 'tenue', testo: (c.azienda ? `${c.nome} · ${c.mail}` : c.mail) + (c.volantino ? (c.da === 'prova' ? ` · pass di prova n. ${c.volantino}` : ` · dal biglietto n. ${c.volantino}`) : '') + (c.telefono ? ` · ${c.telefono}` : '') }), assistenza ? el('small', { class: 'alpha-stato alpha-bene', testo: `Ti ha aperto l'assistenza fino a ${new Date(c.assistenza.fino).toLocaleString('it-IT', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` }) : null, c.lavoro ? el('small', { class: 'tenue', testo: c.lavoro }) : null),
+    el('span', { role: 'cell' }, el('span', { class: 'alpha-stato alpha-' + tono, testo }), semaforo(c)),
     el('span', { role: 'cell', testo: quando(c.ultimo), title: c.ultimo ? new Date(c.ultimo).toLocaleString('it-IT') : '' }),
     el('span', { role: 'cell', testo: String(c.accessi ?? 0) }),
     el('span', { role: 'cell' }, el('code', { testo: c.codice })),
     el('span', { role: 'cell', class: 'alpha-tasti' }, tasti.map(([t, f, pieno]) => el('button', { type: 'button', class: pieno ? 'primario piccolo' : 'quieto piccolo', onclick: f }, t))))
+}
+
+// il semaforo dei clienti B&B (alpha/server/salute.mjs): verde va da solo, giallo da tenere d'occhio, rosso da chiamare. Solo numeri:
+// per vedere di più il cliente ti fa entrare in assistenza.
+const SEMAFORO = { verde: 'bene', giallo: 'presto', rosso: 'scaduto' }
+function semaforo (c) {
+  if (!c.salute) return null
+  const [prima, ...altre] = c.salute.voci
+  return el('div', { class: 'alpha-semaforo', title: c.salute.voci.map(v => '· ' + v.testo).join('\n') },
+    el('small', { class: 'alpha-semaforo-voce' }, el('i', { class: 'alpha-luce alpha-' + SEMAFORO[c.salute.colore] }), prima.testo),
+    altre.length ? el('small', { class: 'tenue', testo: altre.map(v => v.testo).join(' · ') }) : null)
 }
 
 function rigaIA (c, d, corpo) {
@@ -293,14 +312,18 @@ function invito (corpo) {
       e.preventDefault(); err.textContent = ''
       try { const r = await chiedi('POST', '/admin/invito', { nome: nome.value, azienda: azienda.value, mail: mail.value, settore: settore || undefined }); chiudi(); await copiaInvito(r.cliente); disegna(corpo) } catch (x) { err.textContent = x.message }
     } }, nome, azienda, mail, scelte, err, el('button', { class: 'primario', type: 'submit' }, 'Crea l\'invito'),
-    el('small', { class: 'tenue', testo: 'Il cliente entra con la sua mail e il codice. Poi lo approvi tu.' }))
+    el('small', { class: 'tenue', testo: 'Il cliente entra subito con il link dell\'invito: con un invito tuo non serve approvarlo. Con «B&B» Mirion lo guida da solo la prima volta.' }))
     su.append(aperta); document.addEventListener('pointerdown', fuori, true); nome.focus()
   })
   su.append(bot)
   return su
 }
 async function copiaInvito (c) {
-  const testo = `Ciao ${c.nome.split(' ')[0]}, ecco il tuo accesso a Mirion Alpha.\nApri: ${SITO}?mail=${encodeURIComponent(c.mail)}\nMail: ${c.mail}\nCodice d'invito: ${c.codice}\nDopo il primo ingresso ti approvo io, e puoi installare Mirion come app dal browser (Chrome o Edge).`
+  // il link porta già mail e codice: l'host preme «Entra» ed è dentro (3-12-2026: niente più attesa dell'approvazione)
+  const link = `${SITO}?mail=${encodeURIComponent(c.mail)}&codice=${encodeURIComponent(c.codice)}`
+  const testo = c.settore === 'bnb'
+    ? `Ciao ${c.nome.split(' ')[0]}, ecco il tuo Mirion per il B&B.\nApri: ${link}\nMail: ${c.mail}\nCodice d'invito: ${c.codice}\nAl primo ingresso Mirion ti guida passo passo (circa 10 minuti): tieni a portata di mano il CIN degli alloggi e l'accesso ad Airbnb e Booking. Poi ci sentiamo per gli ultimi 15 minuti insieme. Mirion si installa come app dal telefono o dal computer.`
+    : `Ciao ${c.nome.split(' ')[0]}, ecco il tuo accesso a Mirion Alpha.\nApri: ${link}\nMail: ${c.mail}\nCodice d'invito: ${c.codice}\nPuoi installare Mirion come app dal browser (Chrome o Edge).`
   try { await navigator.clipboard.writeText(testo); notifica(`Invito di ${c.nome} copiato: incollalo in una mail o su WhatsApp. Codice ${c.codice}`, { durata: 7000 }) } catch { notifica(`Codice di ${c.nome}: ${c.codice}`, { durata: 9000 }) }
 }
 

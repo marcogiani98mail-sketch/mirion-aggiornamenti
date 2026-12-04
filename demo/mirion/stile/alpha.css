@@ -447,3 +447,9 @@ button.punto-voce.aperta { border-color: var(--viola); color: var(--testo); back
 .punto-tendina-cima { display: flex; align-items: center; gap: .6rem; margin-bottom: .4rem; }
 .punto-tendina-cima b { margin-right: auto; }
 .punto-tendina .est-lista { max-height: 22rem; overflow: auto; }
+/* il semaforo dei clienti B&B (3-12-2026) */
+.alpha-semaforo { margin-top: .35rem; display: grid; gap: .1rem; }
+.alpha-semaforo-voce { display: flex !important; align-items: center; gap: .4rem; font-weight: 600; }
+.alpha-luce { width: .6rem; height: .6rem; border-radius: 50%; flex: none; padding: 0; }
+.alpha-luce.alpha-bene { background: var(--bene); } .alpha-luce.alpha-presto { background: var(--presto); } .alpha-luce.alpha-scaduto { background: var(--scaduto); box-shadow: 0 0 0 3px color-mix(in srgb, var(--scaduto) 25%, transparent); }
+.alpha-avviso-rosso { background: color-mix(in srgb, var(--scaduto) 12%, transparent); border-color: color-mix(in srgb, var(--scaduto) 40%, transparent); }
