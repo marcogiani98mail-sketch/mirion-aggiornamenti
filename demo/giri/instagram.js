@@ -2,6 +2,8 @@
 // prima che la persona ci segua e anche quando ci segue cosa fare»; «lui fa tutto il lavoro organico, lo comunica a me e io faccio
 // storie, post e reel»). Sava segue, mette like, commenta, segna qui com'è andata; «Per Marco» raccoglie cosa dire a Marco.
 // Con l'accesso di Sava è uguale su computer e tablet. Niente parte da solo: i messaggi li manda Sava, a mano, uno per volta.
+// 4-12 (Marco: «se rispondono ai commenti sotto la foto loro che noi gli abbiamo fatto il commento dobbiamo segnare sul gestionale»):
+// ogni contatto tiene i NOSTRI commenti (date) e, se risponde sotto la sua foto, «Ha risposto» con data e cosa ha scritto, e la mossa dopo.
 import { SETTORI, CERCA } from './contatti-ig.js?v=2026-12-03u'
 import { registra, cambiato, barra } from './sincro.js?v=2026-12-03s'
 
@@ -28,18 +30,19 @@ const id = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace
 
 // gli stati, in ordine: ognuno ha la sua scheda con cosa fare
 export const FASI = [
-  ['seguire', '1 · Da seguire'], ['seguito', '2 · Seguiti'], ['interazione', '3 · Like e commenti'],
+  ['seguire', '1 · Da seguire'], ['seguito', '2 · Seguiti'], ['interazione', '3 · Risposte e like'],
   ['segue', '4 · Ci seguono'], ['contatto', '5 · In contatto'], ['marco', 'Per Marco']
 ]
-const NOME_STATO = { seguito: 'Seguito', like: 'Ha messo like', commento: 'Ha commentato', segue: 'Ci segue', contatto: 'In contatto', fermo: 'Fermo' }
+const NOME_STATO = { seguito: 'Seguito', risposta: 'Ha risposto al commento', like: 'Ha messo like', commento: 'Ha commentato da noi', segue: 'Ci segue', contatto: 'In contatto', fermo: 'Fermo' }
 const COSA = {
   seguire: ['Cerca il profilo (tocca «Cerca»): se è proprio quell\'attività, scrivi il nome del profilo.',
-    'Giorno 1, tutto insieme: segui, metti like a 2 o 3 post recenti e lascia UN commento vero (vedi «Il metodo» qui sopra). Poi premi «Seguito».',
+    'Giorno 1, tutto insieme: segui, metti like a 2 o 3 post recenti e lascia UN commento vero sotto una sua foto (vedi «Il metodo» qui sopra). Poi premi «Seguito e commentato».',
     'Al massimo 15-20 profili nuovi al giorno: di più Instagram lo prende per un robot.'],
-  seguito: ['Ogni riga ti dice la prossima mossa, in base ai giorni passati dal primo commento.',
-    'Giorni 2-3: rispondi alle sue storie con una reazione o una frase breve. Giorni 4-5: se non ha risposto, un altro commento vero su un post diverso.',
-    'Se risponde, mette like o ci segue, segnalo coi tasti: passa ai passi 3 e 4, dove c\'è il direct gentile. Dopo 10 giorni senza niente: «Fermo», il follow resta.'],
-  interazione: ['Ha risposto o commentato da noi: rispondi entro la giornata, col suo nome. Poi, ai giorni 4-5, il direct gentile (testo nel passo 4).',
+  seguito: ['Ogni riga ti dice la prossima mossa, in base ai giorni passati dal primo commento, e quanti commenti gli abbiamo lasciato.',
+    'Ogni giorno guarda le notifiche di Instagram: se qualcuno ha risposto al nostro commento sotto la sua foto, premi «Ha risposto al commento», scrivi cosa ha risposto e segna. Passa al passo 3.',
+    'Giorni 2-3: rispondi alle sue storie. Giorni 4-5: se non ha risposto, un altro commento vero su un post diverso, poi «Ho commentato ancora». Dopo 10 giorni senza niente: «Fermo», il follow resta.'],
+  interazione: ['Ha risposto al nostro commento: rispondigli sotto la sua foto entro la giornata, col suo nome, e premi «Gli ho risposto». Dopo 2-3 giorni il direct gentile (testo nel passo 4), poi «Ho mandato il direct».',
+    'Ha commentato un nostro post: rispondi entro la giornata, col suo nome. Poi, ai giorni 4-5, il direct gentile.',
     'Ha messo like: un like a un suo post recente, e un commento la volta dopo.',
     'Se il commento è una domanda su B&B, palestra o altro che facciamo: «In contatto» e dillo a Marco.'],
   segue: ['Giorni 4-5: un direct gentile, scritto a mano, solo a chi ci segue o ha risposto (il testo è qui sotto). Niente link, prezzi o offerte nel primo messaggio.',
@@ -71,13 +74,19 @@ function metodo (h, aperto) {
       h('h3', { style: 'margin-top: 14px' }, 'Il commento vero'),
       COMMENTO.map(([q, t]) => h('p', { class: 'frase' }, h('b', {}, q + ': '), t))))
 }
+// i nostri commenti sotto le sue foto (date). Chi è stato segnato «Seguito» prima del 4-12 ha il commento del giorno 1 in quella data.
+const commentiDi = x => x.commenti ?? ((x.storia ?? []).filter(([, s]) => s === 'seguito').slice(0, 1).map(([d]) => d))
+const breve = d => d ? d.split('-').reverse().slice(0, 2).join('-') : ''
 // la prossima mossa per chi abbiamo seguito, dai giorni passati dal primo commento
-const mossa = (h, g) => g >= 10 ? h('span', { class: 'esito att' }, 'Giorno 10: fermalo')
+const mossa = (h, g, nc) => g >= 10 ? h('span', { class: 'esito att' }, 'Giorno 10: fermalo')
+  : g >= 4 && nc >= 2 ? h('span', { class: 'esito' }, 'Secondo commento fatto: aspetta')
   : g >= 4 ? h('span', { class: 'esito att' }, 'Giorni 4-5: un altro commento')
   : g >= 2 ? h('span', { class: 'esito att' }, 'Giorni 2-3: rispondi alle storie')
   : h('span', { class: 'esito' }, 'Giorno 1 fatto: aspetta')
 // per chi ha risposto o ci segue: direct gentile, poi dopo una settimana il link della demo
-const mossaDopo = (h, x) => !x.benvenuto ? h('span', { class: 'esito att' }, 'Ora: il direct gentile')
+const mossaDopo = (h, x) => x.stato === 'risposta' && !x.rispostoNoi ? h('span', { class: 'esito att' }, 'Oggi: rispondigli sotto la foto')
+  : x.stato === 'risposta' && !x.benvenuto && giorniDa(typeof x.rispostoNoi === 'string' ? x.rispostoNoi : null) < 2 ? h('span', { class: 'esito' }, 'Fra 2-3 giorni: il direct gentile')
+  : !x.benvenuto ? h('span', { class: 'esito att' }, 'Ora: il direct gentile')
   : giorniDa(typeof x.benvenuto === 'string' ? x.benvenuto : null) >= 7 ? h('span', { class: 'esito att' }, 'Ora: se c\'è interesse, il link della demo')
   : h('span', { class: 'esito' }, 'Direct mandato: aspetta')
 
@@ -91,11 +100,12 @@ function contatti (schedeBB) {
   return [...nuovi, ...bb, ...altri]
 }
 const di = c => STATO.c[c.id] ?? {}
-const fase = c => { const s = di(c).stato; return !s ? 'seguire' : s === 'seguito' ? 'seguito' : (s === 'like' || s === 'commento') ? 'interazione' : s === 'segue' ? 'segue' : s === 'contatto' ? 'contatto' : 'fermo' }
+const fase = c => { const s = di(c).stato; return !s ? 'seguire' : s === 'seguito' ? 'seguito' : (s === 'risposta' || s === 'like' || s === 'commento') ? 'interazione' : s === 'segue' ? 'segue' : s === 'contatto' ? 'contatto' : 'fermo' }
 
 let PASSO = 'seguire'
 let SETTORE = ''
 let ULTIMO = null
+let RISP = null // il contatto su cui si sta scrivendo la risposta
 function metti (cid, o, ridisegna) {
   ULTIMO = { cid, prima: STATO.c[cid] ? { ...STATO.c[cid] } : null }
   const x = { ...(STATO.c[cid] ?? {}), ...o }
@@ -113,10 +123,13 @@ export function instagram ({ h, ic, schedeBB, ridisegna }) {
     : h('a', { class: 'chip', href: 'https://www.google.com/search?q=' + enc(`${c.nome} ${c.comune} instagram`), target: '_blank', rel: 'noopener' }, 'Cerca')
   const riga = (c, ...azioni) => {
     const x = di(c)
-    const sotto = [c.settore, c.comune, x.stato ? `${NOME_STATO[x.stato]}${x.quando ? ' il ' + x.quando.split('-').reverse().slice(0, 2).join('-') : ''}` : (c.nuovo ? 'aggiunto da te' : 'da verificare')].filter(Boolean).join(' · ')
+    const cm = commentiDi(x)
+    const sotto = [c.settore, c.comune, x.stato === 'risposta' ? '' : x.stato ? `${NOME_STATO[x.stato]}${x.quando ? ' il ' + breve(x.quando) : ''}` : (c.nuovo ? 'aggiunto da te' : 'da verificare'),
+      cm.length ? `${cm.length === 1 ? 'commentato' : cm.length + ' commenti nostri'} il ${cm.map(breve).join(', ')}` : ''].filter(Boolean).join(' · ')
     return h('div', { class: 'riga chiamata' },
       h(c.scheda ? 'a' : 'div', { class: 'testo', href: c.scheda ? '#s/' + c.scheda : null }, h('b', {}, c.nome), h('small', {}, sotto),
-        x.nota ? h('small', { class: 'nota-ig' }, x.nota) : null),
+        x.risposta ? h('small', { class: 'risposta-ig' }, `Ha risposto il ${breve(x.risposta.d)}${x.risposta.testo ? ': «' + x.risposta.testo + '»' : ''}${x.rispostoNoi ? ' · gli abbiamo risposto' : ''}`) : null,
+        x.nota && x.nota !== x.risposta?.testo ? h('small', { class: 'nota-ig' }, x.nota) : null),
       h('div', { class: 'azioni' }, ...azioni))
   }
   const nota = c => h('input', { class: 'campo-ig', placeholder: 'Nota: cosa ha scritto, cosa chiede', value: di(c).nota ?? '', onchange: ev => metti(c.id, { nota: ev.target.value.trim() }, ridisegna) })
@@ -133,30 +146,35 @@ export function instagram ({ h, ic, schedeBB, ridisegna }) {
       SETTORE ? h('p', { class: 'tenue' }, SETTORI.find(g => g.nome === SETTORE)?.perche ?? 'Il prodotto vero di gennaio: sopra Airbnb e Booking, la giornata in una pagina.') : null,
       v.length ? h('div', { class: 'righe' }, v.slice(0, 60).map(c => riga(c, profilo(c),
         h('input', { class: 'campo-ig corto', placeholder: '@profilo trovato', value: di(c).ig ? '@' + di(c).ig : '', onchange: ev => metti(c.id, { ig: ev.target.value.trim().replace(/^@/, '') }, ridisegna) }),
-        bt('Seguito', () => metti(c.id, { stato: 'seguito' }, ridisegna), true),
+        bt('Seguito e commentato', () => metti(c.id, { stato: 'seguito', commenti: [oggi()] }, ridisegna), true),
         bt('Non c\'è', () => metti(c.id, { stato: 'fermo', nota: 'Niente profilo Instagram' }, ridisegna))))) : h('p', { class: 'vuoto' }, 'Nessuno da seguire in questo settore. Aggiungine uno qui sotto.'),
       h('details', {}, h('summary', {}, 'Dove trovarne altri'), h('ul', { class: 'lista-cerca' }, CERCA.map(t => h('li', {}, t)))),
       aggiungi(h, ridisegna)]
   } else if (PASSO === 'seguito') {
     const v = per('seguito').sort((a, b) => (di(a).quando ?? '').localeCompare(di(b).quando ?? ''))
     corpo = [box('seguito'),
-      v.length ? h('div', { class: 'righe' }, v.map(c => riga(c, profilo(c),
-        mossa(h, giorniDa(di(c).quando)),
+      v.length ? h('div', { class: 'righe' }, v.map(c => RISP === c.id ? riga(c, segnaRisposta(h, c, ridisegna)) : riga(c, profilo(c),
+        mossa(h, giorniDa(di(c).quando), commentiDi(di(c)).length),
+        bt('Ha risposto al commento', () => { RISP = c.id; ridisegna(); document.querySelector('.risposta-form input')?.focus() }, true),
+        commentiDi(di(c)).includes(oggi()) ? null : bt('Ho commentato ancora', () => metti(c.id, { commenti: [...commentiDi(di(c)), oggi()] }, ridisegna)),
         bt('Ha messo like', () => metti(c.id, { stato: 'like' }, ridisegna)),
-        bt('Ha commentato', () => metti(c.id, { stato: 'commento' }, ridisegna)),
-        bt('Ci segue', () => metti(c.id, { stato: 'segue' }, ridisegna), true),
+        bt('Ha commentato da noi', () => metti(c.id, { stato: 'commento' }, ridisegna)),
+        bt('Ci segue', () => metti(c.id, { stato: 'segue' }, ridisegna)),
         bt('Fermo', () => metti(c.id, { stato: 'fermo' }, ridisegna)),
         indietro(c)))) : h('p', { class: 'vuoto' }, 'Ancora nessuno seguito. Si parte dal passo 1.')]
   } else if (PASSO === 'interazione') {
     const v = per('interazione')
     corpo = [box('interazione'),
-      v.length ? h('div', { class: 'righe' }, v.map(c => riga(c, profilo(c),
-        h('span', { class: 'esito' }, NOME_STATO[di(c).stato]),
+      v.length ? h('div', { class: 'righe' }, v.sort((a, b) => (di(a).stato === 'risposta' ? 0 : 1) - (di(b).stato === 'risposta' ? 0 : 1)).map(c => RISP === c.id ? riga(c, segnaRisposta(h, c, ridisegna)) : riga(c, profilo(c),
+        di(c).stato === 'risposta' ? null : h('span', { class: 'esito' }, NOME_STATO[di(c).stato]),
         mossaDopo(h, di(c)),
-        di(c).stato === 'like' ? bt('Ha commentato', () => metti(c.id, { stato: 'commento' }, ridisegna)) : null,
+        di(c).stato === 'risposta' ? h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!!di(c).rispostoNoi), onclick: () => metti(c.id, { rispostoNoi: di(c).rispostoNoi ? null : oggi() }, ridisegna) }, di(c).rispostoNoi ? 'Risposto' : 'Gli ho risposto') : null,
+        di(c).stato === 'risposta' ? h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!!di(c).benvenuto), onclick: () => metti(c.id, { benvenuto: di(c).benvenuto ? null : oggi() }, ridisegna) }, di(c).benvenuto ? 'Direct mandato' : 'Ho mandato il direct') : null,
+        di(c).stato === 'risposta' ? bt('Ha scritto ancora', () => { RISP = c.id; ridisegna(); document.querySelector('.risposta-form input')?.focus() }) : bt('Ha risposto al commento', () => { RISP = c.id; ridisegna(); document.querySelector('.risposta-form input')?.focus() }),
+        di(c).stato === 'like' ? bt('Ha commentato da noi', () => metti(c.id, { stato: 'commento' }, ridisegna)) : null,
         bt('Ci segue', () => metti(c.id, { stato: 'segue' }, ridisegna), true),
         bt('In contatto', () => metti(c.id, { stato: 'contatto' }, ridisegna)),
-        nota(c), perMarco(c)))) : h('p', { class: 'vuoto' }, 'Nessun like o commento segnato. Guarda le notifiche di Instagram e segna qui chi è passato: anche chi non è in lista, con «Aggiungi un contatto».'),
+        nota(c), perMarco(c)))) : h('p', { class: 'vuoto' }, 'Nessuna risposta, like o commento segnato. Guarda le notifiche di Instagram e segna qui chi è passato: anche chi non è in lista, con «Aggiungi un contatto».'),
       aggiungi(h, ridisegna)]
   } else if (PASSO === 'segue') {
     const v = per('segue')
@@ -182,12 +200,32 @@ export function instagram ({ h, ic, schedeBB, ridisegna }) {
     h('div', { class: 'capo' }, h('a', { class: 'torna', href: '#' }, ic('indietro'), 'I giri'), h('h1', {}, 'Instagram'),
       h('p', { class: 'sotto' }, 'Sava segue, commenta e segna. Marco fa storie, post e reel.')),
     barra(h),
-    h('div', { class: 'contatori' }, [['Da seguire', n.seguire, 'seguire'], ['Seguiti', n.seguito, 'seguito'], ['Like e commenti', n.interazione, 'interazione'], ['Ci seguono', n.segue, 'segue'], ['In contatto', n.contatto, 'contatto'], ['Per Marco', marco.length + STATO.idee.filter(i => !i.fatta).length, 'marco']]
+    h('div', { class: 'contatori' }, [['Da seguire', n.seguire, 'seguire'], ['Seguiti', n.seguito, 'seguito'], ['Risposte e like', n.interazione, 'interazione'], ['Ci seguono', n.segue, 'segue'], ['In contatto', n.contatto, 'contatto'], ['Per Marco', marco.length + STATO.idee.filter(i => !i.fatta).length, 'marco']]
       .map(([t, k, p]) => h('button', { type: 'button', class: 'contatore', onclick: () => { PASSO = p; ridisegna() } }, h('b', {}, k), h('small', {}, t)))),
     ULTIMO ? h('div', { class: 'annulla-barra' }, h('span', {}, `Segnato: ${tutti.find(c => c.id === ULTIMO.cid)?.nome ?? ''}`), h('button', { type: 'button', class: 'chip', onclick: () => { if (ULTIMO.prima) STATO.c[ULTIMO.cid] = ULTIMO.prima; else delete STATO.c[ULTIMO.cid]; ULTIMO = null; salva(); ridisegna() } }, 'Annulla')) : null,
     h('div', { class: 'passi', role: 'tablist' }, FASI.map(([k, t]) => h('button', { type: 'button', role: 'tab', class: 'passo', 'aria-selected': String(PASSO === k), onclick: () => { PASSO = k; ridisegna() } }, t))),
     corpo,
     h('p', { class: 'piede' }, `Contatti presi da pagine pubbliche il 3-12-2026, da verificare sul profilo vero. Segnati finora: ${tot}. Fermi: ${n.fermo}.`))
+}
+
+// «Ha risposto al commento»: cosa ha scritto sotto la sua foto e quando (di solito oggi). Si può segnare di nuovo se scrive ancora.
+function segnaRisposta (h, c, ridisegna) {
+  const x = di(c)
+  return h('form', { class: 'form-ig risposta-form', onsubmit: ev => {
+    ev.preventDefault()
+    const f = new FormData(ev.target)
+    const testo = String(f.get('testo') ?? '').trim()
+    const d = String(f.get('d') ?? '') || oggi()
+    RISP = null
+    ULTIMO = { cid: c.id, prima: STATO.c[c.id] ? { ...STATO.c[c.id] } : null }
+    const y = { ...x, risposta: { d, testo }, rispostoNoi: null }
+    if (x.stato !== 'risposta') { y.stato = 'risposta'; y.quando = d; y.storia = [...(x.storia ?? []), [d, 'risposta']] }
+    STATO.c[c.id] = y; salva(); ridisegna()
+  } },
+    h('input', { name: 'testo', placeholder: 'Cosa ha risposto (anche solo «grazie»)', value: x.risposta?.testo ?? '', autofocus: true }),
+    h('input', { name: 'd', type: 'date', value: oggi(), max: oggi(), 'aria-label': 'Quando ha risposto' }),
+    h('button', { type: 'submit', class: 'chip si' }, 'Segna la risposta'),
+    h('button', { type: 'button', class: 'chip annulla', onclick: () => { RISP = null; ridisegna() } }, 'Lascia'))
 }
 
 // chi è passato da noi e non è in lista (like, commento, follow): si aggiunge qui
@@ -207,7 +245,7 @@ function aggiungi (h, ridisegna) {
       h('input', { name: 'nome', placeholder: 'Nome o @profilo', required: true }),
       h('input', { name: 'comune', placeholder: 'Paese' }),
       h('input', { name: 'settore', placeholder: 'Che attività è' }),
-      h('select', { name: 'stato' }, [['', 'Da seguire'], ['like', 'Ha messo like'], ['commento', 'Ha commentato'], ['segue', 'Ci segue']].map(([v, t]) => h('option', { value: v }, t))),
+      h('select', { name: 'stato' }, [['', 'Da seguire'], ['seguito', 'Seguito e commentato'], ['like', 'Ha messo like'], ['commento', 'Ha commentato da noi'], ['segue', 'Ci segue']].map(([v, t]) => h('option', { value: v }, t))),
       h('button', { type: 'submit', class: 'chip si' }, 'Aggiungi')))
 }
 
@@ -216,11 +254,12 @@ function perMarcoVista ({ h, tutti, marco, n, ridisegna, bt }) {
   const sett = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)
   const fatti = tutti.flatMap(c => (di(c).storia ?? []).filter(([d]) => d >= sett).map(([d, s]) => ({ c, d, s })))
   const conta = s => fatti.filter(x => x.s === s).length
+  const nostri = tutti.reduce((t, c) => t + commentiDi(di(c)).filter(d => d >= sett).length, 0)
   const idee = STATO.idee
   const testo = () => [
     `Instagram, la settimana di Sava (fino al ${oggi().split('-').reverse().join('-')})`,
-    `Seguiti: ${conta('seguito')} · Like da loro: ${conta('like')} · Commenti: ${conta('commento')} · Nuovi che ci seguono: ${conta('segue')} · In contatto: ${conta('contatto')}`,
-    marco.length ? '\nDa sapere:\n' + marco.map(c => `- ${c.nome} (${c.settore}${c.comune ? ', ' + c.comune : ''}): ${NOME_STATO[di(c).stato] ?? 'da seguire'}${di(c).nota ? '. ' + di(c).nota : ''}`).join('\n') : '',
+    `Seguiti: ${conta('seguito')} · Nostri commenti: ${nostri} · Risposte ai nostri commenti: ${conta('risposta')} · Like da loro: ${conta('like')} · Commenti da loro: ${conta('commento')} · Nuovi che ci seguono: ${conta('segue')} · In contatto: ${conta('contatto')}`,
+    marco.length ? '\nDa sapere:\n' + marco.map(c => `- ${c.nome} (${c.settore}${c.comune ? ', ' + c.comune : ''}): ${NOME_STATO[di(c).stato] ?? 'da seguire'}${di(c).risposta?.testo ? ': «' + di(c).risposta.testo + '»' : ''}${di(c).nota && di(c).nota !== di(c).risposta?.testo ? '. ' + di(c).nota : ''}`).join('\n') : '',
     idee.filter(i => !i.fatta).length ? '\nIdee per storie, post e reel:\n' + idee.filter(i => !i.fatta).map(i => `- [${i.tipo}] ${i.testo}`).join('\n') : ''
   ].filter(Boolean).join('\n')
   return [
@@ -228,7 +267,7 @@ function perMarcoVista ({ h, tutti, marco, n, ridisegna, bt }) {
       h('li', {}, 'Sava fa il lavoro organico: segue, commenta, risponde, segna qui. Quando c\'è qualcosa che Marco deve sapere tocca «Da dire a Marco».'),
       h('li', {}, 'Le idee che vengono guardando gli altri profili (una domanda ricorrente, un evento in zona, un commento bello) vanno qui sotto: Marco ne fa storie, post e reel.'),
       h('li', {}, 'Ogni sera, o quando c\'è qualcosa: «Copia il riepilogo» o «WhatsApp» e lo mandi tu a Marco.'))),
-    h('div', { class: 'contatori' }, [['Seguiti', conta('seguito')], ['Like', conta('like')], ['Commenti', conta('commento')], ['Nuovi follower', conta('segue')], ['In contatto', conta('contatto')]].map(([t, k]) => h('div', { class: 'contatore' }, h('b', {}, k), h('small', {}, t + ' · 7 giorni')))),
+    h('div', { class: 'contatori' }, [['Seguiti', conta('seguito')], ['Nostri commenti', nostri], ['Hanno risposto', conta('risposta')], ['Like', conta('like')], ['Commenti da loro', conta('commento')], ['Nuovi follower', conta('segue')], ['In contatto', conta('contatto')]].map(([t, k]) => h('div', { class: 'contatore' }, h('b', {}, k), h('small', {}, t + ' · 7 giorni')))),
     h('h3', { style: 'margin-top: 18px' }, `Da dire a Marco (${marco.length})`),
     marco.length ? h('div', { class: 'righe' }, marco.map(c => h('div', { class: 'riga chiamata' }, h('div', { class: 'testo' }, h('b', {}, c.nome), h('small', {}, `${c.settore} · ${NOME_STATO[di(c).stato] ?? 'da seguire'}${di(c).nota ? ' · ' + di(c).nota : ''}`)),
       h('div', { class: 'azioni' }, bt('Detto', () => metti(c.id, { marco: false }, ridisegna)))))) : h('p', { class: 'vuoto' }, 'Niente da dire per ora. Si segna dai passi 3, 4 e 5.'),
