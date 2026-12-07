@@ -14,6 +14,7 @@ import { entraDalLink, cartaInstalla } from './installa.js'
 import { fotoDiario, scriviDiario, vistaDiario } from './diario.js'
 import { leggiCartella, fondiCaselle } from './task-cartella.js'
 import { PATTI, copiaPatti } from './patti.js'
+import { sezAndamento } from './andamento.js'
 
 // ── attrezzi ─────────────────────────────────────────────────────────────────
 function el (tag, attr = {}, ...figli) {
@@ -81,6 +82,13 @@ const ASSIST = (() => {
   try { if (h) { sessionStorage.setItem('alpha-assistenza', h[1]); history.replaceState(null, '', location.pathname + location.search + '#prenotazioni') } return sessionStorage.getItem('alpha-assistenza') } catch { return h?.[1] ?? null }
 })()
 const tokenOra = () => ASSIST || leggi('token')
+// il ritorno da Stripe Connect: il server rimanda a #impostazioni?stripe=<esito>; si dice com'è andata e si pulisce l'indirizzo
+const ESITO_STRIPE = (() => {
+  const h = /^#impostazioni\?stripe=(collegato|annullato|errore|scaduto)$/.exec(location.hash)
+  if (h) history.replaceState(null, '', location.pathname + location.search + '#impostazioni')
+  return h?.[1] ?? null
+})()
+if (ESITO_STRIPE) setTimeout(() => avviso({ collegato: 'Stripe collegato: Mirion legge incassi e saldo.', annullato: 'Collegamento con Stripe annullato: non è cambiato niente.', scaduto: 'Il collegamento con Stripe è scaduto: premi di nuovo «Collega con Stripe».', errore: 'Stripe non ha completato il collegamento. Riprova, o usa la chiave limitata.' }[ESITO_STRIPE], ESITO_STRIPE === 'collegato' ? 'ok' : 'no'), 1200)
 const soloGuardo = () => { avviso('In assistenza guardi soltanto: le modifiche le fa il cliente.', 'no') }
 
 function avviso (testo, tipo = '') {
@@ -2295,6 +2303,7 @@ function pAnalisi () {
   return [testa('Analisi', 'Mirion guarda i tuoi dati, impara come lavori e ti dice cosa migliorare'),
     el('div', { class: 'tre analisi-numeri' }, numero('Incassato, 90 giorni', euro(s.incassato90)), numero('Da incassare', euro(s.daIncassare)), numero('Preventivi accettati', s.tasso == null ? '—' : s.tasso + '%'), s.occupazione != null ? numero('Occupazione, 30 giorni', s.occupazione + '%') : numero('Clienti', String(s.clienti))),
     cartaAnalisiIA(),
+    sezAndamento({ el, sez, numero, vuoto, dataBella }, DATI, oggiISO()),
     sez('Imparato dai tuoi dati', el('div', { class: 'reparti' },
       reparto('preventivo', 'Preventivi', [s.preventivi ? `${s.accettati} accettati, ${s.rifiutati} rifiutati, ${s.inAttesa} in attesa` : 'Ancora nessun preventivo.', s.valoreMedio ? `Un lavoro accettato vale in media ${euro(Math.round(s.valoreMedio))}` : null, s.fermi ? `${s.fermi} in attesa da più di una settimana: da richiamare` : null]),
       reparto('conti', 'Conti', [`Uscite negli ultimi 90 giorni: ${euro(s.uscite90)}`, s.aperte ? `${s.aperte} da incassare, la più vecchia da ${s.piuVecchia} giorni` : 'Niente da incassare.', ...s.fisse.slice(0, 3).map(x => `Spesa fissa: ${x.nome.toLowerCase()} (${euro(x.importo)}, ${x.volte} volte)`)]),
@@ -2566,7 +2575,11 @@ function voceCollegamento (s) {
     if (!s.disponibile) azioni = el('span', { class: 'etichetta', testo: 'presto' })
     else if (s.collegato) azioni = el('button', { class: 'quieto', type: 'button', onclick: async () => { if (await conferma({ titolo: `Scollegare ${s.nome}?`, testo: 'Mirion dimentica l\'accesso. Puoi ricollegarlo quando vuoi.', si: 'Scollega' })) azioneCol(() => server('POST', '/collegamenti/scollega', { servizio: s.id }), `${s.nome} scollegato.`) } }, 'Scollega')
     else if (s.id === 'google') azioni = el('button', { class: 'bot', type: 'button', onclick: async () => { try { const r = await server('POST', '/collegamenti/google/accedi'); COL.google = { indirizzo: '' }; window.open(r.url, '_blank', 'noopener'); disegna() } catch (e) { avviso(e.message, 'no') } } }, 'Collega')
-    else if (s.id === 'telegram') azioni = el('button', { class: 'bot', type: 'button', onclick: async () => { try { COL.tg = await server('POST', '/collegamenti/telegram/codice'); window.open(COL.tg.link, '_blank', 'noopener'); disegna() } catch (e) { avviso(e.message, 'no') } } }, 'Collega')
+    else if (s.id === 'stripe' && COL.stato?.stripeConnect && !COL.stripeChiave) {
+      azioni = el('div', { class: 'riga', style: { gap: '6px', 'flex-wrap': 'wrap' } },
+        el('button', { class: 'bot', type: 'button', onclick: async () => { try { const r = await server('POST', '/collegamenti/stripe/accedi'); location.href = r.url } catch (e) { avviso(e.message, 'no') } } }, 'Collega con Stripe'),
+        el('button', { class: 'quieto', type: 'button', title: 'Per chi preferisce creare una chiave limitata di sola lettura', onclick: () => { COL.stripeChiave = true; disegna() } }, 'Con una chiave'))
+    } else if (s.id === 'telegram') azioni = el('button', { class: 'bot', type: 'button', onclick: async () => { try { COL.tg = await server('POST', '/collegamenti/telegram/codice'); window.open(COL.tg.link, '_blank', 'noopener'); disegna() } catch (e) { avviso(e.message, 'no') } } }, 'Collega')
     else {
       const casella = el('input', { class: 'casella', type: 'password', autocomplete: 'off', placeholder: s.id === 'stripe' ? 'rk_live_…' : 'cal_live_…', 'aria-label': 'Chiave di ' + s.nome, style: { 'min-width': '180px' } })
       azioni = el('div', { class: 'riga', style: { gap: '6px', 'flex-wrap': 'wrap' } }, apriFuori(el, s.id === 'stripe' ? FUORI.stripeChiavi : FUORI.calcomChiavi, 'Crea la chiave'), casella, el('button', { class: 'bot', type: 'button', onclick: () => { if (!casella.value.trim()) return casella.focus(); azioneCol(() => server('POST', '/collegamenti/' + s.id, { chiave: casella.value }), r => `${s.nome} collegato (${r.chi}).`) } }, 'Collega'))

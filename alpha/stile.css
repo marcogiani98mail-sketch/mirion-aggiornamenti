@@ -520,6 +520,7 @@ input[type="date"].casella { min-height: 48px; }
 .bnb-codici { display: grid; gap: 10px; padding: 14px; border-radius: var(--r2); background: var(--att-f); }
 .bnb-codici .campo input { max-width: 200px; text-transform: uppercase; }
 .bnb-codici b { color: var(--att); }
+.bnb-invio { display: grid; gap: 8px; margin-top: 8px; } .bnb-invio .campo input { max-width: 320px; } .bnb-esiti { padding: 12px 14px; border-radius: var(--r2); background: var(--vetro2); color: var(--ink); }
 .bnb-link { display: grid; gap: 8px; padding: 12px; border-radius: var(--r2); background: var(--vetro); }
 @media (max-width: 760px) { .bnb-schedina-corpo { padding-left: 4px; } }
 .bnb-schedina-corpo { grid-template-columns: minmax(0, 1fr); } .bnb-schedina-corpo > * { min-width: 0; }
@@ -653,3 +654,37 @@ body.natale .barra::before { content: ''; position: absolute; left: 14px; right:
 .collega-qui[open] > summary::after { content: '▴'; }
 .link-fuori-riga { gap: 14px; flex-wrap: wrap; margin: 4px 0 6px; font-size: 14px; }
 .striscia-pacchetti { position: relative; top: 0; margin: 10px auto 0; } .striscia-pacchetti + .app { padding-top: 12px; }
+
+/* l'andamento delle prenotazioni (andamento.js): i colori dei canali, validati con dataviz/validate_palette.js sullo sfondo scuro */
+.andamento, .andamento-alloggi, .andamento-buchi { margin: 14px 0; }
+.andamento-titolo { display: block; color: var(--ink); margin-bottom: 6px; }
+.andamento-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--sub); margin-bottom: 6px; }
+.andamento-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.pallino { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--tenue); flex: none; }
+.pallino.futuro { background: var(--tenue); opacity: .45; }
+.c-airbnb { fill: #338ced; background: #338ced; } .c-booking { fill: #e76624; background: #e76624; } .c-vrbo { fill: #00a888; background: #00a888; }
+.c-mano { fill: #d28e05; background: #d28e05; } .c-altro { fill: #e24d8b; background: #e24d8b; }
+.andamento-tela { position: relative; }
+.andamento-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.andamento-svg .griglia { stroke: var(--bordo); stroke-width: 1; } .andamento-svg .zero { stroke: var(--tenue); stroke-width: 1; }
+.andamento-svg .asse { fill: var(--tenue); font-size: 11px; } .andamento-svg .asse.oggi { fill: var(--ink); font-weight: 700; }
+.andamento-svg .colonna.futuro :is(rect, path):not(.presa) { opacity: .5; }
+.andamento-svg .presa { fill: transparent; }
+.andamento-svg .colonna:is(:hover, :focus) .presa { fill: var(--vetro); }
+.andamento-svg .colonna:focus { outline: none; } .andamento-svg .colonna:focus-visible .presa { stroke: var(--ink); stroke-width: 1; }
+.andamento-fumetto { position: absolute; top: 4px; min-width: 150px; padding: 10px 12px; border-radius: 12px; background: #1c1226; border: 1px solid var(--bordo); color: var(--ink); font-size: 13px; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.andamento-fumetto .riga-fumetto { display: flex; align-items: center; gap: 6px; margin-top: 4px; } .andamento-fumetto .riga-fumetto b { margin-left: auto; }
+.andamento-fumetto .totale { border-top: 1px solid var(--bordo); padding-top: 4px; } .andamento-fumetto small { color: var(--sub); }
+.andamento-tabella { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; color: var(--ink); }
+.andamento-tabella :is(th, td) { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--bordo); } .andamento-tabella :is(th, td):first-child { text-align: left; }
+.riga-alloggio { display: grid; grid-template-columns: minmax(90px, 160px) 1fr; gap: 2px 12px; align-items: center; margin: 8px 0; color: var(--ink); }
+.riga-alloggio small { grid-column: 2; color: var(--sub); }
+.barra-occ { height: 10px; border-radius: 5px; background: var(--vetro2); overflow: hidden; } .barra-occ i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #338ced; }
+.andamento-lista { margin: 4px 0 0; padding-left: 18px; color: var(--ink); font-size: 14px; } .andamento-lista li { margin: 3px 0; }
+
+/* la pagina dell'ospite nello stile del sito di Mirion (Marco, 7-12-2026: «stile Mirion sito. Tutto deve essere stile Mirion sito»): il tema
+   «sito» dell'app (TEMI.sito in app.js: #ebacff, #ffa364, #0f0a11), con i caratteri locali, niente Google Fonts. */
+html.osp-pagina { --t: #ebacff; --t2: #ffa364; --fondo: #0f0a11; color-scheme: dark; }
+html.osp-pagina :is(input, select, textarea) { font-size: 16px; } /* sotto i 16px Safari ingrandisce la pagina quando si scrive */
+html.osp-pagina .osp-marchio { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--tenue); font-size: 13px; margin-top: 6px; font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; font-weight: 700; }
+html.osp-pagina .osp-marchio img { width: 18px; height: 18px; border-radius: 5px; }

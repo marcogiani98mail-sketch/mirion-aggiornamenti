@@ -155,7 +155,8 @@ function disegna (fuoco) {
       el('label', { class: 'osp-spunta' }, el('input', { type: 'checkbox', checked: S.informativa, onchange: e => { S.informativa = e.target.checked } }), el('span', { testo: t('accetto') }))),
     S.errori.length ? el('div', { class: 'osp-errori', role: 'alert' }, el('b', { testo: t('errTitolo') }), el('ul', {}, S.errori.map(e => el('li', { testo: e })))) : null,
     el('button', { class: 'bot osp-manda', type: 'button', disabled: S.invio, onclick: manda }, ic('paper-plane-tilt'), S.invio ? t('mando') : t('manda')),
-    INFO.cin ? el('p', { class: 'piccolo osp-piede', testo: `CIN ${INFO.cin}` }) : null)
+    INFO.cin ? el('p', { class: 'piccolo osp-piede', testo: `CIN ${INFO.cin}` }) : null,
+    el('p', { class: 'osp-marchio' }, el('img', { src: 'icona.svg', alt: '' }), 'Mirion'))
   if (dove >= 0) { const i = document.querySelectorAll('input')[dove]; if (i) { i.focus(); const l = i.value.length; try { i.setSelectionRange(l, l) } catch {} } }
   scrollTo(0, y)
 }

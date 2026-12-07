@@ -8,6 +8,8 @@
 // pagine = le sezioni della barra dove si collega anche direttamente, in cima alla pagina (Marco, 6-12: «dammi la
 //   disponibilità di collegare direttamente sulla sezione»).
 // Le cose che NON si possono fare restano fuori: l'API vera di Airbnb e Booking (solo per i channel manager approvati).
+// Il Profilo dell'attività di Google è uscito il 7-12-2026 (Marco: «Accantoniamo l'idea»): l'API chiede un profilo di Mirion verificato
+// da 60 giorni, e Mirion non ce l'ha. La banca resta «in arrivo» fino alla Partita IVA (Marco, 7-12: «lasciamola per dopo»).
 export const API = {
   google: { nome: 'Google: Gmail e Calendar', stato: 'pronta', icona: 'paper-plane-tilt', pagine: ['calendario', 'clienti'] },
   telegram: { nome: 'Telegram', stato: 'pronta', icona: 'messaggio', pagine: ['oggi'] },
@@ -16,11 +18,10 @@ export const API = {
   ical: { nome: 'Calendari di Airbnb, Booking e Vrbo', stato: 'pronta', icona: 'letto', sezione: 'ospiti', pagine: ['calendario'], pagina: 'prenotazioni', paginaNome: 'Prenotazioni', cosa: 'Si collegano nelle Prenotazioni, alloggio per alloggio, con il link iCal.' },
   smoobu: { nome: 'Smoobu', stato: 'in arrivo', icona: 'letto', pagine: ['prenotazioni', 'calendario'], cosa: 'Si collega con la chiave API del tuo Smoobu.' },
   beds24: { nome: 'Beds24', stato: 'in arrivo', icona: 'letto', pagine: ['prenotazioni', 'calendario'], cosa: 'Si collega con la chiave API di Beds24.' },
-  alloggiati: { nome: 'Alloggiati Web', stato: 'in arrivo', icona: 'upload-simple', sezione: 'ospiti', pagine: ['prenotazioni'], cosa: 'Oggi Mirion prepara il file e tu lo carichi; poi l\'invio diretto, se la Questura lo permette.' },
-  business: { nome: 'Google: Profilo dell\'attività', stato: 'in arrivo', icona: 'negozio', pagine: ['clienti'], cosa: 'Aspetta il permesso di Google.' },
+  alloggiati: { nome: 'Alloggiati Web', stato: 'pronta', icona: 'upload-simple', sezione: 'ospiti', pagine: ['prenotazioni'], pagina: 'prenotazioni', paginaNome: 'Prenotazioni', cosa: 'Le schedine partono dalle Prenotazioni, in «Schedine per la Questura», con il servizio della Polizia: utente, password e WSKEY del portale. La password non si salva.' },
   meta: { nome: 'Instagram e Facebook', stato: 'in arrivo', icona: 'sparkle', pagine: ['clienti'], cosa: 'Aspetta i permessi di Meta.' },
   whatsapp: { nome: 'WhatsApp Business', stato: 'in arrivo', icona: 'messaggio', pagine: ['clienti'], cosa: 'Oggi i messaggi si aprono già scritti nel tuo WhatsApp: un tocco e partono. Presto l’invio automatico dal tuo numero WhatsApp Business.' },
-  banca: { nome: 'La tua banca', stato: 'in arrivo', icona: 'conti', sezione: 'soldi', pagine: ['conti', 'incassi'], cosa: 'Senza scaricare il CSV.' }
+  banca: { nome: 'La tua banca', stato: 'in arrivo', icona: 'conti', sezione: 'soldi', pagine: ['conti', 'incassi'], cosa: 'Arriva quando Mirion avrà la Partita IVA, che serve per il contratto con il servizio che legge le banche. Fino ad allora i movimenti si caricano con il file CSV della tua banca.' }
 }
 
 // Per ogni settore: le API in ordine di quanto servono, con il perché detto per quel lavoro.
@@ -39,7 +40,6 @@ export const PER_SETTORE = {
     ['google', 'Le richieste di preventivo per mail e i sopralluoghi in calendario.'],
     ['telegram', 'Il riepilogo della giornata, anche dal furgone.'],
     ['calcom', 'Il cliente prenota da solo il sopralluogo, negli orari che decidi tu.'],
-    ['business', 'Le recensioni e le richieste da Google Maps.'],
     ['stripe', 'Gli acconti pagati con carta.'],
     ['banca', 'I bonifici dei clienti segnati incassati da soli.'],
     ['whatsapp', 'Le richieste che arrivano su WhatsApp.']
@@ -52,7 +52,6 @@ export const PER_SETTORE = {
     ['banca', 'I bonifici segnati incassati da soli.']
   ],
   negozio: [
-    ['business', 'Orari, recensioni e domande su Google Maps.'],
     ['meta', 'I messaggi di Instagram e Facebook.'],
     ['stripe', 'Gli incassi con carta e online.'],
     ['telegram', 'Il promemoria degli ordini ai fornitori.'],

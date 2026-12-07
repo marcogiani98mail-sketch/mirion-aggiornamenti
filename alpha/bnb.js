@@ -10,6 +10,8 @@ import { LINGUE, TIPI, TESTI, daMandare, messaggio, mancaAlloggio, riepilogo } f
 import { rifaiPrimiPassi } from './bnb-avvio.js'
 import { riquadriGuida } from './bnb-accompagna.js'
 import { FUORI, apri as apriFuori } from './pagine-fuori.js'
+import { pannelloInvio } from './bnb-invio.js'
+import { leggiEsportazione, abbina } from './bnb-importa.js'
 
 const FONTE = { airbnb: ['Airbnb', 'airbnb'], booking: ['Booking', 'booking'], vrbo: ['Vrbo', 'vrbo'], smoobu: ['Smoobu', 'altro'], google: ['Google', 'altro'], altro: ['Altro', 'altro'], mano: ['Diretta', 'mano'] }
 const nomeFonte = f => (FONTE[f] ?? FONTE.altro)[0]
@@ -247,7 +249,8 @@ function perPulizie (x, al) {
 
 // ── pezzo 2: le schedine per la Questura (Alloggiati Web) ──────────────────────
 // L'host manda all'ospite il link del modulo (ospite.html), l'ospite scrive i dati, l'host li guarda e con un tocco ha il file da
-// caricare lui su Alloggiati Web con le sue credenziali (Mirion non le chiede). Il server fa il file (/bnb/schedine, bnb-ospiti.mjs).
+// caricare lui su Alloggiati Web con le sue credenziali. Il server fa il file (/bnb/schedine, bnb-ospiti.mjs). Dal 7-12-2026 il titolare
+// può anche mandarle da qui con il servizio della Polizia (bnb-invio.js): la password la scrive ogni volta, Mirion non la tiene.
 const ALLOGGIATI = 'https://alloggiatiweb.poliziadistato.it/'
 const chiaveCod = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9' -]/g, ' ').toUpperCase().replace(/\s+/g, ' ').trim()
 const COSA = { stati: 'dello Stato', comuni: 'del Comune', documenti: 'del documento', rilascio: 'del luogo di rilascio', appartamento: 'dell\'appartamento (ID dell\'elenco appartamenti)' }
@@ -266,13 +269,14 @@ function sezSchedine (x, oggi, tutte) {
   const conDati = lista.filter(a => a.ospiti?.length)
   const pronte = lista.filter(a => a.schedina?.stato === 'pronta')
   return x.sez('Schedine per la Questura', [
-    el('p', { class: 'piccolo', testo: 'Entro 24 ore dall\'arrivo vanno comunicati gli ospiti alla Polizia di Stato. Manda all\'ospite il link del modulo: scrive lui i dati prima di partire. Tu li guardi, prepari il file e lo carichi su Alloggiati Web con il tuo accesso.' }),
+    el('p', { class: 'piccolo', testo: 'Entro 24 ore dall\'arrivo vanno comunicati gli ospiti alla Polizia di Stato. Manda all\'ospite il link del modulo: scrive lui i dati prima di partire. Tu li guardi, poi li mandi da qui ad Alloggiati Web, oppure prepari il file e lo carichi tu sul portale.' }),
     MANCANO && MANCANO_DA === 'schedine' ? boxCodici(x) : null,
     lista.length ? lista.map(a => rigaSchedina(x, a, oggi)) : vuoto('Nessuna schedina da fare nelle prossime due settimane.'),
     el('div', { class: 'riga', style: { marginTop: '10px' } },
       el('button', { class: 'bot', type: 'button', disabled: PREPARA || !conDati.length, onclick: () => preparaFile(x, conDati.map(a => a.id)) }, ic('download-simple'), PREPARA ? 'Preparo…' : conDati.length > 1 ? `Prepara il file (${conDati.length} prenotazioni)` : 'Prepara il file'),
       pronte.length ? el('button', { class: 'quieto', type: 'button', onclick: () => caricate(x, pronte) }, ic('check-circle'), pronte.length > 1 ? `Le ho caricate (${pronte.length})` : 'L\'ho caricata') : null,
       el('a', { class: 'quieto', href: ALLOGGIATI, target: '_blank', rel: 'noopener' }, ic('arrow-square-out'), 'Apri Alloggiati Web')),
+    pannelloInvio(x, conDati),
     x.prova ? el('p', { class: 'piccolo', testo: 'Nella prova i codici di Stati, Comuni e documenti sono finti: il file serve solo a vedere com\'è fatto.' }) : null,
     x.titolare ? registroOspiti(x) : null
   ])
@@ -521,12 +525,57 @@ function testiHost (x) {
 let MESE = null
 let APERTA_INC = null
 let ISTAT_GIORNI = false
+let IMPORTA = null // l'ultimo file dei portali letto: { nome, portale, abbinate, nuove, diverse, senza, scartate } o { nome, errore }
+let IMPORTA_SOSTITUISCI = false
 const euro = n => n == null ? '—' : new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n)
 const nomeMese = m => new Date(m + '-15T12:00:00').toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })
 const meseVicino = (m, n) => { const d = new Date(m + '-15T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7) }
 const scaricaTesto = (testo, nome, tipo = 'text/csv;charset=utf-8') => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([testo], { type: tipo })); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }
 
 export const vedeIncassi = (DATI, ruolo) => DATI?.cervello?.settore === 'bnb' && ruolo === 'titolare'
+
+// gli importi dal file di Airbnb o Booking (bnb-importa.js): il file si legge qui, nel browser; sulla prenotazione restano importo e commissione
+async function testoDelFile (f) {
+  const b = await f.arrayBuffer()
+  const u = new TextDecoder('utf-8').decode(b)
+  return u.includes('\uFFFD') ? new TextDecoder('windows-1252').decode(b) : u // Excel salva spesso in Windows-1252
+}
+function pannelloImporta (x) {
+  const { el, ic, dataBella, oggiISO } = x
+  const leggi = async e => {
+    const f = e.target.files?.[0]; if (!f) return
+    try {
+      const r = leggiEsportazione(await testoDelFile(f))
+      IMPORTA = r.errore ? { nome: f.name, errore: r.errore } : { nome: f.name, portale: r.portale, scartate: r.scartate, ...abbina(r.prenotazioni, x.DATI.raccolte?.arrivi, r.portale) }
+    } catch (err) { IMPORTA = { nome: f.name, errore: 'Non riesco a leggere il file: ' + err.message } }
+    e.target.value = ''; x.disegna()
+  }
+  const applica = () => {
+    const quali = [...IMPORTA.nuove, ...(IMPORTA_SOSTITUISCI ? IMPORTA.diverse : [])]
+    const da = `${IMPORTA.portale === 'airbnb' ? 'Airbnb' : IMPORTA.portale === 'booking' ? 'Booking' : 'il file'}, ${dataBella(oggiISO())}`
+    x.cambia(d => { for (const q of quali) { const a = d.raccolte.arrivi.find(y => y.id === q.id); if (!a) continue; a.importo = q.importo; if (q.commissione != null) a.commissione = q.commissione; a.importoDa = da } })
+    x.avviso(`Importo scritto su ${quali.length} ${quali.length === 1 ? 'prenotazione' : 'prenotazioni'}.`, 'ok')
+    IMPORTA = null; IMPORTA_SOSTITUISCI = false; x.disegna()
+  }
+  const euroDi = q => euro(q.importo) + (q.commissione ? ` (commissione ${euro(q.commissione)})` : '') + (q.valuta && q.valuta !== 'EUR' ? ` ${q.valuta}` : '')
+  const R = IMPORTA
+  return el('details', { class: 'bnb-come', open: R ? true : undefined },
+    el('summary', { testo: 'Prendi gli importi dal file di Airbnb o Booking' }),
+    el('p', { class: 'piccolo', testo: 'Airbnb: Guadagni → esporta in un foglio di calcolo (CSV). Booking: Finanze → estratto conto delle prenotazioni → Download CSV. Il file si legge qui, sul tuo computer: Mirion tiene solo l\'importo di ogni prenotazione, non i nomi.' }),
+    (scegli => el('div', { class: 'riga' }, scegli, el('button', { class: 'quieto', type: 'button', disabled: x.prova || undefined, onclick: () => scegli.click() }, ic('download-simple'), 'Scegli il file CSV')))(el('input', { type: 'file', accept: '.csv,text/csv,text/plain', hidden: true, onchange: leggi })),
+    x.prova ? el('p', { class: 'piccolo', testo: 'Nella prova i dati sono finti: il file si può scegliere solo nel Mirion vero.' }) : null,
+    R?.errore ? el('p', { class: 'piccolo att', role: 'alert', testo: `${R.nome}: ${R.errore}` }) : null,
+    R && !R.errore ? el('div', { class: 'bnb-esiti', role: 'status' },
+      el('b', { testo: `${R.nome}: ${R.abbinate.length} ${R.abbinate.length === 1 ? 'prenotazione trovata' : 'prenotazioni trovate'}` }),
+      R.nuove.map(q => el('p', { class: 'piccolo', testo: `✓ ${q.alloggio}, ${dataBella(q.arrivo)} → ${dataBella(q.partenza)}: ${euroDi(q)}` })),
+      R.diverse.length ? [el('p', { class: 'piccolo', testo: 'Hanno già un importo diverso:' }), R.diverse.map(q => el('p', { class: 'piccolo', testo: `• ${q.alloggio}, ${dataBella(q.arrivo)}: scritto ${euro(q.prima)}, nel file ${euroDi(q)}` })),
+        el('label', { class: 'riga', style: { gap: '8px', margin: '6px 0' } }, el('input', { type: 'checkbox', checked: IMPORTA_SOSTITUISCI || undefined, onchange: e => { IMPORTA_SOSTITUISCI = e.target.checked; x.disegna() } }), el('span', { testo: 'Sostituisci anche questi con quelli del file' }))] : null,
+      R.senza.length ? el('p', { class: 'piccolo', testo: `Non trovate in Mirion (${R.senza.length}): ${R.senza.slice(0, 6).map(q => `${dataBella(q.arrivo)}${q.codice ? ' ' + q.codice : ''}, ${q.motivo}`).join('; ')}${R.senza.length > 6 ? '…' : ''}. Scrivile a mano.` }) : null,
+      R.scartate ? el('p', { class: 'piccolo', testo: `${R.scartate} ${R.scartate === 1 ? 'riga saltata' : 'righe saltate'} (versamenti, cancellate o senza data).` }) : null,
+      el('div', { class: 'riga' },
+        el('button', { class: 'bot', type: 'button', disabled: !(R.nuove.length + (IMPORTA_SOSTITUISCI ? R.diverse.length : 0)) || undefined, onclick: applica }, ic('check'), 'Scrivi gli importi'),
+        el('button', { class: 'quieto', type: 'button', onclick: () => { IMPORTA = null; IMPORTA_SOSTITUISCI = false; x.disegna() } }, 'Annulla'))) : null)
+}
 
 export function pIncassi (x) {
   const { el, ic, testa, sez, vuoto, DATI, dataBella, oggiISO } = x
@@ -551,7 +600,8 @@ export function pIncassi (x) {
       numero(x, euro(m.daIncassare), 'Ancora da incassare', 'clock', m.daIncassare > 0),
       conTassa ? numero(x, euro(m.perComune.reduce((s, c) => s + c.dovuta, 0)), 'Tassa di soggiorno', 'briefcase') : null,
       numero(x, m.notti, 'Notti vendute', 'calendar-dots')),
-    m.senzaImporto ? el('p', { class: 'piccolo', testo: `${m.senzaImporto === 1 ? '1 prenotazione non ha' : m.senzaImporto + ' prenotazioni non hanno'} ancora l'importo: i portali non lo mandano nel calendario, scrivilo tu (lo trovi nell'estratto di Airbnb o Booking).` }) : null,
+    m.senzaImporto ? el('p', { class: 'piccolo', testo: `${m.senzaImporto === 1 ? '1 prenotazione non ha' : m.senzaImporto + ' prenotazioni non hanno'} ancora l'importo: i portali non lo mandano nel calendario. Scrivilo tu, o prendilo dal file di Airbnb o Booking qui sotto.` }) : null,
+    pannelloImporta(x),
 
     sez('Le prenotazioni del mese', m.righe.length ? m.righe.map(r => rigaIncasso(x, r, cambiaArr)) : vuoto(`Nessun arrivo a ${nomeMese(MESE)}.`)),
 

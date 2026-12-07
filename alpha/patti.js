@@ -6,7 +6,7 @@
 // Il testo è la fonte: la nota del cervello di Mirion (Documenti legali, 23) si rifà da qui con prova/patti-nota.mjs.
 
 export const PATTI = {
-  versione: '2026-12-08',
+  versione: '2026-12-09',
   fornitore: 'Marco Gianì, che gestisce Mirion',
   contatto: 'mirion.exe.mail@gmail.com',
   parti: [
@@ -21,6 +21,7 @@ export const PATTI = {
         ['Il tuo codice d\'accesso', 'Dopo il primo ingresso Mirion ne tiene solo un\'impronta: nessuno lo può rileggere. Se lo perdi, Mirion te ne fa uno nuovo, il vecchio smette di valere e lo trovi scritto nel registro.'],
         ['L\'intelligenza artificiale', 'Parte solo quando premi una card dell\'IA e manda solo quello che serve a quella card. I nomi degli ospiti diventano «un ospite» prima di partire. L\'IA è Claude di Anthropic, negli Stati Uniti, con le clausole contrattuali standard dell\'Unione europea; per le regole di Anthropic, quello che le mandiamo non serve ad addestrare i modelli. Quello che l\'IA scrive lo rileggi tu prima di usarlo.'],
         ['I servizi che colleghi tu', 'Google (posta e calendario), Telegram, Stripe, Cal.com e i calendari di Airbnb, Booking e Vrbo: Mirion li usa solo se li colleghi, solo per quello che c\'è scritto accanto, e li scolleghi quando vuoi. Con le task dalla cartella, dal tuo computer arrivano il testo delle caselle e il nome della nota, mai il resto dei file.'],
+        ['Alloggiati Web', 'Se mandi le schedine da Mirion, partono verso il servizio della Polizia di Stato solo quando premi «Manda alla Questura», con il tuo utente. La password la scrivi ogni volta: Mirion non la tiene e non la scrive da nessuna parte. L\'utente e la WSKEY li ricorda, cifrati, solo se lo scegli. «Prova, senza mandare» controlla le schedine e non registra niente.'],
         ['Quanto restano', 'Il documento d\'identità di un ospite: fino a quando la schedina è caricata, al massimo due giorni dopo l\'arrivo. I dati degli ospiti: 13 mesi dopo la partenza, poi resta solo il numero delle persone. Il registro degli accessi: 400 giorni. Un accesso dura 60 giorni, poi si rientra con mail e codice. Una pulizia passa ogni giorno.'],
         ['Quando vuoi andartene', 'Nel Profilo: prima «Scarica i tuoi dati», poi «Cancella tutto», che cancella subito dati, file, collegamenti, squadra e registro. Se è Mirion a chiudere il tuo accesso, i dati restano 30 giorni per un ripensamento, poi si cancellano da soli.'],
         ['Se qualcosa va storto', 'Se scopriamo che i tuoi dati sono finiti dove non dovevano, te lo diciamo entro 48 ore, con quello che sappiamo e quello che facciamo.']
