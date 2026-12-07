@@ -688,3 +688,11 @@ html.osp-pagina { --t: #ebacff; --t2: #ffa364; --fondo: #0f0a11; color-scheme: d
 html.osp-pagina :is(input, select, textarea) { font-size: 16px; } /* sotto i 16px Safari ingrandisce la pagina quando si scrive */
 html.osp-pagina .osp-marchio { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--tenue); font-size: 13px; margin-top: 6px; font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; font-weight: 700; }
 html.osp-pagina .osp-marchio img { width: 18px; height: 18px; border-radius: 5px; }
+
+/* «Fallo con l'IA» sulle task: i passi con la pagina dove si fanno, la bozza */
+.fai-passi { margin: 4px 0 0; padding-left: 22px; display: grid; gap: 8px; }
+.fai-passi li { line-height: 1.4; }
+.fai-passi li > span { margin-right: 8px; }
+.fai-vai { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; font-size: .86em; text-decoration: none; vertical-align: middle; }
+.fai-bozza { margin-top: 12px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+.fai-bozza p { white-space: pre-wrap; margin: 6px 0 8px; }

@@ -489,13 +489,50 @@ function pOggi () {
 const numero = (t, v) => el('div', { class: 'numero' }, el('small', { testo: t }), el('b', { testo: v }))
 
 // Task
+// «Fallo con l'IA» (Marco, 7-12-2026: «non lo fai con l'AI, lo fai dentro Mirion e l'AI ti aiuta a farlo»; scheda in
+// Mirion/Condiviso/Progetti/Mirion Alpha/La scheda - Fallo con l'IA.md): la card «fai-task» dà i passi, ognuno con la pagina di Mirion
+// dove si fa, e la bozza se serve. Niente parte da solo: «Approva» scrive i passi nelle note della task, «Butta» non lascia niente.
+// La usano anche i collaboratori, sulle loro task; in assistenza no. I nomi degli ospiti li toglie il server prima dell'IA.
+const FAI = {} // tid → { attesa } | { r } finché la pagina è aperta
+const puoFaiIA = t => Boolean(t && !t.fatta && !ASSIST && AREA().conIA(pacchettoOra(), proveOra()) && (ruolo() !== 'collaboratore' || t.chi === ioId()))
+async function faiConIA (t) {
+  FAI[t.id] = { attesa: true }; disegna()
+  try {
+    const pagine = pagineMie().filter(x => !['impostazioni', 'installazione', 'benvenuto', 'chiusa', 'primi-passi'].includes(x.id)).map(x => ({ id: x.id, nome: x.nome }))
+    FAI[t.id] = { r: await chiediIA('fai-task', { titolo: t.titolo, note: t.note ?? '', scadenza: t.scadenza ?? null, oggi: oggiISO(), pagine }) }
+  } catch (e) { delete FAI[t.id]; avviso(e.message, 'no') }
+  disegna()
+}
+const bottoneFaiIA = t => puoFaiIA(t) && !FAI[t.id] ? el('button', { class: 'quieto', type: 'button', title: 'L\'IA ti dice i passi per farla dentro Mirion, e prepara la bozza se serve', onclick: e => { e.stopPropagation(); faiConIA(t) } }, ic('sparkle'), 'Fallo con l\'IA') : null
+function cartaFaiIA (t) {
+  const s = FAI[t.id]; if (!s) return null
+  const butta = () => { delete FAI[t.id]; disegna() }
+  if (s.attesa) return cartaIA('Fallo con l\'IA', null, attesaIA('L\'IA prepara i passi…'))
+  const { chiara, domanda, passi, bozza } = s.r
+  const nomePag = id => pagineTutte().find(x => x.id === id)?.nome ?? id
+  const approva = () => {
+    cambia(d => { const x = d.task.find(y => y.id === t.id); if (!x) return; x.note = [x.note?.trim(), 'I passi, dall\'IA:\n' + passi.map((q, i) => `${i + 1}. ${q.testo}${q.pagina ? ' (' + nomePag(q.pagina) + ')' : ''}`).join('\n'), bozza ? `${bozza.titolo}:\n${bozza.testo}` : ''].filter(Boolean).join('\n\n'); segna(x, 'ha approvato i passi dell\'IA') })
+    delete FAI[t.id]; avviso('I passi sono nelle note della task.', 'ok')
+  }
+  return cartaIA('Fallo con l\'IA: ' + t.titolo, butta,
+    !chiara ? el('p', { testo: domanda }) : el('ol', { class: 'fai-passi' }, passi.map(q => el('li', {}, el('span', { testo: q.testo }),
+      q.pagina ? el('a', { class: 'quieto fai-vai', href: '#' + q.pagina, onclick: () => { FAI[t.id] = s } }, nomePag(q.pagina), ic('caret-right')) : null))),
+    bozza ? el('div', { class: 'fai-bozza' }, el('b', { testo: bozza.titolo }), el('p', { testo: bozza.testo }), el('button', { class: 'quieto', type: 'button', onclick: () => copia(bozza.testo) }, ic('copy'), 'Copia')) : null,
+    el('div', { class: 'riga', style: { 'margin-top': '10px' } },
+      chiara ? el('button', { class: 'bot', type: 'button', onclick: approva }, ic('check'), 'Approva') : el('button', { class: 'bot', type: 'button', onclick: () => apri('task', t.id) }, 'Scrivila meglio'),
+      el('button', { class: 'quieto', type: 'button', onclick: butta }, 'Butta')),
+    usoIA())
+}
 function rigaTask (t) {
+  return [rigaTaskSola(t), cartaFaiIA(t)]
+}
+function rigaTaskSola (t) {
   const oggi = oggiISO()
   return el('div', { class: 'voce-riga' + (t.fatta ? ' fatta' : '') },
     el('button', { class: 'spunta', type: 'button', role: 'checkbox', 'aria-checked': String(Boolean(t.fatta)), 'aria-label': 'Fatta', onclick: () => cambia(d => { const x = d.task.find(y => y.id === t.id); x.fatta = !x.fatta; x.fattaIl = x.fatta ? new Date().toISOString() : null; segna(x, x.fatta ? 'l\'ha fatta' : 'l\'ha riaperta') }) }, t.fatta ? ic('check') : null),
     el('div', { class: 'testo apribile-riga', role: 'button', tabindex: 0, onclick: () => apri('task', t.id), onkeydown: e => { if (e.key === 'Enter') apri('task', t.id) } }, el('b', { testo: t.titolo }), t.scadenza ? el('small', { testo: (t.scadenza < oggi && !t.fatta ? 'scaduta · ' : '') + dataBella(t.scadenza) }) : null),
     conSquadra() ? sceltaChiPiccola(t) : null,
-    el('div', { class: 'azioni' }, ruolo() === 'collaboratore' && t.da !== IO.io ? null : el('button', { class: 'quieto', type: 'button', 'aria-label': 'Elimina', onclick: async () => { if (await conferma({ titolo: 'Eliminare la task?', testo: t.titolo, si: 'Elimina', pericolo: true })) cambia(d => { d.task = d.task.filter(y => y.id !== t.id) }) } }, ic('trash'))))
+    el('div', { class: 'azioni' }, bottoneFaiIA(t), ruolo() === 'collaboratore' && t.da !== IO.io ? null : el('button', { class: 'quieto', type: 'button', 'aria-label': 'Elimina', onclick: async () => { if (await conferma({ titolo: 'Eliminare la task?', testo: t.titolo, si: 'Elimina', pericolo: true })) cambia(d => { d.task = d.task.filter(y => y.id !== t.id) }) } }, ic('trash'))))
 }
 let filtroTask = 'da-fare', filtroChi, chiNuova
 // l'avatar sulla task: toccandolo si passa a un'altra persona (titolare e responsabili)
@@ -1052,6 +1089,7 @@ function schedaTask (tid) {
       el('label', { class: 'campo' }, el('span', { testo: 'Scadenza' }), el('input', { class: 'casella', type: 'date', value: t.scadenza ?? '', disabled: !puo, onchange: e => conStoria(x => { x.scadenza = e.target.value || null }, e.target.value ? 'ha messo la scadenza a ' + dataBella(e.target.value) : 'ha tolto la scadenza') })),
       el('div', { class: 'campo' }, el('span', { testo: 'È di' }), conSquadra() ? sceltaChi(t.chi ?? null, x => conStoria(y => { y.chi = x }, 'l\'ha passata a ' + nomeChi(x))) : el('div', { class: 'riga', style: { gap: '8px' } }, avatar(t.chi ?? null), nomeChi(t.chi ?? null))),
       el('div', { class: 'campo' }, el('span', { testo: 'L\'ha creata' }), el('div', { class: 'riga', style: { gap: '8px' } }, avatar(t.da ?? null), el('span', { testo: `${nomeChi(t.da ?? null)}${t.creata ? ', ' + quandoBello(t.creata) : ''}` })))),
+    puoFaiIA(t) ? (bottoneFaiIA(t) ?? cartaFaiIA(t)) : null,
     el('label', { class: 'campo' }, el('span', { testo: 'Note' }), el('textarea', { class: 'casella', disabled: !puo, placeholder: 'Dettagli, materiali, cosa serve…', oninput: e => tieniTask(x => { x.note = e.target.value }), onchange: () => conStoria(() => {}, 'ha scritto nelle note') }, t.note ?? '')),
     sez('Storico', elencoStoria(t))]
 }
