@@ -7,6 +7,7 @@
 
 import { chiaveComune } from './bnb-soldi.js'
 import { leggiCalendari } from './bnb.js'
+import { FUORI, apri as apriFuori } from './pagine-fuori.js'
 
 const PASSI = [
   { id: 'ciao', titolo: 'Benvenuto' },
@@ -118,7 +119,7 @@ export function pPrimiPassi (x) {
     ]
   } else if (P.id === 'alloggi') {
     corpo = [
-      el('p', { class: 'piccolo', testo: 'Una scheda per ogni camera o appartamento che affitti. Il CIN lo trovi nella BDSR del Ministero o nell\'annuncio di Airbnb; se non lo hai sotto mano, lo scrivi dopo.' }),
+      el('p', { class: 'piccolo' }, 'Una scheda per ogni camera o appartamento che affitti. Il CIN lo trovi nella BDSR del Ministero o nell\'annuncio di Airbnb; se non lo hai sotto mano, lo scrivi dopo. ', apriFuori(el, FUORI.bdsr, 'Apri la BDSR')),
       B.alloggi.map((a, n) => el('div', { class: 'pp-alloggio' },
         el('div', { class: 'pp-alloggio-cima' }, el('b', { testo: `Alloggio ${n + 1}` }),
           B.alloggi.length > 1 ? el('button', { class: 'quieto pericolo', type: 'button', onclick: () => { B.alloggi.splice(n, 1); x.disegna() } }, ic('trash'), 'Togli') : null),
@@ -140,8 +141,8 @@ export function pPrimiPassi (x) {
     corpo = [
       el('p', { class: 'piccolo', testo: 'Incolla il link del calendario (iCal) di ogni portale: da qui in poi le prenotazioni arrivano in Mirion da sole. Se un alloggio non è su un portale, lascia vuoto.' }),
       el('details', { class: 'bnb-come' }, el('summary', { testo: 'Dove trovo il link?' }),
-        el('p', {}, el('b', { testo: 'Airbnb: ' }), 'Calendario → scegli l\'annuncio → Disponibilità → Collega calendari → Esporta calendario. Copia il link.'),
-        el('p', {}, el('b', { testo: 'Booking: ' }), 'Extranet → Tariffe e disponibilità → Sincronizza calendari → Aggiungi connessione calendario → Esporta. Copia il link.'),
+        el('p', {}, el('b', { testo: 'Airbnb: ' }), 'Calendario → scegli l\'annuncio → Disponibilità → Collega calendari → Esporta calendario. Copia il link.', ' ', apriFuori(el, FUORI.airbnbCalendario, 'Apri il calendario di Airbnb')),
+        el('p', {}, el('b', { testo: 'Booking: ' }), 'Extranet → Tariffe e disponibilità → Sincronizza calendari → Aggiungi connessione calendario → Esporta. Copia il link.', ' ', apriFuori(el, FUORI.bookingExtranet, 'Apri l\'Extranet di Booking')),
         el('p', {}, el('b', { testo: 'Vrbo, Smoobu, Octorate e gli altri: ' }), 'nelle impostazioni dell\'alloggio c\'è il link iCal da esportare.')),
       B.alloggi.map(a => el('div', { class: 'pp-alloggio' }, el('b', { testo: a.nome || 'Alloggio' }),
         el('div', { class: 'pp-campi uno' }, riga(a, 'airbnb', 'Airbnb', 'https://www.airbnb.it/calendar/ical/…'), riga(a, 'booking', 'Booking', 'https://ical.booking.com/v1/export?t=…'), casella(a, 'altro', 'Un altro portale (facoltativo)', { placeholder: 'https://…', inputmode: 'url' })))),
@@ -184,7 +185,7 @@ export function pPrimiPassi (x) {
     const conCal = al.filter(a => a.ical?.length).length
     if (conCal && !pPrimiPassi.letti) { pPrimiPassi.letti = true; setTimeout(() => leggiCalendari(x, { muto: true }), 0) }
     const fatto = (ok, t) => el('li', { class: ok ? 'fatto' : '' }, el('span', { class: 'bnb-avvio-segno' }, ok ? ic('check') : null), el('div', { class: 'testo' }, el('b', { testo: t })))
-    const apriAssistenza = async () => { try { await x.server('POST', '/assistenza/apri'); x.avviso('Fatto: Marco può guardare il tuo Mirion per 24 ore. Ti chiama lui.') } catch (e) { x.avviso(e.message, 'no') } }
+    const apriAssistenza = async () => { try { await x.server('POST', '/assistenza/apri'); x.avviso('Fatto: l\'assistenza di Mirion può guardare il tuo Mirion per 24 ore. Ti chiamiamo noi.') } catch (e) { x.avviso(e.message, 'no') } }
     corpo = [
       el('p', { class: 'pp-grande', testo: 'Mirion è quasi pronto.' }),
       el('ol', { class: 'bnb-avvio-passi' },
@@ -193,9 +194,9 @@ export function pPrimiPassi (x) {
         fatto(comuni().every(c => { const r = DATI.bnb?.tassa?.[chiaveComune(c)]; return r?.nessuna || Number(r?.euro) > 0 }), 'La tassa di soggiorno'),
         fatto(Boolean(DATI.bnb?.intestazione?.nome && DATI.bnb?.intestazione?.cf), 'Chi firma le ricevute')),
       el('p', { testo: 'Restano tre cose, che si fanno meglio insieme (15-20 minuti, anche al telefono): mettere il calendario di Mirion su Airbnb e Booking, mandare il modulo al primo ospite e preparare la prima schedina per la Questura.' }),
-      el('div', { class: 'pp-alloggio' }, el('b', { testo: 'Vuoi che Marco ti guidi da casa sua?' }),
+      el('div', { class: 'pp-alloggio' }, el('b', { testo: 'Vuoi che l\'assistenza ti guidi a distanza?' }),
         el('p', { class: 'piccolo', testo: 'Fallo entrare per 24 ore: vede il tuo Mirion, guarda soltanto, non vede i documenti degli ospiti. Lo chiudi quando vuoi da Profilo.' }),
-        el('div', { class: 'riga' }, el('button', { class: 'quieto', type: 'button', disabled: x.prova, onclick: apriAssistenza }, ic('users-three'), 'Fai entrare Marco per 24 ore'))),
+        el('div', { class: 'riga' }, el('button', { class: 'quieto', type: 'button', disabled: x.prova, onclick: apriAssistenza }, ic('users-three'), 'Fai entrare l\'assistenza per 24 ore'))),
       el('div', { class: 'pp-alloggio' }, el('b', { testo: 'Mirion come app' }),
         el('p', { class: 'piccolo', testo: 'Sul telefono: Chrome o Safari → «Aggiungi alla schermata Home». Sul computer: Chrome o Edge → l\'icona di installazione nella barra dell\'indirizzo.' })),
       piede(el('button', { class: 'bot', type: 'button', onclick: () => { B = null; x.cambia(d => { d.bnb.avvio = { ...(d.bnb.avvio ?? {}), guidato: new Date().toISOString(), passo: undefined } }); location.hash = 'prenotazioni' } }, 'Apri Mirion', ic('arrow-right')))

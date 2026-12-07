@@ -113,7 +113,7 @@ export function consigli (DATI, oggi, ora = 12) {
   if (n >= GIORNI_GUIDA - 1) {
     const mandati = arrivi.reduce((s, a) => s + Object.values(a.messaggi ?? {}).filter(v => v && v !== 'saltato').length, 0)
     const caricate = arrivi.filter(a => a.schedina?.stato === 'caricata').length
-    metti({ id: 'fine', icona: 'sparkle', una: true, titolo: 'Due settimane con Mirion: da qui va da solo', testo: `${arrivi.length} ${arrivi.length === 1 ? 'prenotazione' : 'prenotazioni'} in un calendario solo, ${mandati} ${mandati === 1 ? 'messaggio mandato' : 'messaggi mandati'}, ${caricate} ${caricate === 1 ? 'schedina caricata' : 'schedine caricate'}. Da domani questo riquadro sparisce: Mirion ti mette davanti le cose quando servono. Per qualsiasi dubbio, «Fai entrare Marco» in Impostazioni.` })
+    metti({ id: 'fine', icona: 'sparkle', una: true, titolo: 'Due settimane con Mirion: da qui va da solo', testo: `${arrivi.length} ${arrivi.length === 1 ? 'prenotazione' : 'prenotazioni'} in un calendario solo, ${mandati} ${mandati === 1 ? 'messaggio mandato' : 'messaggi mandati'}, ${caricate} ${caricate === 1 ? 'schedina caricata' : 'schedine caricate'}. Da domani questo riquadro sparisce: Mirion ti mette davanti le cose quando servono. Per qualsiasi dubbio, «Fai entrare l'assistenza» nel tuo profilo.` })
   }
 
   return fuori.sort((p, q) => (q.urgente ? 1 : 0) - (p.urgente ? 1 : 0)).slice(0, 3)

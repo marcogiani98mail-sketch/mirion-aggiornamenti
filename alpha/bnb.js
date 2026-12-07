@@ -9,6 +9,7 @@ import { METODI, BOLLO_SOPRA, mese as conti, istat, resocontoCsv, istatCsv, tass
 import { LINGUE, TIPI, TESTI, daMandare, messaggio, mancaAlloggio, riepilogo } from './bnb-messaggi.js'
 import { rifaiPrimiPassi } from './bnb-avvio.js'
 import { riquadriGuida } from './bnb-accompagna.js'
+import { FUORI, apri as apriFuori } from './pagine-fuori.js'
 
 const FONTE = { airbnb: ['Airbnb', 'airbnb'], booking: ['Booking', 'booking'], vrbo: ['Vrbo', 'vrbo'], smoobu: ['Smoobu', 'altro'], google: ['Google', 'altro'], altro: ['Altro', 'altro'], mano: ['Diretta', 'mano'] }
 const nomeFonte = f => (FONTE[f] ?? FONTE.altro)[0]
@@ -57,6 +58,7 @@ export function pPrenotazioni (x) {
   const doppie = DATI.bnb?.doppie ?? []
   const quando = DATI.bnb?.sincronizzato
   const collegati = alloggi.reduce((s, a) => s + (a.ical?.length ?? 0), 0)
+  if (tit && !x.assist && !alloggi.length && !DATI.bnb?.pronto) setTimeout(() => { const nuovoId = Date.now().toString(36); x.cambia(d => { d.raccolte ??= {}; (d.raccolte.alloggi ??= []).push({ id: nuovoId, nome: 'Alloggio 1', posti: 2, ical: [], creato: new Date().toISOString() }); (d.bnb ??= {}).pronto = true }); APERTO = nuovoId; x.disegna() }, 0)
   if (collegati && !LEGGE && !x.assist && (!quando || Date.now() - Date.parse(quando) > AUTOMATICO)) setTimeout(() => leggiCalendari(x, { muto: true }), 0)
 
   const perId = Object.fromEntries(tutte.map(a => [a.id, a]))
@@ -97,7 +99,7 @@ export function pPrenotazioni (x) {
       ULTIMO.nuove.map(a => riga(x, 'plus', `Nuova: ${a.ospite}`, `${a.alloggio} · ${dataBella(a.arrivo)} → ${dataBella(a.partenza)} · ${nomeFonte(a.fonte)}`, 'ok', 'Nuova')),
       ULTIMO.cambiate.map(a => riga(x, 'pencil-simple', `Date cambiate: ${a.ospite}`, `${a.alloggio} · ora ${dataBella(a.arrivo)} → ${dataBella(a.partenza)}`, 'att', 'Cambiata')),
       ULTIMO.cancellate.map(a => riga(x, 'x', `Cancellata: ${a.ospite}`, `${a.alloggio} · era ${dataBella(a.arrivo)} → ${dataBella(a.partenza)} · ${nomeFonte(a.fonte)}`, 'no', 'Cancellata')),
-      ULTIMO.errori.map(e => riga(x, 'warning', `${e.alloggio}: il calendario di ${nomeFonte(e.fonte)} non si legge`, e.errore, 'no', 'Da guardare')))
+      ULTIMO.errori.filter(e => alloggi.some(al => al.nome === e.alloggio)).map(e => riga(x, 'warning', `${e.alloggio}: il calendario di ${nomeFonte(e.fonte)} non si legge`, e.errore, 'no', 'Da guardare')))
     : null
 
   return [
@@ -124,7 +126,7 @@ export function pPrenotazioni (x) {
     sez('I prossimi 7 giorni', movimenti.length
       ? movimenti.map(({ g, v, a }) => riga(x, v === 'arrivo' ? 'arrow-right' : 'arrow-left', `${dataBella(g)} · ${v === 'arrivo' ? 'arriva' : 'parte'} ${a.ospite}`, `${a.alloggio} · ${notti(a.arrivo, a.partenza) === 1 ? '1 notte' : notti(a.arrivo, a.partenza) + ' notti'} · ${nomeFonte(a.fonte ?? 'mano')}${a.persone ? ` · ${a.persone} persone` : ''}`, v === 'arrivo' ? 'ok' : 'att', v === 'arrivo' ? 'Arrivo' : 'Partenza'))
       : vuoto('Nessun arrivo né partenza nei prossimi 7 giorni.')),
-    sez('I tuoi alloggi e i loro calendari', alloggi.map(al => schedaAlloggio(x, al)),
+    sez('I tuoi alloggi e i loro calendari', alloggi.map(al => schedaAlloggio(x, al)), tit ? daiLink(x, alloggi) : null,
       tit ? el('button', { class: 'quieto', type: 'button', onclick: () => { const nome = `Alloggio ${alloggi.length + 1}`; x.cambia(d => { d.raccolte ??= {}; (d.raccolte.alloggi ??= []).push({ id: Date.now().toString(36), nome, posti: 2, ical: [], creato: new Date().toISOString() }) }); APERTO = null } }, ic('plus'), 'Aggiungi un alloggio') : null)
   ]
 }
@@ -167,6 +169,8 @@ function schedaAlloggio (x, al) {
       el('div', { class: 'bnb-campi' }, casella('nome', 'Nome'), casella('posti', 'Posti letto', { inputmode: 'numeric', numero: true }), casella('comune', 'Comune'), casella('indirizzo', 'Indirizzo'),
         casella('cin', 'CIN (codice identificativo nazionale)', { placeholder: 'Es. IT001272C2XXXXXXXX', maxlength: 30 }),
         casella('idAlloggiati', 'ID appartamento su Alloggiati Web (solo se usi «Gestione appartamenti»)', { placeholder: 'Dall\'elenco appartamenti del portale', maxlength: 6 })),
+      el('label', { class: 'campo' }, el('span', { testo: 'Descrizione (due righe: cosa c\'è, per chi è, cosa c\'è vicino)' }),
+        el('textarea', { class: 'casella', rows: 3, maxlength: 600, disabled: !tit, testo: al.descrizione ?? '', placeholder: 'Es. Bilocale al primo piano con balcone, per due persone; a 5 minuti a piedi dal centro e dalla stazione.', oninput: e => scrivi('descrizione', e.target.value) })),
       el('span', { class: 'sopra', testo: 'Per i messaggi agli ospiti' }),
       el('p', { class: 'piccolo', testo: 'Le scrivi una volta: Mirion le mette nei messaggi. Una parte lasciata vuota non compare. La password del wifi e il modo di entrare vanno solo nelle istruzioni del giorno prima.' }),
       el('div', { class: 'bnb-campi' },
@@ -183,8 +187,8 @@ function schedaAlloggio (x, al) {
         : el('p', { class: 'piccolo', testo: 'Nessun calendario ancora: incolla qui il link iCal di Airbnb, di Booking o del channel manager.' }),
       tit ? el('div', { class: 'riga' }, nuovo, el('button', { class: 'bot', type: 'button', onclick: aggiungi }, ic('plus'), 'Collega')) : null,
       el('details', { class: 'bnb-come' }, el('summary', { testo: 'Dove trovo il link?' }),
-        el('p', {}, el('b', { testo: 'Airbnb: ' }), 'Calendario → scegli l\'annuncio → Disponibilità → Collega calendari → Esporta calendario. Copia il link.'),
-        el('p', {}, el('b', { testo: 'Booking: ' }), 'Extranet → Tariffe e disponibilità → Sincronizza calendari → Aggiungi connessione calendario → Esporta. Copia il link.'),
+        el('p', {}, el('b', { testo: 'Airbnb: ' }), 'Calendario → scegli l\'annuncio → Disponibilità → Collega calendari → Esporta calendario. Copia il link.', ' ', apriFuori(el, FUORI.airbnbCalendario, 'Apri il calendario di Airbnb')),
+        el('p', {}, el('b', { testo: 'Booking: ' }), 'Extranet → Tariffe e disponibilità → Sincronizza calendari → Aggiungi connessione calendario → Esporta. Copia il link.', ' ', apriFuori(el, FUORI.bookingExtranet, 'Apri l\'Extranet di Booking')),
         el('p', {}, el('b', { testo: 'Smoobu, Krossbooking, Octorate: ' }), 'nelle impostazioni dell\'alloggio c\'è il link iCal da esportare.')),
       el('span', { class: 'sopra', testo: 'Il calendario di Mirion, da dare ai portali' }),
       el('p', { class: 'piccolo', testo: 'Incollalo su Airbnb (Collega calendari → Importa) e su Booking (Sincronizza calendari → Importa): così una notte presa su un portale si chiude anche sugli altri. Dice solo «Occupato», mai i nomi degli ospiti.' }),
@@ -193,8 +197,30 @@ function schedaAlloggio (x, al) {
       tit ? el('div', { class: 'riga' },
         indirizzo ? null : el('button', { class: 'quieto', type: 'button', onclick: async () => { try { LINK[al.id] = (await x.server('POST', '/bnb/uscita', { alloggio: al.id })).percorso; x.disegna() } catch (e) { x.avviso(e.message, 'no') } } }, ic('calendar-plus'), 'Prendi il link'),
         indirizzo ? el('button', { class: 'quieto', type: 'button', onclick: async () => { if (!await x.conferma({ titolo: 'Fare un link nuovo?', testo: 'Il link vecchio smette di funzionare: dovrai incollare quello nuovo su Airbnb e Booking.', si: 'Fai il link nuovo' })) return; try { LINK[al.id] = (await x.server('POST', '/bnb/uscita', { alloggio: al.id, rigenera: true })).percorso; x.disegna() } catch (e) { x.avviso(e.message, 'no') } } }, ic('arrows-clockwise'), 'Link nuovo') : null) : null,
-      perPulizie(x, al))
+      perPulizie(x, al),
+      tit ? el('div', { class: 'riga', style: { 'margin-top': '14px' } }, el('button', { class: 'quieto pericolo', type: 'button', onclick: async () => {
+        if (!await x.conferma({ titolo: `Togliere ${al.nome}?`, testo: 'Spariscono la carta e i suoi calendari. Le prenotazioni già registrate restano nell\'elenco, con il nome dell\'alloggio.', si: 'Togli l\'alloggio', pericolo: true })) return
+        x.cambia(d => { d.raccolte.alloggi = d.raccolte.alloggi.filter(y => y.id !== al.id) }); APERTO = null
+      } }, ic('trash'), 'Togli l\'alloggio')) : null)
       : null)
+}
+
+// «Hai più alloggi?»: si incollano i link iCal, uno per riga, e ogni link diventa un alloggio (nome «Alloggio N · Airbnb», da
+// cambiare). Un link già collegato a un alloggio si salta. Lo stesso alloggio su due portali: si aggiunge il secondo link nella sua carta.
+function daiLink (x, alloggi) {
+  const { el, ic } = x
+  const area = el('textarea', { class: 'casella', rows: 3, placeholder: 'https://www.airbnb.it/calendar/ical/…\nhttps://admin.booking.com/hotel/hoteladmin/ical.html?t=…', 'aria-label': 'I link iCal, uno per riga' })
+  const crea = () => {
+    const gia = new Set(alloggi.flatMap(a => (a.ical ?? []).map(c => c.url)))
+    const link = [...new Set(area.value.split(/\s+/).map(s => s.trim()).filter(u => /^https:\/\/[^\s]+\.[^\s]+/.test(u)))].filter(u => !gia.has(u))
+    if (!link.length) return x.avviso('Nessun link nuovo: ogni riga deve iniziare con https:// (e non essere già collegata).', 'no')
+    x.cambia(d => { d.raccolte ??= {}; const l = (d.raccolte.alloggi ??= []); link.forEach((u, i) => l.push({ id: Date.now().toString(36) + i, nome: `Alloggio ${l.length + 1} · ${nomeFonte(fonteDaUrl(u))}`, posti: 2, ical: [{ fonte: fonteDaUrl(u), url: u, aggiunto: new Date().toISOString() }], creato: new Date().toISOString() })) })
+    x.avviso(link.length === 1 ? 'Un alloggio nuovo: dagli il nome giusto nella sua carta.' : `${link.length} alloggi nuovi: dai a ognuno il nome giusto nella sua carta.`)
+    setTimeout(() => leggiCalendari(x), 0)
+  }
+  return el('details', { class: 'bnb-come' }, el('summary', { testo: 'Hai più alloggi? Incolla tutti i link insieme' }),
+    el('p', { class: 'piccolo', testo: 'Un link per riga, uno per alloggio: Mirion fa una carta per ognuno e ci legge dentro le prenotazioni. Se un alloggio è su due portali, il secondo link lo aggiungi poi nella sua carta.' }),
+    area, el('div', { class: 'riga', style: { 'margin-top': '8px' } }, el('button', { class: 'bot', type: 'button', onclick: crea }, ic('plus'), 'Crea gli alloggi')))
 }
 
 // il calendario per la ditta delle pulizie: la ditta lo incolla una volta in Mirion Pulizie e vede tutte le partenze di questo
@@ -378,7 +404,7 @@ function boxCodici (x) {
   }
   return el('div', { class: 'bnb-codici', role: 'alert' },
     el('b', { testo: 'Mancano dei codici di Alloggiati Web' }),
-    el('small', { testo: 'Il file vuole i codici delle tabelle ufficiali. Li trovi su Alloggiati Web, nella sezione Supporto (tabelle di Stati, Comuni e Documenti). Li scrivi una volta sola: Mirion se li ricorda.' }),
+    el('small', { testo: 'Il file vuole i codici delle tabelle ufficiali. Li trovi su Alloggiati Web, nella sezione Supporto (tabelle di Stati, Comuni e Documenti). Li scrivi una volta sola: Mirion se li ricorda.' }), apriFuori(el, FUORI.alloggiatiTabelle, 'Apri le tabelle di Alloggiati Web'),
     voci.map(v => el('label', { class: 'campo' }, el('span', { testo: `Codice ${COSA[v.tipo] ?? ''}: ${v.nome}${v.provincia ? ` (${v.provincia})` : ''}${v.ospite ? ` · ${v.ospite}` : ''}` }),
       el('input', { class: 'casella', maxlength: v.tipo === 'documenti' ? 5 : v.tipo === 'appartamento' ? 6 : 9, autocomplete: 'off', oninput: e => { v.valore = e.target.value } }))),
     el('div', { class: 'riga' }, el('button', { class: 'bot', type: 'button', onclick: salva }, ic('check'), 'Salva e rifai il file'),
@@ -401,7 +427,7 @@ async function caricate (x, lista) {
 // ── pezzo 4: i messaggi agli ospiti ─────────────────────────────────────────────
 // Mirion sa quando va mandato ogni messaggio (bnb-messaggi.js) e lo prepara nella lingua dell'ospite; l'host lo manda con un tocco:
 // WhatsApp, o copia e incolla nella chat di Airbnb e Booking (i portali non lasciano scrivere agli ospiti ai programmi come Mirion).
-const CANALE = 'Su Airbnb e Booking incollalo nella chat della prenotazione; per le prenotazioni dirette usa WhatsApp.'
+const CANALE = 'Su Airbnb e Booking incollalo nella chat della prenotazione; per le prenotazioni dirette usa WhatsApp: si apre già scritto, scegli la chat e mandi. Presto partirà da solo, dal tuo numero WhatsApp Business.'
 
 function sezMessaggi (x, oggi) {
   const { el, ic, vuoto, DATI, tit } = x
@@ -730,7 +756,7 @@ function avvioGuidato (x) {
   const segna = (k, v) => x.cambia(d => { d.bnb ??= {}; d.bnb.avvio = { ...(d.bnb.avvio ?? {}), [k]: v } })
   return el('div', { class: 'bnb-avvio' },
     el('div', { class: 'bnb-avvio-cima' },
-      el('div', {}, el('b', { testo: fatti === passi.length ? 'Mirion è pronto per il tuo B&B' : 'Per partire' }), el('small', { testo: fatti === passi.length ? 'Hai fatto tutti i passi. Se ti serve una mano, scrivi a Marco.' : `${fatti} passi su ${passi.length}. Mirion li spunta da solo quando li fai.` })),
+      el('div', {}, el('b', { testo: fatti === passi.length ? 'Mirion è pronto per il tuo B&B' : 'Per partire' }), el('small', { testo: fatti === passi.length ? 'Hai fatto tutti i passi. Se ti serve una mano, scrivi all\'assistenza.' : `${fatti} passi su ${passi.length}. Mirion li spunta da solo quando li fai.` })),
       el('div', { class: 'riga' },
         fatti < passi.length ? el('button', { class: 'quieto', type: 'button', onclick: () => rifaiPrimiPassi(x) }, ic('sparkle'), 'Procedura guidata') : null,
         el('button', { class: 'quieto', type: 'button', onclick: () => segna('chiuso', new Date().toISOString()) }, fatti === passi.length ? ic('check') : ic('x'), fatti === passi.length ? 'Chiudi' : 'Nascondi'))),

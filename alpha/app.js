@@ -6,6 +6,14 @@
 import { ic as icona } from './icone.js'
 import { pPrenotazioni, vedePrenotazioni, pIncassi, vedeIncassi } from './bnb.js'
 import { pPrimiPassi, vedePrimiPassi } from './bnb-avvio.js'
+import * as PAC from './pacchetti.js'
+import { FUORI, apri as apriFuori } from './pagine-fuori.js'
+import { apiDelSettore } from './api-settori.js'
+import { eNatale, natalePerProva, cartaNatale } from './natale.js'
+import { entraDalLink, cartaInstalla } from './installa.js'
+import { fotoDiario, scriviDiario, vistaDiario } from './diario.js'
+import { leggiCartella, fondiCaselle } from './task-cartella.js'
+import { PATTI, copiaPatti } from './patti.js'
 
 // ── attrezzi ─────────────────────────────────────────────────────────────────
 function el (tag, attr = {}, ...figli) {
@@ -33,6 +41,7 @@ const PROPRIE = { // icone disegnate qui (viewBox 256), dove Phosphor in Mirion 
   rapportino: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><rect x="48" y="40" width="160" height="184" rx="12"/><path d="M96,40V28h64V40"/><path d="M88,104h80M88,140h80M88,176h48"/></g>',
   negozio: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M40,104V208H216V104"/><path d="M24,104,48,40H208l24,64Z"/><path d="M104,208V152h48v56"/></g>',
   messaggio: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M44,200l-12,28,40-16H208a16,16,0,0,0,16-16V64a16,16,0,0,0-16-16H48A16,16,0,0,0,32,64V180"/><line x1="84" y1="104" x2="172" y2="104"/><line x1="84" y1="140" x2="140" y2="140"/></g>',
+  regalo: '<g fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><rect x="32" y="88" width="192" height="40" rx="8"/><path d="M208,128v80a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V128"/><line x1="128" y1="88" x2="128" y2="216"/><path d="M128,88C112,88,80,84,80,60a20,20,0,0,1,40-4c4,12,8,32,8,32"/><path d="M128,88c16,0,48-4,48-28a20,20,0,0,0-40-4c-4,12-8,32-8,32"/></g>',
   esci: '<path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"/>'
 }
 function ic (nome) {
@@ -47,7 +56,7 @@ const giornoISO = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toI
 const dataBella = (iso, opz = { weekday: 'short', day: 'numeric', month: 'short' }) => iso ? new Date(iso + 'T12:00').toLocaleDateString('it-IT', opz) : ''
 const peso = b => b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'
 // «Mirion Alpha · la vostra» (demo/alpha-noi/) tiene le sue chiavi, separate dalle anteprime della prova (demo/alpha/)
-const NOI = /\/alpha-noi\//.test(location.pathname), PRE = NOI ? 'alpha-noi:' : 'alpha:'
+const NOI = /\/alpha-noi\//.test(location.pathname), CLIENTE = !NOI && /\/cliente\//.test(location.pathname), PRE = NOI ? 'alpha-noi:' : CLIENTE ? 'alpha-cliente:' : /\/completa\//.test(location.pathname) ? 'alpha-completa:' : 'alpha:'
 // «Mirion Beta» dentro Mirion (Marco, 28-11 sera: «crea una card per ogni sezione su Mirion … portami tutto in card»): ogni card di
 // Mirion apre questa app con ?carta=<sezione>: si vede solo quella sezione, senza barra né striscia; i link interni restano dentro la
 // card, con «torna» alla sua sezione. Le card si parlano con Mirion (postMessage) per dire le sezioni che ci sono e quando sono pronte
@@ -120,12 +129,13 @@ async function configura () {
   const r = await fetch('config.json', { cache: 'no-store' }).catch(() => null)
   const d = r?.ok ? await r.json() : null
   // { "prova": true }: il server gira qui nel browser (prova.js), con i dati inventati e l'IA finta, senza Supabase né API
-  if (d?.prova) { schermataStato(NOI ? 'Apro Mirion Alpha' : 'Preparo la prova', NOI ? 'La vostra attività, con i vostri dati. Un attimo…' : 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js'); await PROVA.prepara(); PROVA.usaIAVera?.(d.api); API = 'prova'; return API }
+  if (d?.prova) { schermataStato(CLIENTE ? 'Apro Mirion' : NOI ? 'Apro Mirion Alpha' : 'Preparo la prova', CLIENTE ? 'Un attimo…' : NOI ? 'La vostra attività, con i vostri dati. Un attimo…' : 'Studio Rossi e la sua squadra, con dati inventati. Un attimo…', true); PROVA = await import('./prova.js'); natalePerProva(true, tieni); await PROVA.prepara(); PROVA.usaIAVera?.(d.api); API = 'prova'; return API }
   API = d?.api || null
   return API
 }
 async function server (metodo, percorso, corpo, { grezzo = false } = {}) {
   if (!API) throw new Error('Mirion Alpha non è ancora online. Riprova più tardi.')
+  if (metodo === 'POST' && percorso === '/ia' && !AREA().conIA(pacchettoOra(), proveOra())) throw new Error('L\'IA è nella sezione «IA e messaggi»: c\'è nel pacchetto Con IA.')
   const token = tokenOra()
   const h = token ? { authorization: 'Bearer ' + token } : {}
   const init = { method: metodo, headers: h }
@@ -162,7 +172,8 @@ function salva () {
     } catch (e) { avviso(e.message, 'no') }
   }, 500)
 }
-function cambia (fn) { if (ASSIST) return soloGuardo(); fn(DATI); salva(); disegna() }
+// a ogni cambiamento il Diario scrive da solo cosa è successo (diario.js); solo per il titolare, che è l'unico a vederlo
+function cambia (fn) { if (ASSIST) return soloGuardo(); const prima = ruolo() === 'titolare' ? fotoDiario(DATI) : null; fn(DATI); if (prima) scriviDiario(DATI, prima, ioId()); salva(); disegna() }
 // gli attrezzi che la pagina Prenotazioni (bnb.js) usa da qui
 const attrezziBnb = () => ({ el, ic, testa, sez, vuoto, avviso, copia, conferma, dataBella, oggiISO, server, DATI, cambia, salva, disegna, api: API, prova: Boolean(PROVA), tit: !ASSIST && ruolo() !== 'collaboratore', titolare: !ASSIST && ruolo() === 'titolare', assist: Boolean(ASSIST),
   salvaOra, ricarica: async () => { clearTimeout(salvataggio); await caricaDati() } })
@@ -216,7 +227,21 @@ const VEDE = {
   collaboratore: ['oggi', 'task', 'calendario', 'clienti', 'note']
 }
 const ruolo = () => IO?.ruolo ?? 'titolare'
-const pagineMie = () => {
+// i pacchetti (pacchetti.js): il pacchetto, le prove e l'area li dice il server (/io). Chi ha la versione completa può accendere
+// la barra (?vetrina) e guardare Mirion con ogni pacchetto (?pacchetto=senza-ia); ?cliente la spegne. Un cliente con un pacchetto
+// non può guardare oltre: la barra e le prove fatte nel browser per lui non valgono.
+{ const q = new URLSearchParams(location.search); if (q.has('vetrina')) tieni('vetrina', true); if (q.get('pacchetto')) tieni('pacchetto-vetrina', q.get('pacchetto')); if (q.has('cliente')) tieni('vetrina', false) }
+const AREA = () => PAC.area(DATI?.cervello?.settore ?? IO?.settore)
+const completa = () => (IO?.pacchetto ?? PAC.TUTTO) === PAC.TUTTO
+const NATALE = () => eNatale(IO, leggi) // l'Alpha di Natale (natale.js)
+const vetrinaOn = () => !!(leggi('vetrina') ?? (PROVA && !NOI && !CLIENTE)) && completa()
+const pacchettoOra = () => (vetrinaOn() && leggi('pacchetto-vetrina')) || IO?.pacchetto || PAC.TUTTO
+// le sezioni in prova gratuita (PROVA_GIORNI): le tiene il server; nella versione completa, guardando i pacchetti, anche il browser
+const proveTutte = () => ({ ...(IO?.prove ?? {}), ...(vetrinaOn() ? leggi('prove-sezioni') ?? {} : {}) })
+const proveOra = () => PAC.proveAttive(proveTutte(), oggiISO())
+const pagineMie = () => pagineTutte().filter(x => AREA().pagina(x.id, pacchettoOra(), proveOra()))
+const pagineChiuse = () => ruolo() === 'titolare' ? pagineTutte().filter(x => !AREA().pagina(x.id, pacchettoOra(), proveOra())) : []
+const pagineTutte = () => {
   const base = PAGINE.filter(p => VEDE[ruolo()].includes(p.id))
   // B&B: tutti i portali in un calendario (bnb.js), anche fuori dalla prova
   const pren = vedePrenotazioni(DATI, ruolo()) ? [{ id: 'prenotazioni', nome: 'Prenotazioni', icona: 'calendar-dots' }] : []
@@ -227,7 +252,7 @@ const pagineMie = () => {
   const mod = [...pren, ...(SETTORI[DATI.cervello?.settore]?.moduli ?? []).map(m => ({ id: 'r-' + m.id, nome: m.nome, icona: m.icona }))]
   return [...base.slice(0, i), ...mod, ...base.slice(i), { id: 'automatico', nome: 'Automatico', icona: 'sparkle' }, { id: 'cervello', nome: 'Il mio Cervello', icona: 'cervello' }]
 }
-const pagina = () => { if (vedePrimiPassi(DATI, ruolo(), ASSIST) && !CARTA) return 'primi-passi'; if (PROVA && ruolo() === 'titolare' && location.hash.slice(1).split('?')[0] === 'installazione') return 'installazione'; if (CERVELLO_ON() && ruolo() === 'titolare' && !DATI.cervello?.settore) return 'benvenuto'; const h = location.hash.slice(1).split('?')[0]; return pagineMie().some(p => p.id === h) || h === 'impostazioni' ? h : 'oggi' }
+const pagina = () => { if (vedePrimiPassi(DATI, ruolo(), ASSIST) && !CARTA) return 'primi-passi'; if (PROVA && ruolo() === 'titolare' && location.hash.slice(1).split('?')[0] === 'installazione') return 'installazione'; if (CERVELLO_ON() && ruolo() === 'titolare' && !DATI.cervello?.settore) return 'benvenuto'; const h = location.hash.slice(1).split('?')[0]; return pagineMie().some(p => p.id === h) || h === 'impostazioni' ? h : h.startsWith('chiusa-') ? 'chiusa' : 'oggi' }
 const NOMI_RUOLO = { titolare: 'Titolare', responsabile: 'Responsabile', collaboratore: 'Collaboratore' }
 // la squadra vista da qui: il titolare (chi = null) e le persone invitate
 const persone = () => [{ id: null, nome: IO?.titolare || IO?.nome || 'Titolare', ruolo: 'titolare' }, ...(IO?.squadra ?? []).filter(m => m.stato !== 'rimosso')]
@@ -266,16 +291,42 @@ function numeriDi (sez) {
     })[sez] ?? []
   } catch { return [] }
 }
+// ── I patti all'ingresso (patti.js): il titolare li legge e li accetta prima di cominciare; poi li ritrova in Profilo → I tuoi dati.
+// Non in assistenza, non nella prova. Se Mirion cambia la versione, si riaccettano.
+const servonoPatti = () => IO && ruolo() === 'titolare' && !ASSIST && !PROVA && IO.stato === 'attivo' && IO.pattiOra && IO.patti?.versione !== IO.pattiOra
+function scaricaPatti () {
+  const a = el('a', { href: URL.createObjectURL(new Blob([copiaPatti(IO?.patti, IO?.azienda || IO?.nome)], { type: 'text/html' })), download: `mirion-patti-${PATTI.versione}.html` })
+  document.body.append(a); a.click(); a.remove()
+}
+function pPatti () {
+  const spunte = PATTI.spunte.map(s => el('input', { type: 'checkbox' }))
+  const bot = el('button', { class: 'bot', type: 'button', disabled: true }, ic('check'), 'Accetto e comincio')
+  for (const s of spunte) s.onchange = () => { bot.disabled = !spunte.every(x => x.checked) }
+  bot.onclick = async () => {
+    bot.disabled = true
+    try { const r = await server('POST', '/patti', { versione: PATTI.versione, accetto: true, vessatorie: true }); IO = { ...IO, patti: r.patti }; disegna() } catch (e) { avviso(e.message, 'no'); bot.disabled = false }
+  }
+  const prima = IO?.patti ? 'I patti sono cambiati: rileggili e accettali di nuovo.' : 'I patti fra te e Mirion: cosa facciamo con i tuoi dati, le condizioni dell\'Alpha e l\'accordo sui dati. Sono scritti semplici e li ritrovi sempre nel Profilo.'
+  return el('div', { class: 'app in-carta' }, el('section', { class: 'card pagina patti', 'aria-label': 'I patti' },
+    testa('Prima di cominciare', 'Versione ' + PATTI.versione),
+    el('p', { testo: prima }),
+    PATTI.parti.map((p, i) => el('details', { class: 'collega-qui', open: i === 0 || null }, el('summary', {}, el('b', { testo: p.titolo })),
+      el('ol', { class: 'patti-punti' }, p.punti.map(([t, x]) => el('li', {}, el('b', { testo: t + '. ' }), x))))),
+    el('div', { class: 'patti-spunte' }, PATTI.spunte.map((s, i) => el('label', { class: 'riga', style: { 'align-items': 'flex-start', gap: '10px', margin: '10px 0' } }, spunte[i], el('span', { testo: s })))),
+    el('div', { class: 'riga' }, bot, el('button', { class: 'quieto', type: 'button', onclick: scaricaPatti }, ic('download-simple'), 'Scarica una copia'))))
+}
+
 function disegna () {
   applicaTema()
+  if (servonoPatti()) return radice().replaceChildren(pPatti())
   const p = pagina()
-  const corpo = p.startsWith('r-') ? pRaccolta(p.slice(2)) : ({ oggi: pOggi, task: pTask, calendario: pCalendario, clienti: pClienti, preventivi: pPreventivi, conti: pConti, note: pNote, file: pFile, squadra: pSquadra, cervello: pCervello, automatico: pAutomatico, prenotazioni: () => pPrenotazioni(attrezziBnb()), incassi: () => pIncassi(attrezziBnb()), 'primi-passi': () => pPrimiPassi(attrezziBnb()), benvenuto: pBenvenuto, impostazioni: pImpostazioni, installazione: pInstallazione, analisi: pAnalisi }[p])()
+  const corpo = p.startsWith('r-') ? pRaccolta(p.slice(2)) : ({ oggi: pOggi, task: pTask, calendario: pCalendario, clienti: pClienti, preventivi: pPreventivi, conti: pConti, note: pNote, file: pFile, squadra: pSquadra, cervello: pCervello, automatico: pAutomatico, prenotazioni: () => pPrenotazioni(attrezziBnb()), incassi: () => pIncassi(attrezziBnb()), 'primi-passi': () => pPrimiPassi(attrezziBnb()), benvenuto: pBenvenuto, impostazioni: pImpostazioni, installazione: pInstallazione, analisi: pAnalisi, chiusa: pChiusa }[p])()
   const vecchia = radice().querySelector('.pagina')
-  const nuova = el('section', { class: 'card pagina', 'aria-label': p }, corpo)
+  const nuova = el('section', { class: 'card pagina', 'aria-label': p }, p === 'oggi' ? null : collegaQui(p), corpo)
   if (vecchia && vecchia.dataset.p === p) nuova.style.animation = 'none' // stessa pagina che si ridisegna: niente salto
   nuova.dataset.p = p
   const chi = IO?.azienda || IO?.titolare || IO?.nome || 'Mirion'
-  const sotto = ruolo() === 'titolare' ? 'Mirion Alpha' : `${IO.nome} · ${NOMI_RUOLO[ruolo()].toLowerCase()}`
+  const sotto = ruolo() === 'titolare' ? (CLIENTE ? 'Mirion' : 'Mirion Alpha') : `${IO.nome} · ${NOMI_RUOLO[ruolo()].toLowerCase()}`
   if (MACRO) {
     const mie = MACRO.sezioni.map(id => [...pagineMie(), { id: 'impostazioni', nome: 'Profilo', icona: 'gear-six' }, { id: 'installazione', nome: 'Installazione', icona: 'cervello' }].find(x => x.id === id)).filter(Boolean)
     const dentro = mie.some(x => x.id === p)
@@ -298,21 +349,70 @@ function disegna () {
     aMirion({ tipo: 'pagine', azienda: chi, settore: DATI?.cervello?.settore ?? null, pagine: pagineMie().map(x => ({ id: x.id, nome: x.nome, icona: x.icona })) })
     return
   }
-  if (p === 'primi-passi') { radice().replaceChildren(PROVA ? bannerProva() : '', el('div', { class: 'app app-sola' }, nuova)); return }
-  radice().replaceChildren(PROVA ? bannerProva() : strisciaAssistenza(), el('div', { class: 'app' },
+  if (p === 'primi-passi') { radice().replaceChildren(PROVA && !CLIENTE ? bannerProva() : '', el('div', { class: 'app app-sola' }, nuova)); return }
+  document.body.classList.toggle('natale', NATALE())
+  radice().replaceChildren(PROVA && !CLIENTE ? bannerProva() : strisciaAssistenza(), vetrinaOn() ? strisciaPacchetti() : '', el('div', { class: 'app' },
     el('nav', { class: 'card barra', 'aria-label': 'Le pagine' },
       // il profilo in cima alla barra apre le impostazioni (Marco, 28-11: «mettile se uno clicca il profilo»)
       el('a', { class: 'chi', href: '#impostazioni', 'aria-current': p === 'impostazioni' ? 'page' : null, 'aria-label': 'Il tuo profilo e le impostazioni', title: 'Il tuo profilo e le impostazioni' }, LOGO(), el('div', {}, el('b', { testo: chi }), el('small', { testo: sotto })), ic('gear-six')),
       pagineMie().map(x => el('a', { href: '#' + x.id, 'aria-current': x.id === p ? 'page' : null }, ic(x.icona), el('span', { testo: x.id === 'oggi' && ruolo() === 'collaboratore' ? 'La mia giornata' : x.nome }))),
+      pagineChiuse().map(x => el('a', { class: 'pagina-chiusa', href: '#chiusa-' + x.id, 'aria-current': location.hash === '#chiusa-' + x.id ? 'page' : null, title: 'Non è nel tuo pacchetto' }, ic('lock'), el('span', { testo: x.nome }))),
       ),
     nuova), ...[schedaAperta()].filter(Boolean))
 }
+// ── i pacchetti ─────────────────────────────────────────────────────────────────────────────────────────────────
+const euroP = n => n === 0 ? 'gratis' : n + ' €/mese'
+const giornoBreve = g => g ? new Date(g + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : ''
+function strisciaPacchetti () { // la barra del titolare di Mirion: guarda Mirion con ogni pacchetto
+  const ora = pacchettoOra()
+  const chip = (id, testo) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(ora === id), onclick: () => { tieni('pacchetto-vetrina', id); if (location.hash.startsWith('#chiusa-')) location.hash = 'oggi'; disegna() } }, testo)
+  return el('div', { class: 'striscia-prova striscia-pacchetti', role: 'region', 'aria-label': 'I pacchetti' },
+    el('span', { class: 'etichetta att', testo: 'Pacchetti' }), el('span', { class: 'piccolo', testo: 'Guarda Mirion come la vede il cliente:' }),
+    el('div', { class: 'chips' }, chip(PAC.TUTTO, 'Completo'), AREA().PACCHETTI.map(x => chip(x.id, `${x.nome} · ${euroP(x.euro)}`))),
+    el('button', { class: 'quieto', type: 'button', onclick: () => { location.hash = 'impostazioni' } }, ic('briefcase'), 'Prezzi e sezioni'),
+    /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? el('div', { class: 'chips' }, [['glicine', 'Il Glicine (esempio)'], ['bnb', 'Il tuo B&B, da zero']].map(([k, testo]) => el('button', { class: 'chip', type: 'button', onclick: () => entraVetrina(k) }, testo))) : null,
+    Object.keys(leggi('prove-sezioni') ?? {}).length ? el('button', { class: 'quieto', type: 'button', onclick: () => { tieni('prove-sezioni', null); disegna() } }, 'Togli le prove') : null)
+}
+function cartaPacchetto () { // in Profilo: cosa c'è nel pacchetto, cosa manca e quanto costa
+  const ora = pacchettoOra(), pac = AREA().pacchettoDi(ora), mie = AREA().sezioniDi(ora, proveOra())
+  const riga = s => el('div', { class: 'riga riga-sezione', style: { 'justify-content': 'space-between', padding: '10px 0', opacity: mie.includes(s.id) ? 1 : 0.6 } },
+    el('div', {}, el('div', { class: 'riga' }, ic(mie.includes(s.id) ? 'check' : 'lock'), el('b', { testo: s.nome + (pac?.parziale?.includes(s.id) ? ' (solo in parte)' : '') + (proveOra().includes(s.id) && !AREA().sezioniDi(ora).includes(s.id) ? ` (in prova fino al ${giornoBreve(proveTutte()[s.id])})` : '') })), el('div', { class: 'piccolo', testo: s.cosa })),
+    el('span', { class: 'piccolo', style: { 'white-space': 'nowrap', 'margin-left': '12px' }, testo: 'da sola ' + s.euro + ' €' }))
+  const tabella = ruolo() === 'titolare' ? el('div', { style: { 'margin-top': '16px' } }, el('b', { testo: 'I pacchetti per ' + AREA().nome.toLowerCase() }),
+    AREA().PACCHETTI.map(x => el('div', { class: 'riga', style: { 'justify-content': 'space-between', padding: '6px 0' } },
+      el('span', { testo: `${x.nome}${x.limite ? ' — ' + x.limite : ''}` }),
+      el('span', { class: 'piccolo', style: { 'white-space': 'nowrap', 'margin-left': '12px' }, testo: x.euro === 0 ? 'gratis' : `${x.euro} € invece di ${AREA().sommaSingole(x)} €, i primi ${PAC.PROVA_GIORNI.pacchetto} giorni gratis` })))) : null
+  return el('div', {},
+    el('p', { testo: ora === PAC.TUTTO ? 'Versione completa: ci sono tutte le sezioni.' : `Pacchetto ${pac?.nome ?? ora}: ${pac ? euroP(pac.euro) : ''}.${pac?.limite ? ' ' + pac.limite + '.' : ''}` }),
+    el('p', { class: 'piccolo', testo: 'La base c\'è sempre: Oggi, Task, Calendario, Note, File e il Cervello.' }),
+    AREA().SEZIONI.map(riga), tabella)
+}
+async function provaSezione (s) {
+  if (vetrinaOn()) tieni('prove-sezioni', { ...(leggi('prove-sezioni') ?? {}), [s.id]: PAC.fineProva(oggiISO(), PAC.PROVA_GIORNI.sezione) })
+  else { try { const r = await server('POST', '/pacchetto/prova', { sezione: s.id }); IO = { ...IO, prove: r.prove } } catch (e) { return avviso(e.message, 'no') } }
+  avviso(`${s.nome}: in prova gratis per ${PAC.PROVA_GIORNI.sezione} giorni.`); location.hash = s.pagine[0]
+}
+function pChiusa () { // una pagina che non è nel pacchetto: cosa c'è dentro e come averla
+  const id = location.hash.slice('#chiusa-'.length), s = AREA().sezioneDellaPagina(id), b = s && AREA().pacchettoPer(s.id)
+  if (!s) return [testa('Pagina non trovata')]
+  return [testa(s.nome, 'Non è nel tuo pacchetto'),
+    el('div', { class: 'card', style: { padding: '20px' } },
+      el('div', { class: 'riga' }, ic('lock'), el('b', { testo: 'Cosa c\'è dentro' })), el('p', { testo: s.cosa }),
+      el('p', { testo: `Da sola: ${s.euro} € al mese.` + (b ? ` È anche nel pacchetto ${b.nome}, ${euroP(b.euro)}, che costa meno delle sue sezioni prese una per una (${AREA().sommaSingole(b)} €).` : '') }),
+      el('div', { class: 'riga', style: { 'margin-top': '12px', gap: '10px', 'flex-wrap': 'wrap' } },
+        el('button', { class: 'bot', type: 'button', disabled: !vetrinaOn() && !!IO?.prove?.[s.id], onclick: () => provaSezione(s) }, ic('sparkle'), `Provala gratis ${PAC.PROVA_GIORNI.sezione} giorni`),
+        el('span', { class: 'piccolo', testo: 'Alla fine della prova si spegne da sola, senza pagare niente. Per tenerla basta un messaggio all\'assistenza: si accende senza costi di avvio.' })))]
+}
+// in locale, sotto «Entra»: l'esempio del Glicine o la propria attività da zero, senza codice (solo con --esempio)
+const entraVetrina = async k => { const v = await fetch('/vetrina.json').then(r => r.json()).catch(() => null); if (!v?.[k]) return avviso('Avvia il server con --esempio'); tieni('token', v[k]); location.hash = 'oggi'; location.reload() }
+const entrateVetrina = () => /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? el('div', { class: 'riga', style: { gap: '8px', 'justify-content': 'center', 'margin-top': '12px', 'flex-wrap': 'wrap' } },
+  el('button', { class: 'quieto', type: 'button', onclick: () => entraVetrina('glicine') }, ic('letto'), 'Il Glicine (esempio)'), el('button', { class: 'quieto', type: 'button', onclick: () => entraVetrina('bnb') }, ic('plus'), 'Il tuo B&B, da zero')) : null
 // la striscia della prova: entra come titolare, responsabile o collaboratore per vedere cosa vede ognuno, e ricomincia da capo
 function bannerProva () {
   const r = ruolo()
   const chip = (k, t) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(r === k), onclick: () => { if (r !== k) PROVA.entraCome(k) } }, t)
   if (NOI) return el('div', { class: 'striscia-prova', role: 'region', 'aria-label': 'Mirion Alpha' },
-    el('span', { class: 'etichetta att', testo: 'Alpha' }), el('span', { class: 'piccolo', testo: 'Marco e Sava: i vostri dati veri, solo in questo browser' + (PROVA.statoIA?.() === 'vera' ? ' · IA vera.' : ' · IA simulata.') }),
+    el('span', { class: 'etichetta att', testo: 'Alpha' }), el('span', { class: 'piccolo', testo: 'I vostri dati veri, solo in questo browser' + (PROVA.statoIA?.() === 'vera' ? ' · IA vera.' : ' · IA simulata.') }),
     el('button', { class: 'chip chip-info', type: 'button', 'aria-pressed': String(infoAccese()), 'aria-label': 'Spiegazioni', onclick: () => { tieni(CHIAVE_INFO, !infoAccese()); if (!infoAccese()) document.querySelectorAll('.info-i').forEach(x => x.remove()); disegna() } }, ic('book-open-text'), ' Spiegazioni'),
     el('button', { class: 'chip chip-installa', type: 'button', 'aria-pressed': String(pagina() === 'installazione'), onclick: () => { location.hash = 'installazione' } }, ic('sparkle'), ' Installazione'))
   return el('div', { class: 'striscia-prova', role: 'region', 'aria-label': 'Prova' },
@@ -358,6 +458,10 @@ function pOggi () {
   const m = conteggi(oggi.slice(0, 7))
   return [
     testa(`${saluto}${IO?.nome ? ', ' + IO.nome.split(' ')[0] : ''}`, dataBella(oggi, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · i tuoi dati, solo tuoi'),
+    NATALE() ? cartaNatale(el, ic) : null,
+    ruolo() === 'titolare' && !CARTA ? cartaInstalla(el, ic, leggi, tieni, disegna) : null,
+    collegaQui('oggi'),
+    (avviaTaskCartella(), null),
     CERVELLO_ON() ? [cartaLunedi(), cartaProposteAuto(), avvisoNovita(), avvisoCollegamenti(), cartaIncasella()] : null,
     el('div', { class: 'due' },
       el('div', {},
@@ -367,9 +471,9 @@ function pOggi () {
         cartaPosta()),
       el('div', {},
         conSquadra() ? sez('La squadra oggi', el('div', { class: 'elenco' }, persone().map(x => { const aperte = DATI.task.filter(t => !t.fatta && (t.chi ?? null) === x.id); const scad = aperte.filter(t => t.scadenza && t.scadenza <= oggi).length; return el('a', { class: 'voce-riga', href: '#squadra', style: { color: 'inherit', 'text-decoration': 'none' } }, avatar(x.id, false), el('div', { class: 'testo' }, el('b', { testo: x.nome }), el('small', { testo: `${aperte.length} task aperte` + (scad ? ` · ${scad} per oggi` : '') })), el('span', { class: 'etichetta', style: { background: 'var(--vetro2)' }, testo: NOMI_RUOLO[x.ruolo] })) }))) : null,
-        ruolo() !== 'titolare' ? null : sez('Conti del mese', el('div', { class: 'tre', style: { 'grid-template-columns': '1fr 1fr' } },
+        ruolo() !== 'titolare' || !AREA().pagina('conti', pacchettoOra(), proveOra()) ? null : sez('Conti del mese', el('div', { class: 'tre', style: { 'grid-template-columns': '1fr 1fr' } },
           numero('Entrate', euro(m.entrate)), numero('Uscite', euro(m.uscite)), numero('Da incassare', euro(m.daIncassare)), numero('Clienti', String(DATI.clienti.length))),
-        sogliaForfettario()),
+        DATI.impostazioni?.forfettario ? sogliaForfettario() : null),
         ruolo() === 'collaboratore' ? null : sez('Note recenti', DATI.note.length ? el('div', { class: 'elenco' }, DATI.note.slice().sort((a, b) => b.modificata.localeCompare(a.modificata)).slice(0, 3).map(n =>
           el('a', { class: 'voce-riga', href: '#note?' + n.id, style: { color: 'inherit', 'text-decoration': 'none' } }, el('div', { class: 'testo' }, el('b', { testo: n.titolo || 'Senza titolo' }), el('small', { testo: (n.testo || '').slice(0, 80) }))))) : vuoto('Ancora nessuna nota.'))))
   ]
@@ -390,6 +494,46 @@ let filtroTask = 'da-fare', filtroChi, chiNuova
 function sceltaChiPiccola (t) {
   return avatar(t.chi ?? null) // toccandolo si apre il profilo; per passarla a un altro si apre la task
 }
+// ── Le task dalla cartella (task-cartella.js): la cartella si sceglie una volta, il browser la ricorda (IndexedDB) e Mirion la rilegge
+// da sola all'apertura e ogni due minuti, finché il permesso del browser vale; quando scade basta un clic su «Rileggi adesso».
+const TC = { h: null, nome: null, quando: null, esito: '', legge: false, avviata: false }
+const idb = fare => new Promise(ok => { try { const r = indexedDB.open('mirion-alpha', 1); r.onupgradeneeded = () => r.result.createObjectStore('cose'); r.onsuccess = () => fare(r.result, ok); r.onerror = () => ok(null) } catch { ok(null) } })
+const tcSalvata = () => idb((db, ok) => { const q = db.transaction('cose').objectStore('cose').get('cartella-task'); q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null) })
+const tcTieni = h => idb((db, ok) => { const q = db.transaction('cose', 'readwrite'); q.objectStore('cose').put(h, 'cartella-task'); q.oncomplete = () => ok(true); q.onerror = () => ok(null) })
+async function leggiTaskCartella (conClic = false) {
+  if (!TC.h || TC.legge || ASSIST) return
+  try {
+    let p = (await TC.h.queryPermission?.({ mode: 'read' })) ?? 'granted'
+    if (p !== 'granted' && conClic) p = await TC.h.requestPermission({ mode: 'read' })
+    if (p !== 'granted') { TC.esito = 'Il browser chiede di nuovo il permesso: un clic su «Rileggi adesso».'; return disegna() }
+    TC.legge = true; disegna()
+    const { caselle, file } = await leggiCartella(TC.h)
+    const r = fondiCaselle({ task: DATI.task.map(x => ({ ...x })) }, caselle, id) // prima a secco: si salva solo se cambia qualcosa
+    if (r.nuove || r.fatte || r.cambiate) cambia(d => fondiCaselle(d, caselle, id))
+    TC.quando = new Date().toISOString()
+    TC.esito = `${file} ${file === 1 ? 'nota letta' : 'note lette'}, ${caselle.length} caselle: ${r.nuove} task nuove, ${r.fatte} segnate fatte.`
+  } catch (e) { TC.esito = 'Non riesco a leggere la cartella: ' + e.message } finally { TC.legge = false; disegna() }
+}
+function avviaTaskCartella () {
+  if (TC.avviata || !PC_OK || ruolo() !== 'titolare') return
+  TC.avviata = true
+  tcSalvata().then(h => { if (h) { TC.h = h; TC.nome = h.name; leggiTaskCartella() } })
+  setInterval(() => { if (document.visibilityState === 'visible') leggiTaskCartella() }, 120000)
+}
+function cartaTaskCartella () {
+  if (ruolo() !== 'titolare') return null
+  avviaTaskCartella()
+  const spiega = 'Mirion legge le note .md e .txt della cartella e delle sottocartelle: ogni casella «- [ ] cosa fare 📅 2026-12-20» diventa una task, con la scadenza. Quando nel file la spunti «- [x]», qui risulta fatta. I file non si toccano e restano sul computer: in Mirion arrivano solo il testo delle caselle e il nome della nota.'
+  if (!PC_OK) return el('details', { class: 'collega-qui' }, el('summary', {}, ic('folder-simple'), el('b', { testo: 'Le task dalla tua cartella' }), el('span', { class: 'piccolo', testo: 'con Chrome o Edge sul computer' })), el('p', { class: 'piccolo', testo: spiega + ' Funziona con Chrome o Edge sul computer.' }))
+  const scegli = async () => { try { const h = await window.showDirectoryPicker({ mode: 'read', id: 'mirion-task' }); TC.h = h; TC.nome = h.name; await tcTieni(h); leggiTaskCartella() } catch {} }
+  return el('details', { class: 'collega-qui', open: !TC.h || null },
+    el('summary', {}, ic('folder-simple'), el('b', { testo: TC.h ? `Task dalla cartella «${TC.nome}»` : 'Collega la cartella delle tue note' }), el('span', { class: 'piccolo', testo: TC.legge ? 'sto leggendo…' : TC.quando ? 'letta alle ' + new Date(TC.quando).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : 'le caselle diventano task da sole' })),
+    el('p', { class: 'piccolo', testo: spiega }),
+    TC.esito ? el('p', { class: 'piccolo', testo: TC.esito }) : null,
+    el('div', { class: 'riga' }, el('button', { class: TC.h ? 'quieto' : 'bot', type: 'button', onclick: scegli }, ic('folder-simple'), TC.h ? 'Scegli un\'altra cartella' : 'Scegli la cartella'),
+      TC.h ? el('button', { class: 'bot', type: 'button', disabled: TC.legge || null, onclick: () => leggiTaskCartella(true) }, ic('arrows-clockwise'), 'Rileggi adesso') : null))
+}
+
 function pTask () {
   const titolo = el('input', { class: 'casella', placeholder: 'Nuova task, poi Invio', 'aria-label': 'Nuova task', maxlength: 200 })
   const scad = el('input', { class: 'casella', type: 'date', 'aria-label': 'Scadenza', style: { flex: '0 0 170px' } })
@@ -403,6 +547,7 @@ function pTask () {
     () => [{ testo: 'Tutta la squadra', scelta: filtroChi === undefined, fai: () => { filtroChi = undefined; disegna() } }, ...persone().map(x => ({ testo: x.nome, scelta: x.id === filtroChi, fai: () => { filtroChi = x.id; disegna() } }))], { destra: true }) : null
   return [testa(ruolo() === 'collaboratore' ? 'Le mie task' : 'Task', `${aperte} da fare` + (ruolo() === 'collaboratore' ? ` · te le assegna ${IO.titolare}` : ''), el('div', { class: 'chips' }, chip('da-fare', 'Da fare'), chip('fatte', 'Fatte'), chip('tutte', 'Tutte')), filtroP),
     el('div', { class: 'riga' }, titolo, scad, conSquadra() ? sceltaChi(chiNuova ?? null, x => { chiNuova = x; disegna() }) : null, el('button', { class: 'bot', type: 'button', onclick: aggiungi }, ic('plus'), 'Aggiungi')),
+    cartaTaskCartella(),
     el('div', { class: 'sez' }, lista.length ? el('div', { class: 'elenco' }, lista.map(rigaTask)) : vuoto(filtroTask === 'fatte' ? 'Nessuna task fatta, per ora.' : 'Niente da fare. Aggiungi la prima task qui sopra.'))]
 }
 
@@ -522,7 +667,7 @@ function sogliaForfettario () {
   const anno = String(new Date().getFullYear())
   const incassato = DATI.movimenti.filter(m => m.tipo === 'entrata' && m.incassato && m.giorno.startsWith(anno)).reduce((s, m) => s + m.importo, 0)
   const pc = Math.min(100, incassato / SOGLIA * 100)
-  return el('div', { style: { 'margin-top': '14px' } }, el('div', { class: 'riga', style: { 'justify-content': 'space-between' } }, el('span', { class: 'piccolo', testo: `Forfettario ${anno}: incassati ${euro(incassato)} su ${euro(SOGLIA)}` }), el('b', { testo: Math.round(pc) + '%' })),
+  return el('div', { style: { 'margin-top': '14px' } }, el('div', { class: 'riga', style: { 'justify-content': 'space-between' } }, el('button', { class: 'quieto piccolo', type: 'button', 'aria-label': 'Nascondi la soglia del forfettario', onclick: () => cambia(d => { (d.impostazioni ??= {}).forfettario = false }) }, ic('x')), el('span', { class: 'piccolo', testo: `Forfettario ${anno}: incassati ${euro(incassato)} su ${euro(SOGLIA)}` }), el('b', { testo: Math.round(pc) + '%' })),
     el('div', { class: 'barretta', style: { 'margin-top': '6px' } }, el('i', { style: { width: pc + '%' } })))
 }
 let tipoMov = 'entrata', clienteMov = null, meseConti = null
@@ -553,7 +698,7 @@ function pConti () {
     cartaBanca(),
     cartaStripe(),
     el('div', { class: 'tre' }, numero('Incassato nel mese', euro(c.entrate)), numero('Uscite nel mese', euro(c.uscite)), numero('Da incassare', euro(c.daIncassare))),
-    sogliaForfettario(),
+    DATI.impostazioni?.forfettario ? sogliaForfettario() : el('button', { class: 'quieto piccolo', type: 'button', style: { 'margin-top': '10px' }, onclick: () => cambia(d => { (d.impostazioni ??= {}).forfettario = true }) }, ic('plus'), 'Sei nel forfettario? Mostra la soglia degli 85.000 €'),
     sez('Nuovo movimento', el('div', { class: 'chips', style: { 'margin-bottom': '10px' } }, chip('entrata', 'Entrata'), chip('uscita', 'Uscita')),
       el('div', { class: 'riga' }, importo, desc, giorno, tipoMov === 'entrata' ? sceltaCliente : null),
       el('div', { class: 'riga', style: { 'margin-top': '10px' } }, tipoMov === 'entrata'
@@ -811,7 +956,11 @@ function pSquadra () {
 }
 
 // Note
+let VISTA_NOTE = 'note'
 function pNote () {
+  const vista = ruolo() === 'titolare' ? VISTA_NOTE : 'note'
+  const scegli = ruolo() === 'titolare' ? el('div', { class: 'chips' }, [['note', 'Note'], ['diario', 'Diario']].map(([k, n]) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(vista === k), onclick: () => { VISTA_NOTE = k; disegna() } }, n))) : null
+  if (vista === 'diario') return [testa('Note', `${(DATI.diario ?? []).length} righe nel Diario · si scrive da solo`, scegli), vistaDiario({ el, vuoto, dataBella, nomeChi, conSquadra }, DATI.diario)]
   const scelta = location.hash.split('?')[1]
   const nota = DATI.note.find(n => n.id === scelta) ?? DATI.note.slice().sort((a, b) => b.modificata.localeCompare(a.modificata))[0] ?? null
   const nuova = () => { const n = { id: id(), titolo: '', testo: '', modificata: new Date().toISOString(), da: ioId(), condivisa: ruolo() === 'titolare' ? undefined : 'privata' }; cambia(d => d.note.unshift(n)); location.hash = 'note?' + n.id }
@@ -819,7 +968,7 @@ function pNote () {
   let timer
   const scrivi = (campo, v) => { const n = DATI.note.find(x => x.id === nota.id); n[campo] = v; n.modificata = new Date().toISOString(); clearTimeout(timer); timer = setTimeout(salva, 300) }
   const lista = DATI.note.slice().sort((a, b) => b.modificata.localeCompare(a.modificata))
-  return [testa('Note', `${DATI.note.length} note`, el('button', { class: 'bot', type: 'button', onclick: nuova }, ic('plus'), 'Nuova nota')),
+  return [testa('Note', `${DATI.note.length} note`, scegli, el('button', { class: 'bot', type: 'button', onclick: nuova }, ic('plus'), 'Nuova nota')),
     el('div', { class: 'note' },
       el('div', { class: 'note-lista' }, lista.length ? lista.map(n => el('button', { type: 'button', 'aria-current': String(n.id === nota?.id), onclick: () => { location.hash = 'note?' + n.id } }, el('b', { testo: n.titolo || 'Senza titolo' }), el('small', {}, dataBella(n.modificata.slice(0, 10)), mia(n) ? '' : ' · da ' + nomeChi(n.da ?? null), n.condivisa && n.condivisa !== 'privata' ? el('span', { class: 'segno-condivisa' }, ic('squadra')) : null, (n.allegati ?? []).length ? el('span', { class: 'segno-condivisa' }, ic('paperclip')) : null))) : vuoto('Nessuna nota.')),
       nota ? el('div', { style: { display: 'grid', gap: '10px', 'align-content': 'start' } },
@@ -1085,6 +1234,7 @@ function registro (d, testo) { (d.autoLog ??= []).unshift({ quando: new Date().t
 function chiudiProposta (k, fai, testo) { cambia(d => { (d.autoFatte ??= {})[k] = new Date().toISOString(); if (fai) { fai(d); registro(d, testo) } }) }
 function proposteAuto () {
   if (!CERVELLO_ON() || ruolo() === 'collaboratore') return []
+  if (!AREA().pagina('automatico', pacchettoOra(), proveOra())) return [] // le regole automatiche sono nella sezione IA
   const oggi = oggiISO(), L = [], tit = ruolo() === 'titolare'
   const nomeCli = cid => DATI.clienti.find(c => c.id === cid)?.nome
   const resp = (IO?.squadra ?? []).find(m => m.ruolo === 'responsabile' && m.stato !== 'pausa')?.id ?? null
@@ -1673,6 +1823,7 @@ function pCervello () {
 // la prima apertura: 5 domande per preparare Mirion al tuo lavoro
 const BENV = { passo: 0, settore: null, attivita: '', descrizione: '', servizi: [{ nome: '', prezzo: '', unita: '' }], tono: 'cortese', risposte: {}, fonti: { da: [], dove: [] } }
 function pBenvenuto () {
+  if (!BENV.settore && IO?.settore && SETTORI[IO.settore]) BENV.settore = IO.settore
   const passi = ['Il tuo lavoro', 'Chi sei', 'Cosa vendi', 'Come scrivi', 'I tuoi dati', 'Le ultime cose']
   const avanti = () => { BENV.passo++; disegna() }, indietro = () => { BENV.passo--; disegna() }
   const st = SETTORI[BENV.settore]
@@ -1696,7 +1847,7 @@ function pBenvenuto () {
   else corpo = [el('h2', { testo: 'Le ultime cose sul tuo lavoro' }), (st?.domande ?? []).map(d => el('label', { class: 'campo' }, el('span', { testo: d.t }), casella('', BENV.risposte[d.k], v => { BENV.risposte[d.k] = v })))]
   const fine = BENV.passo === passi.length - 1
   return [el('div', { class: 'benvenuto' },
-    el('div', {}, el('span', { class: 'etichetta att', testo: 'Installazione guidata' }), el('p', { class: 'piccolo', style: { margin: '8px 0 0' }, testo: 'Le domande da fare insieme in azienda, il primo giorno. Si cambia tutto dopo, da «Il mio Cervello».' })),
+    el('div', {}, el('span', { class: 'etichetta att', testo: 'Installazione guidata' }), el('p', { class: 'piccolo', style: { margin: '8px 0 0' }, testo: CLIENTE ? 'Poche domande per preparare Mirion sulla tua attività. Si cambia tutto dopo, da «Il mio Cervello».' : 'Le domande da fare insieme in azienda, il primo giorno. Si cambia tutto dopo, da «Il mio Cervello».' })),
     el('div', { class: 'passi' }, passi.map((p, i) => el('span', { class: i < BENV.passo ? 'fatto' : i === BENV.passo ? 'ora' : '' }, el('i', { testo: i < BENV.passo ? '' : String(i + 1) }, i < BENV.passo ? ic('check') : null), p))),
     el('div', { class: 'benvenuto-corpo entra' }, corpo), guidaPasso(),
     el('div', { class: 'riga', style: { 'justify-content': 'space-between' } },
@@ -1954,13 +2105,13 @@ function pInstallazione () {
 const VERA = () => Boolean(PROVA) && PROVA.attivita?.() === 'voi'
 const MAX_LEGGI = 5 * 1024 * 1024, MAX_TIENI = 200 * 1024 // più grandi di così: non si leggono / si leggono ma non restano in File
 const ESPORTA = [
-  { k: 'rubrica', quando: () => true, titolo: 'I contatti', formato: '.vcf', icona: 'device-mobile', passi: ['Google: contacts.google.com → Esporta → vCard.', 'iPhone: iCloud.com → Contatti → seleziona tutti → Esporta vCard.', 'Android: Contatti → Impostazioni → Esporta → file .vcf.'], diventa: 'Clienti, con telefono e mail.' },
-  { k: 'calendario', quando: () => true, titolo: 'Il calendario', formato: '.ics', icona: 'calendar-dots', passi: ['Google Calendar: Impostazioni → Importa ed esporta → Esporta. Arriva uno zip: aprilo e porta qui il file .ics.', 'Outlook: File → Salva calendario → formato iCalendar.'], diventa: 'Gli appuntamenti nel Calendario.' },
+  { k: 'rubrica', quando: () => true, titolo: 'I contatti', formato: '.vcf', icona: 'device-mobile', passi: ['Google: contacts.google.com → Esporta → vCard.', 'iPhone: iCloud.com → Contatti → seleziona tutti → Esporta vCard.', 'Android: Contatti → Impostazioni → Esporta → file .vcf.'], apri: [['Contatti Google', FUORI.contattiGoogle], ['Contatti di iCloud', FUORI.contattiIcloud], ['La guida di Google', FUORI.contattiGoogleAiuto]], diventa: 'Clienti, con telefono e mail.' },
+  { k: 'calendario', quando: () => true, titolo: 'Il calendario', formato: '.ics', icona: 'calendar-dots', passi: ['Google Calendar: Impostazioni → Importa ed esporta → Esporta. Arriva uno zip: aprilo e porta qui il file .ics.', 'Outlook: File → Salva calendario → formato iCalendar.'], apri: [['Esporta da Google Calendar', FUORI.calendarioGoogle], ['La guida di Google', FUORI.calendarioGoogleAiuto]], diventa: 'Gli appuntamenti nel Calendario.' },
   { k: 'banca', quando: () => true, titolo: 'I movimenti della banca', formato: '.csv', icona: 'conti', passi: ['Home banking → Movimenti → scegli il periodo → Esporta in CSV (o in Excel, e poi salvalo come CSV).', 'Bastano gli ultimi 3-6 mesi.'], diventa: 'Conti: entrate e uscite, e le fatture pagate segnate incassate.' },
   { k: 'excel', quando: f => f.dove.includes('excel') || f.dove.includes('gestionale'), titolo: 'I tuoi fogli Excel', formato: '.csv', icona: 'file', passi: ['Excel: File → Salva con nome → «CSV UTF-8».', 'Fogli Google: File → Scarica → CSV.', 'Un foglio per file, con i nomi delle colonne nella prima riga.'], diventa: 'Clienti, preventivi, fatture o le pagine del tuo settore, secondo le colonne.' },
   { k: 'fatture', quando: () => true, titolo: 'Fatture e preventivi', formato: '.csv', icona: 'preventivo', passi: ['Dal programma delle fatture: elenco documenti → Esporta in CSV o Excel.', 'Servono le colonne numero, data, cliente, importo (e stato, se c\'è). Per i preventivi anche voce e prezzo.'], diventa: 'Conti e Preventivi, e da qui il listino fatto da solo.' },
   { k: 'chat', quando: f => f.da.includes('whatsapp') || f.da.includes('mail'), titolo: 'Mail e chat importanti', formato: '.txt', icona: 'messaggio', passi: ['WhatsApp: apri la chat → ⋮ → Altro → Esporta chat → senza media.', 'Mail: copia il testo in un file .txt (o incollalo in Incasella, in Oggi).'], diventa: 'L\'IA lo legge con il Cervello e propone dove va ogni cosa.' },
-  { k: 'portali', quando: f => f.da.includes('booking'), titolo: 'Prenotazioni dai portali', formato: '.csv / .ics', icona: 'calendar-dots', passi: ['Airbnb: Prenotazioni → Esporta (CSV).', 'Booking e Airbnb: il link iCal del calendario dell\'annuncio → scarica il file .ics.'], diventa: 'Arrivi, ospiti ed entrate da incassare.' },
+  { k: 'portali', quando: f => f.da.includes('booking'), titolo: 'Prenotazioni dai portali', formato: '.csv / .ics', icona: 'calendar-dots', passi: ['Airbnb: Prenotazioni → Esporta (CSV).', 'Booking e Airbnb: il link iCal del calendario dell\'annuncio → scarica il file .ics.'], apri: [['Prenotazioni di Airbnb', FUORI.airbnbPrenotazioni], ['Calendario di Airbnb', FUORI.airbnbCalendario], ['Extranet di Booking', FUORI.bookingExtranet]], diventa: 'Arrivi, ospiti ed entrate da incassare.' },
   { k: 'carta', quando: f => f.dove.includes('carta'), titolo: 'Quaderno e carta', formato: 'foto', icona: 'notebook', passi: ['Fai una foto alle pagine che usi ancora: va in File.', 'Le cose da fare dettale in Incasella: l\'IA le mette a posto.'], diventa: 'File (la foto) e Incasella (il testo).' }
 ]
 const ESTENSIONE = n => (n.split('.').pop() || '').toLowerCase()
@@ -2039,7 +2190,7 @@ function pInstallazioneVera () {
       passo(2, Boolean(s), 'Prendi i file dal tuo PC', 'Segui solo quello che ti serve: ogni riquadro dice dove cliccare e cosa diventa in Mirion.',
         el('div', { class: 'esporta' }, ESPORTA.filter(x => x.quando(fonti)).map(x => el('details', { class: 'esporta-voce' },
           el('summary', {}, el('div', { class: 'icona-tonda' }, ic(x.icona)), el('b', { testo: x.titolo }), el('span', { class: 'etichetta', testo: x.formato })),
-          el('ol', {}, x.passi.map(p => el('li', { testo: p }))), el('small', { class: 'piccolo', testo: 'In Mirion diventa: ' + x.diventa })))),
+          el('ol', {}, x.passi.map(p => el('li', { testo: p }))), x.apri ? el('div', { class: 'riga link-fuori-riga' }, x.apri.map(([t, u]) => apriFuori(el, u, t))) : null, el('small', { class: 'piccolo', testo: 'In Mirion diventa: ' + x.diventa })))),
         el('small', { class: 'piccolo', testo: 'Non portare documenti d\'identità, dati sanitari o password: non servono.' })),
       passo(3, Boolean(s), 'Portali in Mirion', pronto ? 'Mirion li legge con il Cervello e mette ogni cosa al suo posto, senza doppioni (puoi ripetere quando vuoi).' : 'Si accende dopo le domande del passo 1.', zona),
       passo(4, false, 'Controlla insieme a me', 'Guarda il resoconto qui sotto e poi le pagine: se qualcosa è finito nel posto sbagliato, dimmelo e sistemiamo la regola.',
@@ -2055,7 +2206,7 @@ function pInstallazioneVera () {
 
 // nell'installazione guidata: il riquadro «insieme al cliente» del passo
 function guidaPasso () {
-  if (!PROVA) return null
+  if (!PROVA || CLIENTE) return null
   const x = GUIDA[BENV.passo]; if (!x) return null
   return el('div', { class: 'guida-mini' }, el('span', { class: 'sopra', testo: 'Insieme al cliente' }),
     el('div', { class: 'fai' }, ic('check'), el('span', { testo: x.fai })), el('div', { class: 'evita' }, ic('x'), el('span', { testo: x.evita })),
@@ -2285,7 +2436,7 @@ function spiega (b) {
 }
 // dentro Mirion le «i» partono spente (si accendono con «Spiegazioni» della pagina Mirion Beta)
 const CHIAVE_INFO = STILE_MIRION ? 'info-mirion' : 'info'
-const infoAccese = () => Boolean(PROVA) && (STILE_MIRION ? leggi(CHIAVE_INFO, false) === true : leggi(CHIAVE_INFO, true) !== false)
+const infoAccese = () => Boolean(PROVA) && !CLIENTE && (STILE_MIRION ? leggi(CHIAVE_INFO, false) === true : leggi(CHIAVE_INFO, true) !== false)
 function mostraInfo (dove, [cosa, collegato], titolo) {
   document.querySelector('.info-pop')?.remove()
   const r = dove.getBoundingClientRect()
@@ -2310,14 +2461,40 @@ function aggiungiInfo () {
 }
 new MutationObserver(() => { if (infoAccese()) requestAnimationFrame(aggiungiInfo) }).observe(document.body, { childList: true, subtree: true })
 
+// «I tuoi dati» (7-12-2026, i documenti per i dati): il titolare scarica tutto quello che Mirion tiene della sua attività, in un
+// file che si apre con qualsiasi programma, e può cancellare tutto da solo. Per cancellare scrive la sua mail: non si torna indietro.
+function cartaITuoiDati () {
+  const scarica = () => {
+    const nome = `mirion-dati-${new Date().toISOString().slice(0, 10)}.json`
+    const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ scaricato: new Date().toISOString(), attivita: IO?.azienda || IO?.nome || '', dati: DATI }, null, 2)], { type: 'application/json' })), download: nome })
+    document.body.append(a); a.click(); a.remove()
+    avviso('Scaricato ' + nome + '. I file caricati li scarichi uno per uno da File.')
+  }
+  const mail = el('input', { class: 'casella', type: 'email', autocomplete: 'off', placeholder: 'la mail con cui entri', 'aria-label': 'La tua mail, per confermare' })
+  const cancella = async () => {
+    if (mail.value.trim().toLowerCase() !== String(IO?.mail ?? '').toLowerCase()) return avviso('Scrivi la mail con cui entri in Mirion.', 'no')
+    if (!(await conferma({ titolo: 'Cancellare tutto?', testo: 'Mirion cancella subito i dati, i file, i collegamenti, la squadra e il registro della tua attività. Non si torna indietro. Se non l\'hai fatto, prima scarica i tuoi dati.', si: 'Cancella tutto', pericolo: true }))) return
+    try { await server('POST', '/cancellami', { mail: mail.value }); tieni('token', null); tieni('copia', null); avviso('Fatto: Mirion non tiene più niente della tua attività.'); avvia() } catch (x) { avviso(x.message, 'no') }
+  }
+  return el('div', {},
+    el('p', { class: 'piccolo', testo: 'I dati della tua attività sono tuoi. Mirion li tiene in Europa (Irlanda) e li guarda solo se apri tu l\'assistenza, senza i documenti degli ospiti.' }),
+    el('div', { class: 'riga' }, el('button', { class: 'bot', type: 'button', onclick: scarica }, ic('download-simple'), 'Scarica i tuoi dati')),
+    IO?.patti ? el('p', { class: 'piccolo', testo: `I patti con Mirion: accettati il ${new Date(IO.patti.quando).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}, versione ${IO.patti.versione}.` }, ' ', el('button', { class: 'quieto', type: 'button', onclick: scaricaPatti }, 'Scarica la copia')) : null,
+    PROVA ? null : el('details', { class: 'collega-qui', style: { 'margin-top': '10px' } }, el('summary', {}, el('b', { testo: 'Cancella tutto' }), el('span', { class: 'piccolo', testo: 'non si torna indietro' })),
+      el('p', { class: 'piccolo', testo: 'Cancella la tua attività e tutto quello che Mirion ne tiene. Scrivi la tua mail per confermare.' }),
+      el('div', { class: 'riga' }, mail, el('button', { class: 'quieto pericolo', type: 'button', onclick: cancella }, 'Cancella tutto'))))
+}
+
 // Impostazioni: nome, colori, uscire
 function pImpostazioni () {
   return [testa('Il tuo profilo', [IO?.nome, IO?.mail].filter(Boolean).join(' · ')),
+    ruolo() === 'titolare' ? sez('Il tuo pacchetto', cartaPacchetto()) : null,
     sez('Colori', pannelloColori({ largo: true })),
     ruolo() === 'titolare' ? sez('Collegamenti', cartaCollegamentiVeri()) : null,
     sez('L\'IA in Mirion', el('p', { class: 'piccolo', testo: `Questo mese hai usato ${IO?.usate ?? 0} delle ${IO?.limite ?? 0} richieste all'IA. L'IA c'è solo dove serve: il preventivo, le risposte ai messaggi, i solleciti, il riassunto del mese, il riordino dei file, cosa fare prima e la posta in breve. Riceve solo quello che serve a quella card, ogni bozza la approvi tu, e senza IA Mirion funziona lo stesso.` })),
-    ruolo() === 'titolare' && !PROVA && !ASSIST ? sez('Assistenza di Marco', cartaAssistenza()) : null,
+    ruolo() === 'titolare' && !PROVA && !ASSIST ? sez('Assistenza di Mirion', cartaAssistenza()) : null,
     sez('Installa Mirion', el('p', { class: 'piccolo', testo: 'In Chrome o in Edge, premi l\'icona di installazione nella barra dell\'indirizzo (o il menu → «Installa Mirion Alpha»): Mirion si apre come un\'app, senza installatore.' })),
+    ruolo() === 'titolare' && !ASSIST ? sez('I tuoi dati', cartaITuoiDati()) : null,
     sez('Accesso', el('div', { class: 'riga' }, el('button', { class: 'quieto pericolo', type: 'button', onclick: async () => { if (!(await conferma({ titolo: 'Uscire da Mirion?', testo: 'Per rientrare servono la tua mail e il codice d\'invito.', si: 'Esci' }))) return; await server('POST', '/esci').catch(() => {}); tieni('token', null); tieni('copia', null); avvia() } }, ic('esci'), 'Esci')))]
 }
 
@@ -2325,15 +2502,15 @@ function pImpostazioni () {
 // Ogni volta che entra resta scritto nel registro; si chiude quando vuoi, e dopo 24 ore si chiude da solo.
 function cartaAssistenza () {
   const fino = IO?.assistenza
-  const apri = async () => { try { IO.assistenza = (await server('POST', '/assistenza/apri')).fino; disegna(); avviso('Fatto: Marco può guardare il tuo Mirion per 24 ore.') } catch (e) { avviso(e.message, 'no') } }
-  const chiudi = async () => { try { await server('POST', '/assistenza/chiudi'); IO.assistenza = null; disegna(); avviso('Assistenza chiusa: Marco non vede più il tuo Mirion.') } catch (e) { avviso(e.message, 'no') } }
+  const apri = async () => { try { IO.assistenza = (await server('POST', '/assistenza/apri')).fino; disegna(); avviso('Fatto: l\'assistenza di Mirion può guardare il tuo Mirion per 24 ore.') } catch (e) { avviso(e.message, 'no') } }
+  const chiudi = async () => { try { await server('POST', '/assistenza/chiudi'); IO.assistenza = null; disegna(); avviso('Assistenza chiusa: l\'assistenza non vede più il tuo Mirion.') } catch (e) { avviso(e.message, 'no') } }
   return el('div', { class: 'assistenza' + (fino ? ' aperta' : '') },
     el('p', { class: 'piccolo', testo: fino
-      ? `Marco può guardare il tuo Mirion fino a ${new Date(fino).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Guarda soltanto: non cambia niente e non vede i documenti degli ospiti.`
-      : 'Ti serve una mano? Fai entrare Marco per 24 ore: vede il tuo Mirion da casa sua e ti guida al telefono. Guarda soltanto, non cambia niente e non vede i documenti degli ospiti. Ogni suo ingresso resta nel registro.' }),
+      ? `L'assistenza di Mirion può guardare il tuo Mirion fino a ${new Date(fino).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Guarda soltanto: non cambia niente e non vede i documenti degli ospiti.`
+      : 'Ti serve una mano? Fai entrare l\'assistenza di Mirion per 24 ore: vede il tuo Mirion a distanza e ti guida al telefono. Guarda soltanto, non cambia niente e non vede i documenti degli ospiti. Ogni suo ingresso resta nel registro.' }),
     el('div', { class: 'riga' }, fino
       ? el('button', { class: 'quieto pericolo', type: 'button', onclick: chiudi }, ic('x'), 'Chiudi adesso')
-      : el('button', { class: 'bot', type: 'button', onclick: apri }, ic('users-three'), 'Fai entrare Marco per 24 ore')))
+      : el('button', { class: 'bot', type: 'button', onclick: apri }, ic('users-three'), 'Fai entrare l\'assistenza per 24 ore')))
 }
 // la striscia in cima quando Marco guarda in assistenza
 const strisciaAssistenza = () => ASSIST ? el('div', { class: 'striscia-prova striscia-assistenza', role: 'region', 'aria-label': 'Assistenza' },
@@ -2347,6 +2524,8 @@ const strisciaAssistenza = () => ASSIST ? el('div', { class: 'striscia-prova str
 // Senza collegamenti (o nella prova) Mirion funziona uguale: queste parti semplicemente non compaiono.
 const COL = { stato: null, posta: null, agenda: null, stripe: null, calcom: null, errori: {}, carico: false, google: null, tg: null, breve: null, prima: null, attesa: {} }
 const collegato = s => Boolean(COL.stato?.servizi?.find(x => x.id === s)?.collegato)
+// i calendari dei portali non sono un account: sono collegati quando almeno un alloggio ha il suo link iCal
+const collegatoApi = id => id === 'ical' ? (DATI.raccolte?.alloggi ?? []).some(a => a?.ical?.length) : collegato(id)
 async function caricaCollegamenti ({ ridisegna = true } = {}) {
   if (PROVA || !IO?.collegamenti) return
   try { COL.stato = await server('GET', '/collegamenti') } catch (e) { COL.errori.stato = e.message; return }
@@ -2359,12 +2538,30 @@ async function azioneCol (fai, ok) {
   try { const r = await fai(); if (ok) avviso(typeof ok === 'function' ? ok(r) : ok); await caricaCollegamenti(); return r } catch (e) { avviso(e.message, 'no'); disegna() }
 }
 
+// la libreria delle API per il settore dell'attività (api-settori.js), con il lucchetto dove la sezione non è nel pacchetto
+const apiMie = () => apiDelSettore(AREA().id, AREA(), pacchettoOra(), proveOra())
+function statoApi (x) {
+  if (x.chiusa) return el('a', { class: 'etichetta', href: '#chiusa-' + (AREA().sezioneDi(x.sezione)?.pagine[0] ?? 'impostazioni') }, ic('lock'), ' ' + (x.pacchettoPer ? 'nel pacchetto ' + x.pacchettoPer.nome : x.sezioneNome))
+  if (x.pagina) return el('a', { class: 'quieto', href: '#' + x.pagina }, 'Apri ' + (x.paginaNome ?? x.pagina))
+  return el('span', { class: 'etichetta', testo: x.stato === 'pronta' ? 'pronta' : 'presto' })
+}
+const rigaApi = (x, azioni) => el('div', { class: 'collegamento' + (x.chiusa || x.stato !== 'pronta' ? ' in-attesa' : '') },
+  el('div', { class: 'icona-tonda' }, ic(x.chiusa ? 'lock' : x.icona)),
+  el('div', { class: 'testo' }, el('b', { testo: x.nome }), el('small', { testo: x.perche + (x.stato !== 'pronta' && x.cosa ? ' ' + x.cosa : '') })), azioni)
 // Impostazioni → Collegamenti
 function cartaCollegamentiVeri () {
-  if (PROVA) return el('p', { class: 'piccolo', testo: 'Nella prova gli account veri non si collegano. In Mirion Alpha vera colleghi qui Google (Gmail e Calendar), Telegram, Stripe e Cal.com.' })
+  if (PROVA) return [el('p', { class: 'piccolo', style: { margin: '0 0 8px' }, testo: 'Le API che servono al tuo lavoro, in ordine. Nella prova gli account veri non si collegano: quelle «pronte» si collegano nella versione vera.' }),
+    el('div', { class: 'collegamenti' }, apiMie().map(x => rigaApi(x, statoApi(x))))]
   if (!IO?.collegamenti) return el('p', { class: 'piccolo', testo: 'I collegamenti li gestisce il titolare.' })
   if (!COL.stato) return COL.errori.stato ? el('p', { class: 'errore', testo: COL.errori.stato }) : el('p', { class: 'piccolo', testo: 'Un attimo…' })
-  const voce = s => {
+  const mie = apiMie(), posto = id => { const i = mie.findIndex(x => x.id === id); return i < 0 ? 99 : i }
+  const servizi = COL.stato.servizi.map(s => { const x = mie.find(m => m.id === s.id); return x ? { ...s, cosa: x.perche, chiusa: x.chiusa, x } : s }).sort((a, b) => posto(a.id) - posto(b.id))
+  const altre = mie.filter(x => !COL.stato.servizi.some(s => s.id === x.id))
+  return [el('div', { class: 'collegamenti' }, servizi.map(s => s.chiusa && !s.collegato ? rigaApi(s.x, statoApi(s.x)) : voceCollegamento(s)), altre.map(x => rigaApi(x, statoApi(x)))),
+    el('p', { class: 'piccolo', style: { margin: '8px 0 0' }, testo: 'Mirion legge e basta: non manda mail, non tocca il calendario e non muove soldi. Le chiavi restano cifrate sul server di Mirion Alpha e qui non tornano. WhatsApp arriva più avanti.' })]
+}
+// un servizio vero (/collegamenti): collegato, da collegare (Google, Telegram, una chiave) o «presto»
+function voceCollegamento (s) {
     let azioni = null
     if (!s.disponibile) azioni = el('span', { class: 'etichetta', testo: 'presto' })
     else if (s.collegato) azioni = el('button', { class: 'quieto', type: 'button', onclick: async () => { if (await conferma({ titolo: `Scollegare ${s.nome}?`, testo: 'Mirion dimentica l\'accesso. Puoi ricollegarlo quando vuoi.', si: 'Scollega' })) azioneCol(() => server('POST', '/collegamenti/scollega', { servizio: s.id }), `${s.nome} scollegato.`) } }, 'Scollega')
@@ -2372,7 +2569,7 @@ function cartaCollegamentiVeri () {
     else if (s.id === 'telegram') azioni = el('button', { class: 'bot', type: 'button', onclick: async () => { try { COL.tg = await server('POST', '/collegamenti/telegram/codice'); window.open(COL.tg.link, '_blank', 'noopener'); disegna() } catch (e) { avviso(e.message, 'no') } } }, 'Collega')
     else {
       const casella = el('input', { class: 'casella', type: 'password', autocomplete: 'off', placeholder: s.id === 'stripe' ? 'rk_live_…' : 'cal_live_…', 'aria-label': 'Chiave di ' + s.nome, style: { 'min-width': '180px' } })
-      azioni = el('div', { class: 'riga', style: { gap: '6px' } }, casella, el('button', { class: 'bot', type: 'button', onclick: () => { if (!casella.value.trim()) return casella.focus(); azioneCol(() => server('POST', '/collegamenti/' + s.id, { chiave: casella.value }), r => `${s.nome} collegato (${r.chi}).`) } }, 'Collega'))
+      azioni = el('div', { class: 'riga', style: { gap: '6px', 'flex-wrap': 'wrap' } }, apriFuori(el, s.id === 'stripe' ? FUORI.stripeChiavi : FUORI.calcomChiavi, 'Crea la chiave'), casella, el('button', { class: 'bot', type: 'button', onclick: () => { if (!casella.value.trim()) return casella.focus(); azioneCol(() => server('POST', '/collegamenti/' + s.id, { chiave: casella.value }), r => `${s.nome} collegato (${r.chi}).`) } }, 'Collega'))
     }
     const extra = []
     if (s.id === 'google' && COL.google && !s.collegato) {
@@ -2388,9 +2585,30 @@ function cartaCollegamentiVeri () {
       el('div', { class: 'icona-tonda' }, ic(s.collegato ? 'check' : { google: 'paper-plane-tilt', telegram: 'messaggio', stripe: 'conti', calcom: 'calendar-dots' }[s.id] ?? 'sparkle')),
       el('div', { class: 'testo' }, el('b', { testo: s.nome }), el('small', { testo: s.collegato ? `Collegato${s.chi ? ': ' + s.chi : ''}${s.quando ? ' · ' + quandoBello(s.quando) : ''}` : s.cosa }), extra),
       azioni)
+}
+// In cima a ogni sezione: le API del settore che servono proprio lì, da collegare senza andare nel Profilo. Le già collegate
+// non si ripetono; una sezione senza API del settore non mostra niente. Solo il titolare collega.
+function collegaQui (p) {
+  if (ruolo() !== 'titolare' || (!PROVA && !IO?.collegamenti)) return null
+  const suOggi = p === 'oggi'
+  const qui = apiMie().filter(x => !collegatoApi(x.id) && (suOggi ? !x.chiusa : x.pagine?.includes(p) && x.pagina !== p))
+    .sort((a, b) => (a.stato === 'pronta' ? 0 : 1) - (b.stato === 'pronta' ? 0 : 1))
+  if (!qui.length) return null
+  const vera = id => !PROVA && COL.stato?.servizi?.find(s => s.id === id)
+  const riga = x => {
+    const s = vera(x.id)
+    if (x.chiusa || x.stato !== 'pronta') return rigaApi(x, statoApi(x))
+    if (s) return voceCollegamento({ ...s, cosa: x.perche })
+    if (x.pagina) return rigaApi(x, statoApi(x))
+    return rigaApi(x, el('button', { class: 'bot', type: 'button', onclick: () => avviso(PROVA ? `Nella prova gli account veri non si collegano: ${x.nome} si collega con Mirion vera, da qui o dal Profilo.` : 'Un attimo: Mirion sta leggendo i collegamenti.', PROVA ? undefined : 'no') }, 'Collega'))
   }
-  return [el('div', { class: 'collegamenti' }, COL.stato.servizi.map(voce)),
-    el('p', { class: 'piccolo', style: { margin: '8px 0 0' }, testo: 'Mirion legge e basta: non manda mail, non tocca il calendario e non muove soldi. Le chiavi restano cifrate sul server di Mirion Alpha e qui non tornano. WhatsApp arriva più avanti.' })]
+  const pronte = qui.filter(x => x.stato === 'pronta' && !x.chiusa)
+  const aperto = leggi('collega-qui-' + p) ?? suOggi
+  return el('details', { class: 'collega-qui', open: aperto || null, ontoggle: e => tieni('collega-qui-' + p, e.target.open) },
+    el('summary', {}, ic('sparkle'), el('b', { testo: suOggi ? (pronte.length ? `Da collegare: ${pronte.length}` : 'In arrivo') : pronte.length ? 'Collega qui' : 'Presto qui' }), el('span', { class: 'piccolo', testo: qui.map(x => x.nome).join(' · ') })),
+    suOggi && pronte.length ? el('p', { class: 'piccolo', style: { margin: '6px 0 8px' }, testo: 'Mirion lavora al meglio quando è collegato a tutto: ogni collegamento porta qui da solo quello che oggi copi a mano. Te lo ricordo qui finché non è fatto.' }) : null,
+    el('div', { class: 'collegamenti' }, qui.map(riga)),
+    el('p', { class: 'piccolo', style: { margin: '8px 0 0' } }, 'Tutti i collegamenti, in ordine per il tuo lavoro: ', el('a', { href: '#impostazioni', testo: 'Profilo → Collegamenti' }), '.'))
 }
 
 // Oggi → «Cosa fare prima»: l'ordine fisso c'è sempre; l'IA (Haiku), se vuoi, lo ragiona (come in Adesso del Mirion di Marco)
@@ -2421,7 +2639,7 @@ function cartaCosaFarePrima () {
     el('ol', { class: 'elenco prima', style: { padding: '0', margin: '0', 'list-style': 'none' } }, lista.map((x, i) => el('li', { class: 'voce-riga' }, el('span', { class: 'ora', testo: String(i + 1) }), el('div', { class: 'testo' }, el('b', { testo: x.testo }), x.perche ? el('small', { testo: x.perche }) : null)))),
     el('div', { class: 'riga', style: { 'margin-top': '8px', 'justify-content': 'space-between' } },
       el('span', { class: 'piccolo', testo: ia ? 'Ordine ragionato dall\'IA.' : 'Prima le scadute, poi gli appuntamenti per ora, poi il resto.' }),
-      el('div', { class: 'riga', style: { gap: '6px' } }, telegram, ruolo() === 'collaboratore' ? null : el('button', { class: 'quieto', type: 'button', disabled: COL.attesa.prima, onclick: chiedi }, ic('sparkle'), COL.attesa.prima ? 'L\'IA ci pensa…' : 'Ordina con l\'IA'))))
+      el('div', { class: 'riga', style: { gap: '6px' } }, telegram, ruolo() === 'collaboratore' || !AREA().conIA(pacchettoOra(), proveOra()) ? null : el('button', { class: 'quieto', type: 'button', disabled: COL.attesa.prima, onclick: chiedi }, ic('sparkle'), COL.attesa.prima ? 'L\'IA ci pensa…' : 'Ordina con l\'IA'))))
 }
 
 // Oggi → la posta da leggere (Gmail collegato), con «In breve» di Haiku e «Rispondi» che apre la card delle risposte
@@ -2499,7 +2717,7 @@ function schermataIngresso (errore = '') {
   } }, el('label', { class: 'campo' }, el('span', { testo: 'La tua mail' }), mail), el('label', { class: 'campo' }, el('span', { testo: 'Codice d\'invito' }), codice), err, bot)
   const q = new URLSearchParams(location.search); if (q.get('codice')) codice.value = q.get('codice'); if (q.get('mail')) mail.value = q.get('mail')
   radice().replaceChildren(el('div', { class: 'ingresso' }, el('div', { class: 'card' }, LOGO(), el('h1', { testo: 'Mirion Alpha' }), el('p', { testo: 'Il gestionale su misura, dal browser' }), form,
-    el('p', { class: 'nota', testo: 'Il codice d\'invito te lo dà Marco. Dopo il primo ingresso puoi installare Mirion come app sul computer, senza installatore.' }))))
+    el('p', { class: 'nota', testo: 'Il codice d\'invito te lo manda Mirion. Dopo il primo ingresso puoi installare Mirion come app sul computer, senza installatore.' }), entrateVetrina())))
   ;(mail.value ? codice : mail).focus()
 }
 function schermataStato (titolo, testo, giro = false) {
@@ -2513,7 +2731,8 @@ async function avvia () {
   const copia = ASSIST ? null : leggi('copia'); if (copia?.dati) { DATI = { ...VUOTI(), ...copia.dati }; VERSIONE = copia.versione }
   applicaTema()
   await configura()
-  if (!API) return schermataStato('Mirion Alpha sta arrivando', 'Il server non è ancora acceso. Riprova fra un po\', o scrivi a Marco.')
+  if (!API) return schermataStato('Mirion Alpha sta arrivando', 'Il server non è ancora acceso. Riprova fra un po\', o scrivi all\'assistenza.')
+  if (!PROVA) await entraDalLink(server, tieni) // il link personale dell'invito (installa.js): si entra senza scrivere
   if (!tokenOra() && PROVA) await PROVA.prepara() // nella prova si rientra da soli, senza mail e codice
   if (!tokenOra()) return schermataIngresso()
   try { IO = await server('GET', '/io') } catch (e) {
@@ -2521,9 +2740,9 @@ async function avvia () {
     if (copia?.dati) { avviso(e.message, 'no'); return disegna() } // senza rete: si vedono i dati dell'ultima volta
     return schermataStato('Non riesco a raggiungere Mirion', e.message)
   }
-  if (IO.stato === 'attesa') { schermataStato('Quasi fatto', 'Marco deve approvare il tuo accesso. Questa pagina si apre da sola appena lo fa.', true); attesaTimer = setTimeout(avvia, 20000); return }
-  if (IO.stato === 'pausa') return schermataStato('Accesso in pausa', 'Il tuo accesso a Mirion Alpha è in pausa. Per riattivarlo scrivi a Marco.')
-  if (IO.stato !== 'attivo') return schermataStato('Accesso non attivo', 'Questo invito non è attivo. Scrivi a Marco.')
+  if (IO.stato === 'attesa') { schermataStato('Quasi fatto', 'Mirion deve approvare il tuo accesso. Questa pagina si apre da sola appena lo fa.', true); attesaTimer = setTimeout(avvia, 20000); return }
+  if (IO.stato === 'pausa') return schermataStato('Accesso in pausa', 'Il tuo accesso a Mirion Alpha è in pausa. Per riattivarlo scrivi all\'assistenza.')
+  if (IO.stato !== 'attivo') return schermataStato('Accesso non attivo', 'Questo invito non è attivo. Scrivi all\'assistenza.')
   try { await caricaDati() } catch (e) { avviso(e.message, 'no') }
   if (PROVA) {
     try { await simulazione() } catch {}

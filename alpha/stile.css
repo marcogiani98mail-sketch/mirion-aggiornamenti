@@ -618,3 +618,38 @@ a.bot { text-decoration: none; }
 .assistenza { display: grid; gap: 10px; } .assistenza.aperta { padding: 12px 14px; border-radius: var(--r2); background: color-mix(in srgb, var(--t) 13%, transparent); }
 .striscia-assistenza { background: color-mix(in srgb, var(--t) 22%, var(--fondo)); }
 @media (max-width: 700px) { .app.app-sola { padding: 12px; } .pp-piede .bot { flex: 1; justify-content: center; } }
+/* i pacchetti (pacchetti.js, 6-12): le pagine fuori dal pacchetto restano nella barra, spente, con il lucchetto */
+.barra a.pagina-chiusa { opacity: .5; } .barra a.pagina-chiusa:hover { opacity: .8; }
+.riga-sezione { border-top: 1px solid var(--bordo); }
+/* la barra dei pacchetti sta nel flusso: su uno schermo stretto va a capo e spinge giù la pagina, senza coprirla */
+/* con la striscia della prova sopra (versione completa): tutte e due nel flusso, una sotto l'altra */
+.striscia-prova:has(+ .striscia-pacchetti) { position: relative; top: 0; margin: 12px auto 0; }
+/* i link alle pagine fuori da Mirion (pagine-fuori.js) */
+.link-fuori { color: var(--accento, inherit); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.collegamento.in-attesa { opacity: .72; }
+/* «Collega qui», in cima alle sezioni (app.js, collegaQui) */
+/* installare in due clic (installa.js) */
+.carta-installa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 14px; padding: 16px 20px; }
+.carta-installa p { margin: 4px 0 0; max-width: 42rem; }
+/* l'Alpha di Natale (natale.js): le lucine sulla barra e la carta del regalo in Oggi */
+body.natale .barra { position: relative; }
+body.natale .barra::before { content: ''; position: absolute; left: 14px; right: 14px; top: -5px; height: 10px; pointer-events: none;
+  background: radial-gradient(circle, #ffc76e 0 3px, transparent 3.5px) 0 0 / 28px 10px repeat-x, radial-gradient(circle, #ff8a9b 0 3px, transparent 3.5px) 14px 0 / 28px 10px repeat-x;
+  filter: drop-shadow(0 0 3px rgba(255, 199, 110, .7)); }
+.carta-natale { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; margin-bottom: 14px; padding: 18px 20px;
+  border: 1px solid color-mix(in srgb, #ffc76e 50%, transparent); background: linear-gradient(135deg, color-mix(in srgb, #c8394d 16%, transparent), transparent 70%); }
+.carta-natale .fiocco { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: #1b151d; background: #ffc76e; }
+.carta-natale .fiocco .ic { width: 24px; height: 24px; }
+.carta-natale .etichetta { font-size: .72rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #ffc76e; }
+.carta-natale h2 { margin: 4px 0 6px; font-size: 1.2rem; }
+.carta-natale p { margin: 0 0 6px; }
+@media (prefers-reduced-motion: no-preference) { body.natale .barra::before { animation: lucine 2.4s ease-in-out infinite alternate; } }
+@keyframes lucine { to { opacity: .55; } }
+.collega-qui { border: 1px solid var(--linea, rgba(127,127,127,.25)); border-radius: 12px; padding: 8px 12px; margin: 0 0 14px; }
+.collega-qui > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; flex-wrap: wrap; }
+.collega-qui > summary::-webkit-details-marker { display: none; }
+.collega-qui > summary::after { content: '▾'; margin-left: auto; opacity: .6; }
+.collega-qui[open] > summary { margin-bottom: 10px; }
+.collega-qui[open] > summary::after { content: '▴'; }
+.link-fuori-riga { gap: 14px; flex-wrap: wrap; margin: 4px 0 6px; font-size: 14px; }
+.striscia-pacchetti { position: relative; top: 0; margin: 10px auto 0; } .striscia-pacchetti + .app { padding-top: 12px; }
