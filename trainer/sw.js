@@ -1,5 +1,5 @@
-// il service worker di Mirion Trainer web app (telefono/crea-trainer-web.mjs), versione 201796338900
-const CASSETTO = 'mirion-trainer-201796338900', FILE = ["./","trainer.html","index.html","app.js?v=201796338900","cruscotto.css?v=201796338900","trainer-telefono.css?v=201796338900","trainer-movimento.css?v=201796338900","mirion-trainer.svg","icona-180.png","icona-192.png","icona-512.png","manifest.webmanifest"];
+// il service worker di Mirion Trainer web app (telefono/crea-trainer-web.mjs), versione 201797846005
+const CASSETTO = 'mirion-trainer-201797846005', FILE = ["./","trainer.html","index.html","app.js?v=201797846005","cruscotto.css?v=201797846005","trainer-telefono.css?v=201797846005","trainer-movimento.css?v=201797846005","mirion-trainer.svg","icona-180.png","icona-192.png","icona-512.png","manifest.webmanifest"];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CASSETTO).then((c) => c.addAll(FILE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== CASSETTO) await caches.delete(k); await self.clients.claim(); })()));
 self.addEventListener('fetch', (e) => {
